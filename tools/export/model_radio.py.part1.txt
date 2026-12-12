@@ -1,0 +1,94 @@
+"""Maritime radio receiver, 1981. Bakelite case, dial, knobs. ~2 x 1 x 1 studs."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import rbxlib as R  # noqa: E402
+
+BAKELITE = (46, 36, 30)
+BAKELITE_LT = (58, 45, 36)
+DARK = (26, 22, 20)
+KNOB = (30, 27, 24)
+RUST = (96, 58, 38)
+BRASS = (132, 110, 70)
+STEEL = (74, 78, 80)
+SALT = (162, 158, 144)
+GLASS_TINT = (158, 174, 172)
+
+
+def cyl(m, name, r, length, center, axis=(1, 0, 0), color=(80, 80, 80),
+        material="Metal", collide=False, transparency=0.0, reflectance=0.0):
+    return m.part(name, (length, r * 2, r * 2), cf=R.cf_axis(center, axis),
+                  color=color, material=material, shape="Cylinder",
+                  collide=collide, transparency=transparency,
+                  reflectance=reflectance)
+
+
+m = R.Model("MaritimeRadioReceiver")
+
+# ---------------------------------------------------------------- case shell
+for i, (x, z) in enumerate([(-0.80, -0.30), (0.80, -0.30), (-0.80, 0.32), (0.80, 0.32)]):
+    m.part(f"Foot{i+1}", (0.16, 0.03, 0.14), R.CF.at(x, 0.015, z), DARK, "SmoothPlastic")
+m.part("Plinth", (1.96, 0.06, 0.90), R.CF.at(0, 0.06, 0.02), BAKELITE, "SmoothPlastic")
+m.part("MouldingLow", (1.90, 0.05, 0.86), R.CF.at(0, 0.115, 0.02), BAKELITE_LT, "SmoothPlastic")
+m.part("Body", (1.88, 0.66, 0.80), R.CF.at(0, 0.47, 0.02), BAKELITE, "SmoothPlastic")
+m.part("MouldingTop", (1.94, 0.07, 0.86), R.CF.at(0, 0.845, 0.02), BAKELITE_LT, "SmoothPlastic")
+m.part("TopCap", (1.84, 0.04, 0.78), R.CF.at(0, 0.895, 0.02), (52, 41, 33), "SmoothPlastic")
+
+# carry handle
+for i, x in enumerate((-0.72, 0.72)):
+    m.part(f"HandlePost{i+1}", (0.07, 0.06, 0.12), R.CF.at(x, 0.945, 0.02), BRASS, "Metal")
+m.part("HandleBar", (1.52, 0.06, 0.10), R.CF.at(0, 0.965, 0.02), BRASS, "Metal")
+
+# front bezel
+m.part("Bezel", (1.80, 0.62, 0.03), R.CF.at(0, 0.47, -0.395), (40, 32, 27), "SmoothPlastic")
+
+# ---------------------------------------------------------------- dial window
+m.part("DialRecess", (0.82, 0.30, 0.012), R.CF.at(-0.46, 0.6325, -0.414), DARK, "SmoothPlastic")
+m.part("DialFace", (0.80, 0.28, 0.006), R.CF.at(-0.46, 0.6325, -0.422), (50, 46, 37), "SmoothPlastic")
+m.part("DialGlass", (0.82, 0.30, 0.012), R.CF.at(-0.46, 0.6325, -0.436), GLASS_TINT,
+       "Glass", transparency=0.55, reflectance=0.12)
+
+for i, (dx, dy, sx, sy) in enumerate([
+    (0.0, 0.1625, 0.86, 0.035),
+    (0.0, -0.1625, 0.86, 0.035),
+    (-0.4275, 0.0, 0.035, 0.34),
+    (0.4275, 0.0, 0.035, 0.34),
+]):
+    m.part(f"DialFrame{i+1}", (sx, sy, 0.020),
+           R.CF.at(-0.46 + dx, 0.6325 + dy, -0.446), (34, 28, 23), "SmoothPlastic")
+
+for i in range(7):
+    x = -0.82 + i * 0.088
+    m.part(f"DialTick{i+1}", (0.007, 0.052, 0.006),
+           R.CF.at(x, 0.505, -0.428), SALT, "SmoothPlastic")
+m.part("DialNeedle", (0.014, 0.215, 0.007),
+       R.CF.at(-0.52, 0.638, -0.429).rotated(z=-30), (138, 50, 38), "SmoothPlastic")
+cyl(m, "NeedleHub", 0.020, 0.012, (-0.52, 0.638, -0.428), (0, 0, 1), BRASS)
+
+# ---------------------------------------------------------------- grille
+m.part("GrilleBack", (0.72, 0.30, 0.014), R.CF.at(0.50, 0.6325, -0.414), DARK, "SmoothPlastic")
+for i in range(8):
+    x = 0.175 + i * 0.09
+    m.part(f"GrilleSlat{i+1}", (0.014, 0.28, 0.016),
+           R.CF.at(x, 0.6325, -0.427), BAKELITE_LT, "SmoothPlastic")
+
+# ---------------------------------------------------------------- knobs
+knob_x = (-0.72, -0.46, -0.20, 0.16, 0.42, 0.68)
+for i, x in enumerate(knob_x):
+    cyl(m, f"KnobSkirt{i+1}", 0.095, 0.018, (x, 0.30, -0.423), (0, 0, 1), DARK, "SmoothPlastic")
+    cyl(m, f"Knob{i+1}", 0.085, 0.075, (x, 0.30, -0.462), (0, 0, 1), KNOB, "SmoothPlastic")
+    cyl(m, f"KnobFace{i+1}", 0.068, 0.010, (x, 0.30, -0.502), (0, 0, 1), (44, 38, 33), "SmoothPlastic")
+    m.part(f"KnobSlot{i+1}", (0.016, 0.112, 0.010),
+           R.CF.at(x, 0.30, -0.508).rotated(z=(-25 + i * 21)), (86, 76, 62), "SmoothPlastic")
+
+# ---------------------------------------------------------------- toggles
+for i, x in enumerate((0.28, 0.44, 0.60, 0.76)):
+    m.part(f"TogglePlate{i+1}", (0.10, 0.10, 0.014), R.CF.at(x, 0.425, -0.418), DARK, "SmoothPlastic")
+    cyl(m, f"ToggleCollar{i+1}", 0.032, 0.024, (x, 0.425, -0.432), (0, 0, 1), STEEL)
+    m.part(f"ToggleLever{i+1}", (0.018, 0.070, 0.018),
+           R.CF.at(x, 0.425, -0.452).rotated(x=(18 if i % 2 else -14)), STEEL, "Metal")
+
+# ---------------------------------------------------------------- name plate
+m.part("NamePlate", (0.52, 0.055, 0.012), R.CF.at(0.52, 0.16, -0.418), BRASS, "Metal", reflectance=0.1)
+m.part("NamePlateScrewL", (0.016, 0.016, 0.010), R.CF.at(0

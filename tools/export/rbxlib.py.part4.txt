@@ -1,0 +1,22 @@
+path.dirname(path), exist_ok=True)
+        _counter[0] = 0
+        ks = Node("KeyframeSequence", self.name)
+        ks.prop("bool", "Loop", self.loop)
+        ks.prop("token", "Priority", self.priority)
+        ks.prop("float", "AuthoredHipHeight", self.hip)
+        style, direction = easing
+        for time, poses in sorted(self.keys, key=lambda k: k[0]):
+            kf = Node("Keyframe", "Keyframe")
+            kf.prop("float", "Time", time)
+            for joint, cf in poses.items():
+                pose = Node("Pose", joint)
+                pose.prop("CFrame", "CFrame", cf)
+                pose.prop("token", "EasingStyle", EASING_STYLE[style])
+                pose.prop("token", "EasingDirection", EASING_DIRECTION[direction])
+                pose.prop("float", "Weight", 1.0)
+                kf.add(pose)
+            ks.add(kf)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(model_doc(ks))
+        length = max(k[0] for k in self.keys) if self.keys else 0.0
+        print(f"{os.path.basename(path)}: {len(self.keys)} keyframes, {length:.2f}s, loop={self.loop}")
