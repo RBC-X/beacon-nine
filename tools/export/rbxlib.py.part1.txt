@@ -1,0 +1,148 @@
+"""Shared builder for Roblox XML model files (.rbxmx) and animation exports.
+
+Everything is generated as text XML, then converted to binary .rbxm with Rojo.
+Units are studs, 1 stud = 1 unit.  Y is up.  Roblox faces -Z by default.
+
+Property names used here match the Roblox reflection database for `Part`,
+`WedgePart`, `Model`, `KeyframeSequence`, `Keyframe` and `Pose`.
+
+Cylinders follow Roblox rules: local X is the long axis, so
+`cyl(name, radius, length)` builds size (length, 2r, 2r) and the part is
+rotated so that its X axis points along the direction you ask for.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+from xml.sax.saxutils import escape
+
+# --------------------------------------------------------------------------
+# materials (Enum.Material token values)
+# --------------------------------------------------------------------------
+MATERIAL = {
+    "Plastic": 256,
+    "SmoothPlastic": 272,
+    "Neon": 288,
+    "Wood": 512,
+    "WoodPlanks": 528,
+    "Marble": 784,
+    "Slate": 800,
+    "Concrete": 816,
+    "Granite": 832,
+    "Brick": 848,
+    "Pebble": 864,
+    "Cobblestone": 880,
+    "Rock": 896,
+    "Sandstone": 912,
+    "CorrodedMetal": 1040,
+    "DiamondPlate": 1056,
+    "Foil": 1072,
+    "Metal": 1088,
+    "Grass": 1280,
+    "Sand": 1296,
+    "Fabric": 1312,
+    "Glass": 1568,
+}
+
+SHAPE = {"Ball": 0, "Block": 1, "Cylinder": 2}
+
+
+# --------------------------------------------------------------------------
+# CFrame
+# --------------------------------------------------------------------------
+def _mul3(a, b):
+    return tuple(
+        tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3))
+        for i in range(3)
+    )
+
+
+class CF:
+    """A position plus a 3x3 rotation matrix."""
+
+    __slots__ = ("p", "r")
+
+    def __init__(self, p=(0.0, 0.0, 0.0), r=None):
+        self.p = tuple(float(v) for v in p)
+        self.r = r or ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0))
+
+    # -- constructors ------------------------------------------------------
+    @staticmethod
+    def at(x=0.0, y=0.0, z=0.0):
+        return CF((x, y, z))
+
+    @staticmethod
+    def rot_x(deg):
+        a = math.radians(deg)
+        c, s = math.cos(a), math.sin(a)
+        return CF((0, 0, 0), ((1, 0, 0), (0, c, -s), (0, s, c)))
+
+    @staticmethod
+    def rot_y(deg):
+        a = math.radians(deg)
+        c, s = math.cos(a), math.sin(a)
+        return CF((0, 0, 0), ((c, 0, s), (0, 1, 0), (-s, 0, c)))
+
+    @staticmethod
+    def rot_z(deg):
+        a = math.radians(deg)
+        c, s = math.cos(a), math.sin(a)
+        return CF((0, 0, 0), ((c, -s, 0), (s, c, 0), (0, 0, 1)))
+
+    @staticmethod
+    def angles(x=0.0, y=0.0, z=0.0):
+        """Rotate about X, then Y, then Z (degrees)."""
+        return CF.rot_z(z) * CF.rot_y(y) * CF.rot_x(x)
+
+    # -- maths -------------------------------------------------------------
+    def __mul__(self, other):
+        if isinstance(other, CF):
+            return CF(self.p, _mul3(self.r, other.r)) if other.p == (0, 0, 0) else CF(
+                self.apply(other.p), _mul3(self.r, other.r)
+            )
+        raise TypeError("CF * CF only")
+
+    def apply(self, v):
+        x, y, z = v
+        r = self.r
+        return (
+            r[0][0] * x + r[0][1] * y + r[0][2] * z + self.p[0],
+            r[1][0] * x + r[1][1] * y + r[1][2] * z + self.p[1],
+            r[2][0] * x + r[2][1] * y + r[2][2] * z + self.p[2],
+        )
+
+    def move(self, dx=0.0, dy=0.0, dz=0.0):
+        return CF((self.p[0] + dx, self.p[1] + dy, self.p[2] + dz), self.r)
+
+    def rotated(self, x=0.0, y=0.0, z=0.0):
+        return self * CF.angles(x, y, z)
+
+
+def cf_look(pos, target, up=(0, 1, 0)):
+    """CFrame at `pos` whose -Z looks at `target` (Roblox front)."""
+    fx = target[0] - pos[0]
+    fy = target[1] - pos[1]
+    fz = target[2] - pos[2]
+    n = math.sqrt(fx * fx + fy * fy + fz * fz) or 1.0
+    fx, fy, fz = fx / n, fy / n, fz / n
+    # right = up x forward
+    rx = up[1] * fz - up[2] * fy
+    ry = up[2] * fx - up[0] * fz
+    rz = up[0] * fy - up[1] * fx
+    rn = math.sqrt(rx * rx + ry * ry + rz * rz) or 1.0
+    rx, ry, rz = rx / rn, ry / rn, rz / rn
+    ux = ry * fz - rz * fy
+    uy = rz * fx - rx * fz
+    uz = rx * fy - ry * fx
+    # columns: right, up, -forward
+    return CF(pos, ((rx, ux, -fx), (ry, uy, -fy), (rz, uz, -fz)))
+
+
+def cf_axis(pos, axis, up=(0, 1, 0)):
+    """CFrame at `pos` whose +X points along `axis` (for cylinders / pipes)."""
+    ax = tuple(float(v) for v in axis)
+    n = math.sqrt(sum(v * v for v in ax)) or 1.0
+    ax = tuple(v / n for v in ax)
+    ux, uy, uz = up
+    # y axis = up m
