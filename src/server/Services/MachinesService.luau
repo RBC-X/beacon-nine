@@ -112,13 +112,15 @@ function Machines.liftBeam(player, prompt)
 	beamMoved = true
 	GameState.set("BeamMoved", true)
 
+	-- The beams are dragged to the side of the ledge, not off it. They rest on
+	-- the rock along the wall, so they do not hang in the air over the gully.
 	local refs = World.Refs
 	if refs.FallenBeamA then
-		refs.FallenBeamA.CFrame = CFrame.new(-38, 5.4, 20) * CFrame.Angles(0, math.rad(38), math.rad(72))
+		refs.FallenBeamA.CFrame = CFrame.new(-33.2, 4.6, 21.5) * CFrame.Angles(0, math.rad(90), 0)
 		refs.FallenBeamA.CanCollide = false
 	end
 	if refs.FallenBeamB then
-		refs.FallenBeamB.CFrame = CFrame.new(-38, 5.2, 22) * CFrame.Angles(0, math.rad(-20), math.rad(60))
+		refs.FallenBeamB.CFrame = CFrame.new(-32.2, 5.7, 20) * CFrame.Angles(0, math.rad(90), 0)
 		refs.FallenBeamB.CanCollide = false
 	end
 	local beamPrompt = prompt and prompt.Parent and prompt.Parent:FindFirstChildOfClass("ProximityPrompt")

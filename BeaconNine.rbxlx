@@ -1115,8 +1115,13 @@ return GameState
           <string name="Source"><![CDATA[--[[
 	LightingSetup.luau
 
-	Night, fog and a cold palette. This runs on the server at start, so every
-	player sees the same weather.
+	Readable night, fog and a cold palette. This runs on the server at start,
+	so every player sees the same weather.
+
+	The chapter is horror, but the player must be able to read the ground.
+	The night is a 22:30 overcast with a moon behind cloud: cold blue-grey
+	ambient light, fog that starts far away, and a few warm lamps at the
+	places where people work.
 
 	Lighting.Technology cannot be set from a script. The build sets it to
 	"Future" from default.project.json, so no Studio step is needed.
@@ -1126,6 +1131,8 @@ local Lighting = game:GetService("Lighting")
 
 local LightingSetup = {}
 
+local MOON_NAME = "MoonAnchor"
+
 local function clearOldEffects()
 	for _, child in ipairs(Lighting:GetChildren()) do
 		if child:IsA("Atmosphere") or child:IsA("ColorCorrectionEffect") or child:IsA("BloomEffect") then
@@ -1134,53 +1141,88 @@ local function clearOldEffects()
 	end
 end
 
+--- One wide spot high above the island. Cool, bright enough to draw shapes,
+--- and CanQuery off so it never blocks a raycast.
+local function buildMoon()
+	local old = workspace:FindFirstChild(MOON_NAME)
+	if old then
+		old:Destroy()
+	end
+
+	local anchor = Instance.new("Part")
+	anchor.Name = MOON_NAME
+	anchor.Size = Vector3.new(2, 2, 2)
+	anchor.Position = Vector3.new(40, 150, 30)
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanTouch = false
+	anchor.CanQuery = false
+	anchor.CastShadow = false
+	anchor.Transparency = 1
+	anchor.Parent = workspace
+
+	local moon = Instance.new("SpotLight")
+	moon.Name = "Moonlight"
+	moon.Face = Enum.NormalId.Bottom
+	moon.Angle = 125
+	moon.Range = 320
+	moon.Brightness = 2.4
+	moon.Color = Color3.fromRGB(150, 176, 216)
+	moon.Shadows = true
+	moon.Parent = anchor
+end
+
 function LightingSetup.apply()
 	clearOldEffects()
 
 	-- ------------------------------------------------------------- time of day
-	Lighting.ClockTime = 1.2 -- deep night, moon behind cloud
+	Lighting.ClockTime = 22.5 -- overcast night, moon behind cloud
 	Lighting.GeographicLatitude = 65 -- North Atlantic
-	Lighting.Brightness = 0.65
-	Lighting.ExposureCompensation = -0.25
+	Lighting.Brightness = 2.4
+	Lighting.ExposureCompensation = 0.15
 	Lighting.GlobalShadows = true
-	Lighting.ShadowSoftness = 0.6
-	Lighting.EnvironmentDiffuseScale = 0.12
-	Lighting.EnvironmentSpecularScale = 0.1
-	Lighting.Ambient = Color3.fromRGB(24, 30, 36)
-	Lighting.OutdoorAmbient = Color3.fromRGB(32, 40, 48)
+	Lighting.ShadowSoftness = 0.55
+	Lighting.EnvironmentDiffuseScale = 0.55
+	Lighting.EnvironmentSpecularScale = 0.45
+	-- Cold blue-grey, not black. This is the floor of the scene's brightness.
+	Lighting.Ambient = Color3.fromRGB(58, 68, 82)
+	Lighting.OutdoorAmbient = Color3.fromRGB(82, 96, 114)
 
 	-- ------------------------------------------------------------------- fog
-	-- The fog is the map edge. The player never sees where the island ends.
-	Lighting.FogColor = Color3.fromRGB(38, 47, 54)
-	Lighting.FogStart = 10
-	Lighting.FogEnd = 135
+	-- The fog is the map edge, but the dock must still see the station.
+	-- The dock to the station is about 120 studs.
+	Lighting.FogColor = Color3.fromRGB(62, 74, 88)
+	Lighting.FogStart = 40
+	Lighting.FogEnd = 330
 
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "SeaFog"
-	atmosphere.Density = 0.42
-	atmosphere.Offset = 0.18
-	atmosphere.Color = Color3.fromRGB(120, 136, 146)
-	atmosphere.Decay = Color3.fromRGB(40, 50, 58)
-	atmosphere.Glare = 0
-	atmosphere.Haze = 1.8
+	atmosphere.Density = 0.3
+	atmosphere.Offset = 0.05
+	atmosphere.Color = Color3.fromRGB(150, 166, 180)
+	atmosphere.Decay = Color3.fromRGB(58, 70, 84)
+	atmosphere.Glare = 0.1
+	atmosphere.Haze = 1.1
 	atmosphere.Parent = Lighting
 
 	-- Cold grade. Pulls the warm lights back so they feel like islands.
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "ColdGrade"
-	grade.Brightness = -0.03
-	grade.Contrast = 0.12
-	grade.Saturation = -0.28
-	grade.TintColor = Color3.fromRGB(198, 216, 232)
+	grade.Brightness = 0.02
+	grade.Contrast = 0.1
+	grade.Saturation = -0.18
+	grade.TintColor = Color3.fromRGB(206, 220, 236)
 	grade.Parent = Lighting
 
-	-- A very small bloom: enough for the lantern and the Keeper's eyes.
+	-- A small bloom: enough for the lantern and the Keeper's eyes.
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "SmallBloom"
-	bloom.Intensity = 0.22
-	bloom.Size = 18
-	bloom.Threshold = 1.6
+	bloom.Intensity = 0.3
+	bloom.Size = 20
+	bloom.Threshold = 1.4
 	bloom.Parent = Lighting
+
+	buildMoon()
 end
 
 return LightingSetup
@@ -2074,13 +2116,15 @@ function Machines.liftBeam(player, prompt)
 	beamMoved = true
 	GameState.set("BeamMoved", true)
 
+	-- The beams are dragged to the side of the ledge, not off it. They rest on
+	-- the rock along the wall, so they do not hang in the air over the gully.
 	local refs = World.Refs
 	if refs.FallenBeamA then
-		refs.FallenBeamA.CFrame = CFrame.new(-38, 5.4, 20) * CFrame.Angles(0, math.rad(38), math.rad(72))
+		refs.FallenBeamA.CFrame = CFrame.new(-33.2, 4.6, 21.5) * CFrame.Angles(0, math.rad(90), 0)
 		refs.FallenBeamA.CanCollide = false
 	end
 	if refs.FallenBeamB then
-		refs.FallenBeamB.CFrame = CFrame.new(-38, 5.2, 22) * CFrame.Angles(0, math.rad(-20), math.rad(60))
+		refs.FallenBeamB.CFrame = CFrame.new(-32.2, 5.7, 20) * CFrame.Angles(0, math.rad(90), 0)
 		refs.FallenBeamB.CanCollide = false
 	end
 	local beamPrompt = prompt and prompt.Parent and prompt.Parent:FindFirstChildOfClass("ProximityPrompt")
@@ -2619,6 +2663,10 @@ function Boathouse.build(root, refs)
 	house.Parent = root
 
 	-- ---------------------------------------------------------------- floor
+	-- The rock has a hole under this footprint, so the floor slab needs a
+	-- foundation from the sea up to the bottom of the boards.
+	Make.box(house, "BoathouseBase", Vector3.new(28, 2.5, 22), Vector3.new(-16, 1.75, 42), Make.ROCK, Enum.Material.Slate)
+
 	local floor = Make.box(house, "BoathouseFloor", Vector3.new(28, 1, 22), Vector3.new(-16, 3.5, 42), Make.WET_OAK, Enum.Material.WoodPlanks)
 	Make.surface(floor, "WetWood")
 
@@ -2633,7 +2681,7 @@ function Boathouse.build(root, refs)
 	-- East wall, split around an 8 stud doorway that faces the dock.
 	Make.box(house, "WallEastA", Vector3.new(1, 12, 8), Vector3.new(-2, 10, 35.5), wallColor, wallMat)
 	Make.box(house, "WallEastB", Vector3.new(1, 12, 4), Vector3.new(-2, 10, 50.5), wallColor, wallMat)
-	Make.box(house, "DoorHeader", Vector3.new(1, 4, 8), Vector3.new(-2, 14, 43), wallColor, wallMat)
+	Make.box(house, "DoorHeader", Vector3.new(1, 4, 9), Vector3.new(-2, 14, 44), wallColor, wallMat)
 
 	-- Roof. Low, so the rafters are close above you.
 	Make.box(house, "Roof", Vector3.new(30, 1, 24), Vector3.new(-16, 16.5, 42), Color3.fromRGB(52, 55, 54), Enum.Material.WoodPlanks)
@@ -2643,8 +2691,8 @@ function Boathouse.build(root, refs)
 
 	-- Small side window opening with a shutter hanging off one hinge.
 	Make.box(house, "WindowGap", Vector3.new(6, 4, 0.4), Vector3.new(-22, 11, 31.3), Color3.fromRGB(8, 12, 14), Enum.Material.Glass)
-	local shutter = Make.box(house, "Shutter", Vector3.new(6, 4, 0.3), Vector3.new(-22, 12.6, 33), Make.WET_OAK, Enum.Material.WoodPlanks)
-	shutter.CFrame = CFrame.new(-22, 12.6, 33) * CFrame.Angles(math.rad(18), 0, 0)
+	local shutter = Make.box(house, "Shutter", Vector3.new(6, 4, 0.3), Vector3.new(-22, 12.6, 32.8), Make.WET_OAK, Enum.Material.WoodPlanks)
+	shutter.CFrame = CFrame.new(-22, 12.6, 32.8) * CFrame.Angles(math.rad(18), 0, 0)
 
 	-- ----------------------------------------------------------------- water
 	-- The water is a separate part so the pump can lower it.
@@ -2654,7 +2702,7 @@ function Boathouse.build(root, refs)
 	Make.surface(water, "Water")
 
 	-- Drain pipe on the west wall. Water sound comes from here.
-	Make.box(house, "DrainPipe", Vector3.new(1, 1, 1), Vector3.new(-28.6, 5, 50), Make.IRON, Enum.Material.Metal)
+	Make.box(house, "DrainPipe", Vector3.new(1, 1, 1), Vector3.new(-29, 5, 50), Make.IRON, Enum.Material.Metal)
 
 	-- ------------------------------------------------------------- hand pump
 	local pumpBase = Make.box(house, "PumpHousing", Vector3.new(3, 4, 3), Vector3.new(-26, 6, 46), Make.IRON, Enum.Material.CorrodedMetal)
@@ -2662,6 +2710,11 @@ function Boathouse.build(root, refs)
 
 	local pumpHandle = Make.box(house, "PumpHandle", Vector3.new(0.4, 5, 0.4), Vector3.new(-26, 8.5, 44.4), Make.RUST, Enum.Material.Metal)
 	pumpHandle.CFrame = CFrame.new(-26, 8.5, 44.4) * CFrame.Angles(math.rad(-25), 0, 0)
+
+	-- Wall lamp beside the pump. The pump task is long, and the player has to
+	-- see the handle and the water level without the torch.
+	local pumpLamp = Make.box(house, "PumpLamp", Vector3.new(0.6, 1, 1), Vector3.new(-29.2, 8, 46), Make.BRASS, Enum.Material.Metal)
+	Make.light(pumpLamp, "PumpLampLight", pumpLamp.Position, Color3.fromRGB(255, 196, 132), 20, 1.2)
 
 	local pumpPrompt = Make.prompt(pumpBase, {
 		tag = "Pump",
@@ -2685,10 +2738,16 @@ function Boathouse.build(root, refs)
 	-- ---------------------------------------------------------- work bench
 	local bench = Make.box(house, "Bench", Vector3.new(7, 0.4, 2.4), Vector3.new(-8, 6.4, 35), Make.WET_OAK, Enum.Material.WoodPlanks)
 	Make.surface(bench, "WetWood")
+	-- Four legs. A bench with no legs is a bench in the air.
+	for _, x in ipairs({ -11.2, -4.8 }) do
+		for _, z in ipairs({ 34.2, 35.8 }) do
+			Make.box(house, "BenchLeg", Vector3.new(0.4, 2.2, 0.4), Vector3.new(x, 5.1, z), Make.WET_OAK, Enum.Material.WoodPlanks)
+		end
+	end
 
 	-- Battery lamp on the bench: the boathouse is readable before power exists.
 	local lamp = Make.box(house, "BenchLamp", Vector3.new(0.8, 1.2, 0.8), Vector3.new(-6.4, 7.2, 35), Make.BRASS, Enum.Material.Metal)
-	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 20, 0.9)
+	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 28, 1.5)
 
 	-- Tape machine on the bench. Works on its own batteries.
 	local tape = Make.box(house, "TapeMachine", Vector3.new(2.4, 1.2, 1.6), Vector3.new(-9.5, 7.2, 35), Color3.fromRGB(58, 58, 54), Enum.Material.Metal)
@@ -2703,7 +2762,7 @@ function Boathouse.build(root, refs)
 	-- ---------------------------------------------------------------- toolbox
 	-- Sits just under the waterline. The pump prompt on the toolbox is off
 	-- until the water is drained, so the fuse cannot be taken early.
-	local toolboxPos = Vector3.new(-24, 4.9, 37)
+	local toolboxPos = Vector3.new(-24, 4.7, 37)
 	local toolbox = Make.box(house, "Toolbox", Vector3.new(3, 1.4, 1.8), toolboxPos, Color3.fromRGB(94, 84, 58), Enum.Material.Metal)
 	local toolboxPrompt = Make.prompt(toolbox, {
 		tag = "TakeFuse",
@@ -2715,16 +2774,25 @@ function Boathouse.build(root, refs)
 
 	-- Shelf and paint tins, so the toolbox has a reason to be there.
 	Make.box(house, "Shelf", Vector3.new(7, 0.3, 2), Vector3.new(-24, 7, 35.5), Make.WET_OAK, Enum.Material.WoodPlanks)
+	for _, x in ipairs({ -27.3, -20.7 }) do
+		Make.box(house, "ShelfPost", Vector3.new(0.3, 3, 0.3), Vector3.new(x, 5.5, 35.5), Make.WET_OAK, Enum.Material.WoodPlanks)
+	end
 	for i = 1, 3 do
-		Make.box(house, "PaintTin", Vector3.new(1.2, 1.4, 1.2), Vector3.new(-26 + i * 2, 7.9, 35.5), Color3.fromRGB(78, 82, 70), Enum.Material.Metal)
+		Make.box(house, "PaintTin", Vector3.new(1.2, 1.4, 1.2), Vector3.new(-26 + i * 2, 7.85, 35.5), Color3.fromRGB(78, 82, 70), Enum.Material.Metal)
 	end
 
-	-- Oars leaning on the wall. One is snapped in half.
-	local oar = Make.box(house, "Oar", Vector3.new(0.4, 9, 0.3), Vector3.new(-4, 8.5, 46), Make.WET_OAK, Enum.Material.WoodPlanks)
-	oar.CFrame = CFrame.new(-4, 8.5, 46) * CFrame.Angles(math.rad(8), 0, math.rad(12))
+	-- Oars leaning on the wall. One is snapped in half. The top rests on the
+	-- east wall and the foot stands on the floor.
+	local oar = Make.box(house, "Oar", Vector3.new(0.4, 9, 0.3), Vector3.new(-3.4, 8.5, 46), Make.WET_OAK, Enum.Material.WoodPlanks)
+	oar.CFrame = CFrame.new(-3.4, 8.5, 46) * CFrame.Angles(math.rad(8), 0, math.rad(-12))
 
 	-- Rope coil and a buoy, for silhouette.
-	Make.box(house, "Buoy", Vector3.new(1.6, 2.2, 1.6), Vector3.new(-27, 5.6, 40), Color3.fromRGB(126, 74, 52), Enum.Material.SmoothPlastic)
+	Make.box(house, "Buoy", Vector3.new(1.6, 2.2, 1.6), Vector3.new(-27, 5.1, 40), Color3.fromRGB(126, 74, 52), Enum.Material.SmoothPlastic)
+
+	-- Porch lamp on the outside of the east wall, beside the door. It is the
+	-- light that tells the player the boathouse is open.
+	local porchLamp = Make.box(house, "PorchLamp", Vector3.new(0.6, 1, 1), Vector3.new(-1.2, 10, 38), Make.BRASS, Enum.Material.Metal)
+	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 26, 1.6)
 
 	refs.BoathouseWater = water
 	refs.PumpPrompt = pumpPrompt
@@ -2770,9 +2838,19 @@ function Dock.build(root, refs)
 	Make.surface(sea, "Water")
 
 	-- --------------------------------------------------------------- island
-	-- One big rock block under the landing. Fog hides the far edges.
-	local slab = Make.box(dock, "LandingRock", Vector3.new(86, 24, 40), Vector3.new(0, -8, 48), Make.ROCK, Enum.Material.Slate)
-	Make.surface(slab, "Gravel")
+	-- The rock under the landing, cut into four blocks so the boathouse has
+	-- its own floor slab instead of a slab buried in rock.
+	-- The boathouse footprint is x -30..-2, z 31..53.
+	local rockPieces = {
+		{ name = "LandingRockSouth", size = Vector3.new(86, 24, 15), position = Vector3.new(0, -8, 60.5) },
+		{ name = "LandingRockNorth", size = Vector3.new(86, 24, 3), position = Vector3.new(0, -8, 29.5) },
+		{ name = "LandingRockEast", size = Vector3.new(45, 24, 22), position = Vector3.new(20.5, -8, 42) },
+		{ name = "LandingRockWest", size = Vector3.new(13, 24, 22), position = Vector3.new(-36.5, -8, 42) },
+	}
+	for _, piece in ipairs(rockPieces) do
+		local slab = Make.box(dock, piece.name, piece.size, piece.position, Make.ROCK, Enum.Material.Slate)
+		Make.surface(slab, "Gravel")
+	end
 
 	-- Wet gravel beach between the dock and the boathouse.
 	local beach = Make.box(dock, "Beach", Vector3.new(40, 0.4, 14), Vector3.new(-4, 4.2, 62), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
@@ -2789,6 +2867,13 @@ function Dock.build(root, refs)
 		seam.CanCollide = false
 	end
 
+	-- Pilings under the deck. The rock ends at z = 68, so the deck need feet.
+	for _, side in ipairs({ -1, 1 }) do
+		for i = 0, 3 do
+			Make.box(dock, "DeckPiling", Vector3.new(0.8, 3, 0.8), Vector3.new(side * 5.5, 1.5, 70 + i * 7), Make.WET_OAK, Enum.Material.WoodPlanks)
+		end
+	end
+
 	-- Rails along both sides. Kept low so the sea stays visible.
 	for _, side in ipairs({ -1, 1 }) do
 		local x = side * 6.6
@@ -2801,12 +2886,20 @@ function Dock.build(root, refs)
 	-- Bitter little dock lamp. The only warm light at the landing.
 	local lampPost = Make.box(dock, "LampPost", Vector3.new(0.5, 8, 0.5), Vector3.new(-6, 8, 74), Make.IRON, Enum.Material.Metal)
 	local lampHead = Make.box(dock, "LampHead", Vector3.new(1.2, 0.5, 1.2), Vector3.new(-6, 12.2, 74), Make.BRASS, Enum.Material.Metal)
-	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 30, 1.1)
+	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 36, 1.8)
 
 	-- ----------------------------------------------------------------- crane
 	local crane = Instance.new("Folder")
 	crane.Name = "Crane"
 	crane.Parent = dock
+
+	-- Stone apron east of the deck. The crane and the crates stand on it
+	-- instead of in the air over the sea.
+	local cranePlatform = Make.box(dock, "CranePlatform", Vector3.new(10, 1, 16), Vector3.new(12, 3.5, 76), Make.ROCK, Enum.Material.Concrete)
+	Make.surface(cranePlatform, "Gravel")
+	for _, z in ipairs({ 70, 77, 84 }) do
+		Make.box(dock, "CranePiling", Vector3.new(0.8, 3, 0.8), Vector3.new(16, 1.5, z), Make.WET_OAK, Enum.Material.WoodPlanks)
+	end
 
 	local post = Make.box(crane, "CranePost", Vector3.new(2, 13, 2), Vector3.new(9, 10.5, 76), Make.RUST, Enum.Material.CorrodedMetal)
 	post:SetAttribute("Surface", "Metal")
@@ -2816,7 +2909,9 @@ function Dock.build(root, refs)
 	Make.box(crane, "CraneHook", Vector3.new(0.8, 0.8, 0.8), Vector3.new(9, 9.2, 69), Make.RUST, Enum.Material.Metal)
 
 	-- Document 1: the salvage company's note, nailed to the crane post.
-	local notice = Make.box(crane, "DispatchNotice", Vector3.new(2.2, 3, 0.1), Vector3.new(7.85, 10, 76), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	-- Turned to lie flat against the post's west face at x = 8.
+	local notice = Make.box(crane, "DispatchNotice", Vector3.new(2.2, 3, 0.1), Vector3.new(7.9, 10, 76), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	notice.CFrame = CFrame.new(7.9, 10, 76) * CFrame.Angles(0, math.rad(90), 0)
 	Make.prompt(notice, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -2827,7 +2922,7 @@ function Dock.build(root, refs)
 
 	-- ---------------------------------------------------------------- crates
 	for i = 1, 3 do
-		local crate = Make.box(dock, "SupplyCrate", Vector3.new(4, 3, 4), Vector3.new(13 + i * 0.3, 5.7, 86 - i * 5), Color3.fromRGB(74, 79, 66), Enum.Material.WoodPlanks)
+		local crate = Make.box(dock, "SupplyCrate", Vector3.new(4, 3, 4), Vector3.new(13 + i * 0.3, 5.5, 86 - i * 5), Color3.fromRGB(74, 79, 66), Enum.Material.WoodPlanks)
 		crate:SetAttribute("Surface", "WetWood")
 	end
 
@@ -2837,24 +2932,26 @@ function Dock.build(root, refs)
 	boat.Name = "Boat"
 	boat.Parent = dock
 
-	local hull = Make.box(boat, "Hull", Vector3.new(12, 4.5, 26), Vector3.new(0, 2.4, 104), Color3.fromRGB(64, 66, 62), Enum.Material.WoodPlanks)
+	-- Hull starts at z = 97 so it is clear of the deck, which ends at z = 93.
+	local hull = Make.box(boat, "Hull", Vector3.new(12, 4.5, 26), Vector3.new(0, 2.4, 110), Color3.fromRGB(64, 66, 62), Enum.Material.WoodPlanks)
 	hull:SetAttribute("Surface", "WetWood")
-	Make.box(boat, "HullStripe", Vector3.new(12.2, 1, 4), Vector3.new(0, 4.2, 104), Color3.fromRGB(122, 108, 68), Enum.Material.SmoothPlastic)
-	Make.box(boat, "Cabin", Vector3.new(8, 5, 9), Vector3.new(0, 7, 100), Color3.fromRGB(88, 92, 84), Enum.Material.WoodPlanks)
-	Make.box(boat, "CabinWindow", Vector3.new(6.4, 1.6, 0.2), Vector3.new(0, 8, 95.6), Color3.fromRGB(24, 30, 32), Enum.Material.Glass)
-	Make.box(boat, "Mast", Vector3.new(0.4, 14, 0.4), Vector3.new(0, 14, 108), Make.IRON, Enum.Material.Metal)
-	local boatLamp = Make.box(boat, "BoatLamp", Vector3.new(0.8, 0.8, 0.8), Vector3.new(0, 18.6, 108), Make.BRASS, Enum.Material.Metal)
-	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 22, 1)
+	Make.box(boat, "HullStripe", Vector3.new(12.2, 1, 4), Vector3.new(0, 4.2, 110), Color3.fromRGB(122, 108, 68), Enum.Material.SmoothPlastic)
+	Make.box(boat, "Cabin", Vector3.new(8, 5, 9), Vector3.new(0, 7, 106), Color3.fromRGB(88, 92, 84), Enum.Material.WoodPlanks)
+	Make.box(boat, "CabinWindow", Vector3.new(6.4, 1.6, 0.2), Vector3.new(0, 8, 101.6), Color3.fromRGB(24, 30, 32), Enum.Material.Glass)
+	Make.box(boat, "Mast", Vector3.new(0.4, 14, 0.4), Vector3.new(0, 11.5, 114), Make.IRON, Enum.Material.Metal)
+	local boatLamp = Make.box(boat, "BoatLamp", Vector3.new(0.8, 0.8, 0.8), Vector3.new(0, 18.9, 114), Make.BRASS, Enum.Material.Metal)
+	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 24, 1.2)
 
-	-- Mooring line from the boat to the last bollard.
-	local rope = Make.box(dock, "MooringLine", Vector3.new(0.2, 0.2, 12), Vector3.new(5, 4.6, 94), Color3.fromRGB(58, 50, 40), Enum.Material.Fabric)
+	-- Bollard at the deck end, and the mooring line from it to the boat.
+	Make.box(dock, "Bollard", Vector3.new(0.8, 1.2, 0.8), Vector3.new(5, 4.6, 92), Make.IRON, Enum.Material.Metal)
+	local rope = Make.box(dock, "MooringLine", Vector3.new(0.2, 0.2, 12), Vector3.new(5, 4.6, 97), Color3.fromRGB(58, 50, 40), Enum.Material.Fabric)
 	rope.CanCollide = false
 
 	-- ------------------------------------------------------------------ spawn
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "LandingSpawn"
 	spawn.Size = Vector3.new(8, 1, 8)
-	spawn.Position = Vector3.new(0, 4.6, 88)
+	spawn.Position = Vector3.new(0, 4.5, 88)
 	spawn.Anchored = true
 	spawn.Neutral = true
 	spawn.Duration = 0
@@ -3259,10 +3356,12 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local Path = {}
 
+-- The open gully runs from the station apron (z = 8) to the gravel approach
+-- (z = 28), so the span is 20 studs and sits between those two banks.
 Path.BRIDGE_X = 6
-Path.BRIDGE_Z = 14
-Path.BRIDGE_SPAN = 28
-Path.BRIDGE_REST_Y = 2.6
+Path.BRIDGE_Z = 18
+Path.BRIDGE_SPAN = 20
+Path.BRIDGE_REST_Y = 2.1
 Path.BRIDGE_UP_Y = 4.2
 Path.LEDGE_X = -33
 Path.LEDGE_Z = 14
@@ -3277,7 +3376,7 @@ function Path.build(root, refs)
 	local gullyFloor = Make.box(path, "GullyFloor", Vector3.new(94, 4, 30), Vector3.new(6, -0.2, 14), Make.ROCK, Enum.Material.Rock)
 	Make.surface(gullyFloor, "Gravel")
 
-	local gullyWater = Make.box(path, "GullyWater", Vector3.new(94, 0.6, 30), Vector3.new(6, 2.5, 14), Color3.fromRGB(26, 45, 49), Enum.Material.Water)
+	local gullyWater = Make.box(path, "GullyWater", Vector3.new(94, 0.6, 30), Vector3.new(6, 1.5, 14), Color3.fromRGB(26, 45, 49), Enum.Material.Water)
 	gullyWater.CanCollide = false
 	gullyWater.Transparency = 0.4
 	Make.surface(gullyWater, "Water")
@@ -3293,7 +3392,9 @@ function Path.build(root, refs)
 	local approach = Make.box(path, "Approach", Vector3.new(14, 0.4, 12), Vector3.new(6, 4.2, 34), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
 	Make.surface(approach, "Gravel")
 
-	local apron = Make.box(path, "StationApron", Vector3.new(20, 0.4, 8), Vector3.new(14, 4.2, 4), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
+	-- The apron is wide enough for the bridge landing (x 2..10) and the pin
+	-- post, so nobody steps off the north bank into the gully.
+	local apron = Make.box(path, "StationApron", Vector3.new(26, 0.4, 8), Vector3.new(11, 4.2, 4), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
 	Make.surface(apron, "Gravel")
 
 	-- ------------------------------------------------------------------ ledge
@@ -3301,9 +3402,17 @@ function Path.build(root, refs)
 	local ledge = Make.box(path, "WestLedge", Vector3.new(5, 1, 28), Vector3.new(Path.LEDGE_X, 3.5, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
 	Make.surface(ledge, "Gravel")
 
+	-- Support under the ledge. Without it the shelf hangs over the gully.
+	Make.box(path, "LedgeBase", Vector3.new(5, 1.2, 28), Vector3.new(Path.LEDGE_X, 2.4, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
+
+	-- Rock shelf from the north end of the ledge to the station apron. This is
+	-- the last link of the solo route: ledge -> apron -> forecourt -> door.
+	local causeway = Make.box(path, "LedgeCauseway", Vector3.new(29.5, 2.2, 4), Vector3.new(-15.75, 2.9, 0), Make.ROCK, Enum.Material.Rock)
+	Make.surface(causeway, "Gravel")
+
 	-- Rail on the sea side only. The other side is a wall of rock.
 	Make.box(path, "LedgeRail", Vector3.new(0.25, 0.25, 28), Vector3.new(Path.LEDGE_X - 2.2, 6.4, Path.LEDGE_Z), Make.RUST, Enum.Material.Metal)
-	for i = 0, 7 do
+	for i = 0, 6 do
 		Make.box(path, "LedgeRailPost", Vector3.new(0.25, 2.6, 0.25), Vector3.new(Path.LEDGE_X - 2.2, 5.2, 1 + i * 4), Make.RUST, Enum.Material.Metal)
 	end
 
@@ -3321,8 +3430,14 @@ function Path.build(root, refs)
 		distance = 8,
 	})
 
-	-- Rock wall on the inside of the ledge, so it reads as a cut path.
-	Make.box(path, "LedgeWall", Vector3.new(2, 10, 28), Vector3.new(Path.LEDGE_X + 3.4, 9, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
+	-- Rock wall on the inside of the ledge, so it reads as a cut path. It
+	-- stops at z = 2 to leave room for the causeway at the north end.
+	Make.box(path, "LedgeWall", Vector3.new(2, 12.2, 26), Vector3.new(Path.LEDGE_X + 3.4, 7.9, 15), Make.ROCK, Enum.Material.Rock)
+
+	-- Oil lamp on the wall above the fallen beam. It reads the ledge edge and
+	-- the beam without a torch.
+	local ledgeLamp = Make.box(path, "LedgeLamp", Vector3.new(0.6, 1, 1), Vector3.new(Path.LEDGE_X + 2.1, 6, 20), Make.BRASS, Enum.Material.Metal)
+	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 20, 1.3)
 
 	-- ------------------------------------------------------------- footbridge
 	local bridge = Instance.new("Model")
@@ -3371,7 +3486,7 @@ function Path.build(root, refs)
 	})
 
 	-- Document 3: the condemnation notice, nailed to the winch post.
-	local notice = Make.box(path, "BridgeNotice", Vector3.new(2, 2.6, 0.1), Vector3.new(16, 9.6, 30.05), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	local notice = Make.box(path, "BridgeNotice", Vector3.new(2, 2.6, 0.1), Vector3.new(16, 9.6, 29.95), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
 	Make.prompt(notice, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -3380,8 +3495,9 @@ function Path.build(root, refs)
 	})
 
 	-- Pin on the far bank. Reachable only by someone who already crossed.
-	local pinPost = Make.box(path, "PinPost", Vector3.new(1.2, 6, 1.2), Vector3.new(11.5, 7, -2), Make.RUST, Enum.Material.CorrodedMetal)
-	local pin = Make.box(path, "BridgePin", Vector3.new(0.6, 1.4, 0.6), Vector3.new(11.5, 10, -2), Make.IRON, Enum.Material.Metal)
+	-- The pin post stands on the apron, not in the air north of it.
+	local pinPost = Make.box(path, "PinPost", Vector3.new(1.2, 6, 1.2), Vector3.new(11.5, 7, 2), Make.RUST, Enum.Material.CorrodedMetal)
+	local pin = Make.box(path, "BridgePin", Vector3.new(0.6, 1.4, 0.6), Vector3.new(11.5, 10, 2), Make.IRON, Enum.Material.Metal)
 	Make.prompt(pin, {
 		tag = "LatchBridge",
 		action = "Drop pin",
@@ -3393,6 +3509,12 @@ function Path.build(root, refs)
 	-- A small sign at the split: bridge straight on, ledge to the left.
 	local signPart = Make.box(path, "RouteSign", Vector3.new(4, 2, 0.2), Vector3.new(6, 7, 36), Make.PAINT, Enum.Material.WoodPlanks)
 	Make.display(signPart, "STATION\nBRIDGE ->\nLEDGE WEST", Enum.NormalId.Back, Color3.fromRGB(28, 28, 28))
+	Make.box(path, "SignPost", Vector3.new(0.4, 5, 0.4), Vector3.new(6, 6.9, 36.3), Make.WET_OAK, Enum.Material.WoodPlanks)
+
+	-- Lantern nailed to the sign post. The split is the one place where the
+	-- player has to choose a road, so it is lit.
+	local signLamp = Make.box(path, "SignLamp", Vector3.new(0.8, 1, 0.8), Vector3.new(6, 5.3, 36.3), Make.BRASS, Enum.Material.Metal)
+	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 18, 1.2)
 
 	refs.Bridge = bridge
 	refs.BridgePivotRest = CFrame.new(Path.BRIDGE_X, Path.BRIDGE_REST_Y, Path.BRIDGE_Z)
@@ -3438,9 +3560,19 @@ local CEIL = 14
 
 local function roomLight(parent, name, position, color, range, brightness)
 	local holder = Make.box(parent, name, Vector3.new(1.2, 0.4, 1.2), position, Color3.fromRGB(46, 46, 44), Enum.Material.Metal)
+	-- Short stem to the ceiling, so the fixture is not hanging in the air.
+	Make.box(parent, name .. "Stem", Vector3.new(0.12, 0.8, 0.12), Vector3.new(position.X, position.Y + 0.6, position.Z), Make.IRON, Enum.Material.Metal)
 	local light = Make.light(holder, name .. "Light", position, color or Color3.fromRGB(255, 214, 168), range or 26, brightness or 1.2)
 	light.Enabled = false -- off until the generator runs
 	return { part = holder, light = light }
+end
+
+--- A lamp that is already on: bright enough to work by, not the main lights.
+local function workLight(parent, name, position, color, range, brightness)
+	local holder = Make.box(parent, name, Vector3.new(1.4, 0.3, 1.4), position, Color3.fromRGB(58, 52, 44), Enum.Material.Metal)
+	Make.box(parent, name .. "Stem", Vector3.new(0.12, 1.4, 0.12), Vector3.new(position.X, position.Y + 0.8, position.Z), Make.IRON, Enum.Material.Metal)
+	Make.light(holder, name .. "Light", position, color, range, brightness)
+	return holder
 end
 
 function Station.build(root, refs)
@@ -3451,6 +3583,11 @@ function Station.build(root, refs)
 	---------------------------------------------------------------- exterior
 	local floor = Make.box(station, "StationFloor", Vector3.new(40, 1, 40), Vector3.new(14, FLOOR - 0.5, -28), Color3.fromRGB(74, 72, 66), Enum.Material.Concrete)
 	Make.surface(floor, "WetWood")
+
+	-- Gravel forecourt between the front door and the gully apron. Without
+	-- it there is an 8 stud hole in the route from the apron to the door.
+	local forecourt = Make.box(station, "Forecourt", Vector3.new(26, 0.4, 8), Vector3.new(11, 4.2, -4), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
+	Make.surface(forecourt, "Gravel")
 
 	-- Machine room gets a metal grate deck on top of the concrete.
 	local grate = Make.box(station, "MachineGrate", Vector3.new(18, 0.2, 17), Vector3.new(4, FLOOR + 0.1, -39), Color3.fromRGB(58, 62, 64), Enum.Material.DiamondPlate)
@@ -3463,10 +3600,10 @@ function Station.build(root, refs)
 
 	-- Boarded windows in the hall's south wall.
 	for _, x in ipairs({ 2, 30 }) do
-		local glass = Make.box(station, "HallWindow", Vector3.new(4, 4, 0.4), Vector3.new(x, FLOOR + 6, -8.2), Color3.fromRGB(40, 58, 66), Enum.Material.Glass)
+		local glass = Make.box(station, "HallWindow", Vector3.new(4, 4, 0.4), Vector3.new(x, FLOOR + 6, -7.3), Color3.fromRGB(40, 58, 66), Enum.Material.Glass)
 		glass.CanCollide = true
 		for i = 0, 2 do
-			Make.box(station, "WindowBoard", Vector3.new(4.4, 0.6, 0.3), Vector3.new(x, FLOOR + 4.8 + i * 1.2, -8.6), Make.WET_OAK, Enum.Material.WoodPlanks)
+			Make.box(station, "WindowBoard", Vector3.new(4.4, 0.6, 0.3), Vector3.new(x, FLOOR + 4.8 + i * 1.2, -8.65), Make.WET_OAK, Enum.Material.WoodPlanks)
 		end
 	end
 
@@ -3483,23 +3620,29 @@ function Station.build(root, refs)
 	doorLeaf.CFrame = CFrame.new(4.2, FLOOR + 3.5, -5.2) * CFrame.Angles(0, math.rad(90), 0)
 
 	---------------------------------------------------------- interior walls
-	-- Rear wall of the hall, split around the two interior doors.
-	Make.box(station, "HallRearA", Vector3.new(8, 10, 1), Vector3.new(-2, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
-	Make.box(station, "HallRearB", Vector3.new(15, 10, 1), Vector3.new(14.5, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	-- Rear wall of the hall, split around the two interior doors. Both
+	-- openings are 7 studs wide: machine room x 1..8, radio room x 20..27.
+	Make.box(station, "HallRearA", Vector3.new(7, 10, 1), Vector3.new(-2.5, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "HallRearB", Vector3.new(12, 10, 1), Vector3.new(14, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
 	Make.box(station, "HallRearC", Vector3.new(7, 10, 1), Vector3.new(30.5, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
-	Make.box(station, "MachineDoorHeader", Vector3.new(5, 3, 1), Vector3.new(4.5, FLOOR + 8.5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
-	Make.box(station, "RadioDoorHeader", Vector3.new(5, 3, 1), Vector3.new(24.5, FLOOR + 8.5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "MachineDoorHeader", Vector3.new(7, 3, 1), Vector3.new(4.5, FLOOR + 8.5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "RadioDoorHeader", Vector3.new(7, 3, 1), Vector3.new(23.5, FLOOR + 8.5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
 
 	-- Wall between the machine room and the radio room.
-	Make.box(station, "MachineRadioWall", Vector3.new(1, 10, 16), Vector3.new(14, FLOOR + 5, -39), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "MachineRadioWall", Vector3.new(1, 10, 17), Vector3.new(14, FLOOR + 5, -39), Make.COLD_PAINT, Enum.Material.Concrete)
 
 	------------------------------------------------------------------ lights
 	local hallLights = {
 		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 26, 1.1),
 		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 26, 1.0),
 	}
-	local machineLight = roomLight(station, "MachineLight", Vector3.new(4, CEIL - 0.6, -39), Color3.fromRGB(210, 226, 210), 24, 1.0)
+	local machineLight = roomLight(station, "MachineLight", Vector3.new(2, CEIL - 0.6, -34), Color3.fromRGB(210, 226, 210), 24, 1.0)
 	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 22, 1.1)
+
+	-- Two lamps that do not need the generator. The machine room puzzle and
+	-- the radio room documents must be readable before the power is on.
+	workLight(station, "ShedWorkLight", Vector3.new(2, CEIL - 1.4, -40), Color3.fromRGB(255, 216, 172), 22, 1.5)
+	workLight(station, "RadioWorkLight", Vector3.new(18, CEIL - 1.4, -40), Color3.fromRGB(255, 208, 158), 20, 1.4)
 
 	--------------------------------------------------------------------- hall
 	-- Long table, nine plates, six chairs. The beat the steward wrote about.
@@ -3537,6 +3680,7 @@ function Station.build(root, refs)
 	for index, spot in ipairs(chairSpots) do
 		local seat = Make.box(station, "ChairSeat" .. index, Vector3.new(2, 0.3, 2), spot + Vector3.new(0, 1.8, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
 		local back = Make.box(station, "ChairBack" .. index, Vector3.new(2, 3, 0.25), spot + Vector3.new(0, 3.4, 0.9), Make.WET_OAK, Enum.Material.WoodPlanks)
+		Make.box(station, "ChairLeg" .. index, Vector3.new(1.6, 1.65, 1.6), spot + Vector3.new(0, 0.825, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
 		if index == 2 then
 			-- Pulled out, turned away from the table.
 			seat.CFrame = seat.CFrame * CFrame.Angles(0, math.rad(35), 0)
@@ -3549,6 +3693,7 @@ function Station.build(root, refs)
 	local chiefBack = Make.box(station, "ChiefChairBack", Vector3.new(2.2, 3.2, 0.3), Vector3.new(30, FLOOR + 3.4, -14.9), Make.WET_OAK, Enum.Material.WoodPlanks)
 	chiefSeat.CFrame = CFrame.new(30, FLOOR + 1.8, -14) * CFrame.Angles(0, math.rad(180), 0)
 	chiefBack.CFrame = CFrame.new(30, FLOOR + 3.4, -13.2) * CFrame.Angles(0, math.rad(180), 0)
+	Make.box(station, "ChiefChairLeg", Vector3.new(1.8, 1.65, 1.8), Vector3.new(30, FLOOR + 0.825, -14), Make.WET_OAK, Enum.Material.WoodPlanks)
 
 	-- The hall lantern. Bright, free, and it is not on the generator circuit.
 	-- Turning it off is an escape tool in the encounter.
@@ -3563,9 +3708,10 @@ function Station.build(root, refs)
 		distance = 8,
 	})
 
-	-- Documents on the table.
-	local stewardNote = Make.box(station, "StewardNote", Vector3.new(2.2, 3, 0.1), Vector3.new(23.5, FLOOR + 3.66, -19), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
-	stewardNote.CFrame = CFrame.new(23.5, FLOOR + 3.66, -19) * CFrame.Angles(0, math.rad(-18), 0)
+	-- Documents on the table. The paper lies flat in the clear strip at the
+	-- east end, beside the plates, so it does not stand through the boards.
+	local stewardNote = Make.box(station, "StewardNote", Vector3.new(2.2, 0.1, 2.8), Vector3.new(25.9, FLOOR + 3.6, -20), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	stewardNote.CFrame = CFrame.new(25.9, FLOOR + 3.6, -20) * CFrame.Angles(0, math.rad(-8), 0)
 	Make.prompt(stewardNote, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -3595,7 +3741,7 @@ function Station.build(root, refs)
 	Make.box(locker, "LockerBack", Vector3.new(0.3, 8.5, 4.4), Vector3.new(33.6, FLOOR + 4.25, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
 	Make.box(locker, "LockerSideA", Vector3.new(3.2, 8.5, 0.3), Vector3.new(32, FLOOR + 4.25, -14.2), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
 	Make.box(locker, "LockerSideB", Vector3.new(3.2, 8.5, 0.3), Vector3.new(32, FLOOR + 4.25, -9.8), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
-	Make.box(locker, "LockerTop", Vector3.new(3.4, 0.3, 4.6), Vector3.new(32, FLOOR + 8.4, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	Make.box(locker, "LockerTop", Vector3.new(3.4, 0.3, 4.6), Vector3.new(32, FLOOR + 8.65, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
 
 	local lockerDoor = Make.box(locker, "LockerDoor", Vector3.new(0.25, 8.2, 4.2), Vector3.new(30.6, FLOOR + 4.1, -12), Color3.fromRGB(70, 78, 70), Enum.Material.CorrodedMetal)
 	local lockerDoorClosed = CFrame.new(30.6, FLOOR + 4.1, -12)
@@ -3638,10 +3784,12 @@ function Station.build(root, refs)
 	Make.box(machine, "ExhaustStack", Vector3.new(1.2, 6, 1.2), Vector3.new(4.4, FLOOR + 8, -44), Make.RUST, Enum.Material.CorrodedMetal)
 	Make.box(machine, "FuelTank", Vector3.new(3, 2.4, 3), Vector3.new(-3, FLOOR + 1.2, -44), Color3.fromRGB(72, 74, 60), Enum.Material.CorrodedMetal)
 
-	local flywheel = Make.box(machine, "Flywheel", Vector3.new(4, 4, 1), Vector3.new(6, FLOOR + 3, -38), Make.IRON, Enum.Material.Metal)
-	flywheel.CFrame = CFrame.new(6, FLOOR + 3, -38) * CFrame.Angles(0, math.rad(90), 0)
+	local flywheel = Make.box(machine, "Flywheel", Vector3.new(4, 4, 1), Vector3.new(5.2, FLOOR + 3, -38), Make.IRON, Enum.Material.Metal)
+	flywheel.CFrame = CFrame.new(5.2, FLOOR + 3, -38) * CFrame.Angles(0, math.rad(90), 0)
 
-	local crankHandle = Make.box(machine, "CrankHandle", Vector3.new(0.4, 3.4, 0.4), Vector3.new(6.8, FLOOR + 3, -36.6), Make.RUST, Enum.Material.Metal)
+	-- The handle sits on the wheel's east face, so the wheel is not floating
+	-- free of the generator block.
+	local crankHandle = Make.box(machine, "CrankHandle", Vector3.new(0.4, 3.4, 0.4), Vector3.new(5.9, FLOOR + 3, -37), Make.RUST, Enum.Material.Metal)
 	Make.prompt(crankHandle, {
 		tag = "CrankGenerator",
 		action = "Crank engine",
@@ -3651,9 +3799,10 @@ function Station.build(root, refs)
 		data = { Crank = true },
 	})
 
-	-- Breaker panel on the west wall.
-	local panel = Make.box(machine, "BreakerPanel", Vector3.new(0.5, 5, 4), Vector3.new(-4.6, FLOOR + 4.5, -36), Color3.fromRGB(52, 58, 56), Enum.Material.Metal)
-	Make.box(machine, "PanelDoor", Vector3.new(0.2, 4.6, 3.6), Vector3.new(-4.4, FLOOR + 4.5, -36), Color3.fromRGB(62, 70, 66), Enum.Material.CorrodedMetal)
+	-- Breaker panel on the west wall. The panel, its door and the socket all
+	-- sit on the wall face at x = -5.5 instead of hanging in the room.
+	local panel = Make.box(machine, "BreakerPanel", Vector3.new(0.5, 5, 4), Vector3.new(-5.3, FLOOR + 4.5, -36), Color3.fromRGB(52, 58, 56), Enum.Material.Metal)
+	Make.box(machine, "PanelDoor", Vector3.new(0.2, 4.6, 3.6), Vector3.new(-4.95, FLOOR + 4.5, -36), Color3.fromRGB(62, 70, 66), Enum.Material.CorrodedMetal)
 	Make.prompt(panel, {
 		tag = "InspectBreaker",
 		action = "Inspect panel",
@@ -3662,7 +3811,7 @@ function Station.build(root, refs)
 		data = { Inspect = true },
 	})
 
-	local fuseSocket = Make.box(machine, "FuseSocket", Vector3.new(0.4, 1.2, 1.2), Vector3.new(-4.2, FLOOR + 5.4, -36), Make.BRASS, Enum.Material.Metal)
+	local fuseSocket = Make.box(machine, "FuseSocket", Vector3.new(0.4, 1.2, 1.2), Vector3.new(-4.8, FLOOR + 5.4, -36), Make.BRASS, Enum.Material.Metal)
 	local fusePrompt = Make.prompt(fuseSocket, {
 		tag = "InstallFuse",
 		action = "Fit fuse",
@@ -3672,9 +3821,10 @@ function Station.build(root, refs)
 	})
 	fusePrompt.Enabled = false
 
-	-- Fuel valve on the line to the tank.
-	Make.box(machine, "FuelLine", Vector3.new(8, 0.4, 0.4), Vector3.new(0, FLOOR + 6, -44), Make.RUST, Enum.Material.Metal)
-	local valve = Make.box(machine, "FuelValve", Vector3.new(0.4, 2.2, 2.2), Vector3.new(0, FLOOR + 6, -43.4), Make.RUST, Enum.Material.CorrodedMetal)
+	-- Fuel valve on the tank top. The line lies on the tank, so the valve is
+	-- not standing in the air and not inside the generator block.
+	Make.box(machine, "FuelLine", Vector3.new(3, 0.4, 0.4), Vector3.new(-3, FLOOR + 2.4, -44), Make.RUST, Enum.Material.Metal)
+	local valve = Make.box(machine, "FuelValve", Vector3.new(0.4, 2.2, 2.2), Vector3.new(-3, FLOOR + 3.4, -44), Make.RUST, Enum.Material.CorrodedMetal)
 	valve.Shape = Enum.PartType.Cylinder
 	local valvePrompt = Make.prompt(valve, {
 		tag = "PrimeFuel",
@@ -3686,8 +3836,8 @@ function Station.build(root, refs)
 	})
 	valvePrompt.Enabled = false
 
-	-- Machinery card clipped inside the breaker panel.
-	local card = Make.box(machine, "MachineryCard", Vector3.new(2, 2.6, 0.1), Vector3.new(-4.1, FLOOR + 4.2, -34.4), Color3.fromRGB(200, 192, 170), Enum.Material.SmoothPlastic)
+	-- Machinery card clipped inside the breaker panel door.
+	local card = Make.box(machine, "MachineryCard", Vector3.new(0.1, 2.6, 2), Vector3.new(-4.8, FLOOR + 3.3, -37), Color3.fromRGB(200, 192, 170), Enum.Material.SmoothPlastic)
 	Make.prompt(card, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -3695,10 +3845,10 @@ function Station.build(root, refs)
 		data = { DocId = "doc_machinery_card" },
 	})
 
-	-- Pipe run along the north wall, for silhouette.
-	Make.box(machine, "PipeRun", Vector3.new(17, 0.6, 0.6), Vector3.new(5, FLOOR + 7.8, -47), Make.RUST, Enum.Material.Metal)
+	-- Pipe run along the north wall, for silhouette. It touches the wall face.
+	Make.box(machine, "PipeRun", Vector3.new(17, 0.6, 0.6), Vector3.new(5, FLOOR + 7.8, -47.2), Make.RUST, Enum.Material.Metal)
 	for i = 0, 3 do
-		Make.box(machine, "PipeBracket", Vector3.new(0.3, 1.2, 0.3), Vector3.new(-2 + i * 5, FLOOR + 7, -47), Make.IRON, Enum.Material.Metal)
+		Make.box(machine, "PipeBracket", Vector3.new(0.3, 1.2, 0.6), Vector3.new(-2 + i * 5, FLOOR + 7, -47.2), Make.IRON, Enum.Material.Metal)
 	end
 
 	-- Locked stair door to the lantern room. Chapter 3.
@@ -3733,10 +3883,11 @@ function Station.build(root, refs)
 	})
 	powerPrompt.Enabled = false -- needs the generator
 
-	-- A disc facing the room: cylinder axis along X, turned to point along Z.
-	local dial = Make.box(radio, "RadioDial", Vector3.new(0.4, 2, 2), Vector3.new(20.5, FLOOR + 4.8, -45.6), Make.BRASS, Enum.Material.Metal)
+	-- A disc on the front face of the console: cylinder axis along Z, so the
+	-- disc reads from the room and does not sit inside the cabinet.
+	local dial = Make.box(radio, "RadioDial", Vector3.new(0.4, 2, 2), Vector3.new(21, FLOOR + 3.4, -44.3), Make.BRASS, Enum.Material.Metal)
 	dial.Shape = Enum.PartType.Cylinder
-	dial.CFrame = CFrame.new(20.5, FLOOR + 4.8, -45.6) * CFrame.Angles(0, math.rad(90), 0)
+	dial.CFrame = CFrame.new(21, FLOOR + 3.4, -44.3) * CFrame.Angles(0, math.rad(90), 0)
 	local dialPrompt = Make.prompt(dial, {
 		tag = "RadioTune",
 		action = "Turn dial",
@@ -3757,8 +3908,8 @@ function Station.build(root, refs)
 		Make.box(radio, "DeskLeg", Vector3.new(0.3, 2.8, 0.3), desk.Position + offset + Vector3.new(0, -1.5, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
 	end
 
-	local logPage = Make.box(radio, "LogPage", Vector3.new(2.4, 3, 0.1), Vector3.new(18, FLOOR + 3.26, -40), Color3.fromRGB(198, 190, 168), Enum.Material.SmoothPlastic)
-	logPage.CFrame = CFrame.new(18, FLOOR + 3.26, -40) * CFrame.Angles(0, math.rad(12), 0)
+	local logPage = Make.box(radio, "LogPage", Vector3.new(2, 0.1, 2.2), Vector3.new(16.7, FLOOR + 3.26, -40), Color3.fromRGB(198, 190, 168), Enum.Material.SmoothPlastic)
+	logPage.CFrame = CFrame.new(16.7, FLOOR + 3.26, -40) * CFrame.Angles(0, math.rad(12), 0)
 	Make.prompt(logPage, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -3766,8 +3917,8 @@ function Station.build(root, refs)
 		data = { DocId = "doc_log_page" },
 	})
 
-	local doctorNote = Make.box(radio, "DoctorNote", Vector3.new(2.2, 2.8, 0.1), Vector3.new(20.6, FLOOR + 3.26, -40.6), Color3.fromRGB(206, 200, 180), Enum.Material.SmoothPlastic)
-	doctorNote.CFrame = CFrame.new(20.6, FLOOR + 3.26, -40.6) * CFrame.Angles(0, math.rad(-24), 0)
+	local doctorNote = Make.box(radio, "DoctorNote", Vector3.new(1.8, 0.1, 2), Vector3.new(19.2, FLOOR + 3.26, -40), Color3.fromRGB(206, 200, 180), Enum.Material.SmoothPlastic)
+	doctorNote.CFrame = CFrame.new(19.2, FLOOR + 3.26, -40) * CFrame.Angles(0, math.rad(-24), 0)
 	Make.prompt(doctorNote, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -3776,12 +3927,13 @@ function Station.build(root, refs)
 	})
 
 	local stool = Make.box(radio, "Stool", Vector3.new(1.6, 0.4, 1.6), Vector3.new(23, FLOOR + 2.4, -42.4), Make.WET_OAK, Enum.Material.WoodPlanks)
-	Make.box(radio, "StoolLeg", Vector3.new(0.3, 2.2, 0.3), stool.Position + Vector3.new(0, -1.2, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.box(radio, "StoolLeg", Vector3.new(0.3, 2.2, 0.3), stool.Position + Vector3.new(0, -1.3, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
 
 	-- Cable running from the set up through the ceiling toward the aerial.
-	Make.box(radio, "RadioCable", Vector3.new(0.15, 8, 0.15), Vector3.new(29.6, FLOOR + 8, -47), Make.IRON, Enum.Material.Metal)
+	Make.box(radio, "RadioCable", Vector3.new(0.15, 12, 0.15), Vector3.new(27.8, FLOOR + 7, -47.2), Make.IRON, Enum.Material.Metal)
 
-	-- Aerial mast outside the radio room, visible through the north window gap.
+	-- Aerial mast outside the radio room, on its own rock plinth in the sea.
+	Make.box(station, "AerialBase", Vector3.new(3, 4, 3), Vector3.new(30, 2, -52), Make.ROCK, Enum.Material.Rock)
 	Make.box(station, "AerialMast", Vector3.new(0.6, 30, 0.6), Vector3.new(30, FLOOR + 15, -52), Make.RUST, Enum.Material.CorrodedMetal)
 
 	refs.HallLights = hallLights
@@ -4159,9 +4311,20 @@ return Hud
 	The list is the same for the whole group, because the server keeps the
 	found ids in one place. Locked entries stay as dashes until somebody
 	finds them.
+
+	Closing:
+	  J, Tab or Escape          - the original keys
+	  the X button              - as before
+	  a click anywhere          - a full screen catcher under the panel
+
+	While the panel is open the cursor is free and the mouse lock is refused
+	every frame, because the camera module turns the lock back on in first
+	person. Closing returns the cursor to the locked first person position.
+	The camera itself is never touched.
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -4177,6 +4340,7 @@ local player = Players.LocalPlayer
 
 local gui
 local panel
+local clickCatcher
 local list
 local countLabel
 local titleLabel
@@ -4316,6 +4480,15 @@ end
 local function setOpen(open)
 	isOpen = open
 	panel.Visible = open
+	if clickCatcher then
+		clickCatcher.Visible = open
+	end
+
+	-- Free cursor while reading. LockCenter on close puts the pointer back at
+	-- the centre of the screen for first person.
+	UserInputService.MouseIconEnabled = true
+	UserInputService.MouseBehavior = open and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
+
 	if open then
 		refreshList()
 		if selectedKind and selectedId then
@@ -4376,7 +4549,26 @@ local function build()
 	panel.BackgroundTransparency = 0.04
 	panel.BorderSizePixel = 0
 	panel.Visible = false
+	panel.ZIndex = 1
 	panel.Parent = gui
+
+	-- Full screen catcher, one level under the panel. A click on the empty
+	-- part of the screen closes the panel; the journal rows and the X button
+	-- sit above it and keep their own clicks. One click can only do one thing.
+	clickCatcher = Instance.new("TextButton")
+	clickCatcher.Name = "ClickCatcher"
+	clickCatcher.Size = UDim2.fromScale(1, 1)
+	clickCatcher.Position = UDim2.fromScale(0, 0)
+	clickCatcher.BackgroundTransparency = 1
+	clickCatcher.BorderSizePixel = 0
+	clickCatcher.Text = ""
+	clickCatcher.AutoButtonColor = false
+	clickCatcher.ZIndex = 0
+	clickCatcher.Visible = false
+	clickCatcher.Parent = gui
+	clickCatcher.MouseButton1Click:Connect(function()
+		setOpen(false)
+	end)
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 3)
@@ -4465,6 +4657,34 @@ local function build()
 		bodyScroll.CanvasSize = UDim2.new(0, 0, 0, bodyLabel.AbsoluteSize.Y + 12)
 	end)
 
+	-- A scrolling frame can take the click before the catcher sees it, so the
+	-- two scroll areas close the panel themselves. Wheel scrolling is not a
+	-- mouse button press, so reading a long page still works.
+	bodyScroll.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			setOpen(false)
+		end
+	end)
+
+	-- The list has buttons in it. A click on a row must pick that row and not
+	-- close the panel, so check the pointer against the row boxes first.
+	list.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local point = input.Position
+		for _, child in ipairs(list:GetChildren()) do
+			if child:IsA("TextButton") then
+				local corner = child.AbsolutePosition
+				local size = child.AbsoluteSize
+				if point.X >= corner.X and point.X <= corner.X + size.X and point.Y >= corner.Y and point.Y <= corner.Y + size.Y then
+					return
+				end
+			end
+		end
+		setOpen(false)
+	end)
+
 	-- Title label sits above the text panel, so keep it on top.
 	titleLabel.ZIndex = 2
 end
@@ -4473,6 +4693,14 @@ end
 
 function JournalUI.init()
 	build()
+
+	-- The camera module re-locks the mouse every frame in first person. Run
+	-- just after it and hand the cursor back while the panel is open.
+	RunService:BindToRenderStep("BeaconJournalCursor", Enum.RenderPriority.Camera.Value + 1, function()
+		if isOpen then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then

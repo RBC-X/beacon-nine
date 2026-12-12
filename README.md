@@ -126,6 +126,15 @@ The code sets night, fog, atmosphere and the cold colour grade on the server
 at start. Nothing else is required. Do not add a Sky; the default night sky
 with fog is what the chapter is tuned for.
 
+The night is tuned to be readable, not black. The key numbers are in
+`src/server/LightingSetup.luau`: ClockTime 22.5, Brightness 2.4, Ambient
+58, 68, 82, OutdoorAmbient 82, 96, 114, fog from 40 to 330 studs, an
+Atmosphere with Density 0.3 and Haze 1.1, and a cool moonlight spot from
+y = 150. Warm lamps cover the dock, the crane apron, the boathouse, the
+split in the path, the ledge, the machine room and the radio room, so every
+interactable can be read without the torch. `MAP.md` lists every light and
+every prop position.
+
 ---
 
 ## 4. Controls
@@ -137,7 +146,7 @@ with fog is what the chapter is tuned for.
 | C or Left Ctrl | Crouch. Lowers the camera and your noise. |
 | F | Flashlight on / off. Battery runs down only while on. |
 | E | Use, read, crank, pump, hide. Hold E where a prompt needs it. |
-| J or Tab | Journal (shared with the whole group). |
+| J or Tab | Journal (shared with the whole group). J, Tab, Escape, the X button or a click anywhere closes it. The cursor is free while it is open. |
 
 ---
 
@@ -146,7 +155,7 @@ with fog is what the chapter is tuned for.
 1. Press **Play** (F5). You spawn on the dock, facing the island. The boat is
    behind you and it never leaves.
 2. Look at the crane post on your right: **Dispatch** (document 1). Press E.
-   The journal opens with the text. Close it with J.
+   The journal opens with the text. Close it with a click anywhere, or J.
 3. Walk north to the boathouse. Use the tape machine on the bench:
    this is radio burst 1, and it needs no power.
 4. Use the hand pump. Hold E six times. The bilge drops, and the toolbox
@@ -258,6 +267,7 @@ are balanced so a careful player always survives and a careless one does not.
 
 ```
 default.project.json         Rojo mapping
+MAP.md                       chapter layout, prop table and layout review
 src/shared/                  Config, SoundConfig, Documents, RadioBursts, Net
 src/server/                  Bootstrap, LightingSetup, GameState, SoundServer
 src/server/World/            geometry: Dock, Boathouse, Path, Station, Keeper

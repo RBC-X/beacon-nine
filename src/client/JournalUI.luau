@@ -9,9 +9,20 @@
 	The list is the same for the whole group, because the server keeps the
 	found ids in one place. Locked entries stay as dashes until somebody
 	finds them.
+
+	Closing:
+	  J, Tab or Escape          - the original keys
+	  the X button              - as before
+	  a click anywhere          - a full screen catcher under the panel
+
+	While the panel is open the cursor is free and the mouse lock is refused
+	every frame, because the camera module turns the lock back on in first
+	person. Closing returns the cursor to the locked first person position.
+	The camera itself is never touched.
 ]]
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -27,6 +38,7 @@ local player = Players.LocalPlayer
 
 local gui
 local panel
+local clickCatcher
 local list
 local countLabel
 local titleLabel
@@ -166,6 +178,15 @@ end
 local function setOpen(open)
 	isOpen = open
 	panel.Visible = open
+	if clickCatcher then
+		clickCatcher.Visible = open
+	end
+
+	-- Free cursor while reading. LockCenter on close puts the pointer back at
+	-- the centre of the screen for first person.
+	UserInputService.MouseIconEnabled = true
+	UserInputService.MouseBehavior = open and Enum.MouseBehavior.Default or Enum.MouseBehavior.LockCenter
+
 	if open then
 		refreshList()
 		if selectedKind and selectedId then
@@ -226,7 +247,26 @@ local function build()
 	panel.BackgroundTransparency = 0.04
 	panel.BorderSizePixel = 0
 	panel.Visible = false
+	panel.ZIndex = 1
 	panel.Parent = gui
+
+	-- Full screen catcher, one level under the panel. A click on the empty
+	-- part of the screen closes the panel; the journal rows and the X button
+	-- sit above it and keep their own clicks. One click can only do one thing.
+	clickCatcher = Instance.new("TextButton")
+	clickCatcher.Name = "ClickCatcher"
+	clickCatcher.Size = UDim2.fromScale(1, 1)
+	clickCatcher.Position = UDim2.fromScale(0, 0)
+	clickCatcher.BackgroundTransparency = 1
+	clickCatcher.BorderSizePixel = 0
+	clickCatcher.Text = ""
+	clickCatcher.AutoButtonColor = false
+	clickCatcher.ZIndex = 0
+	clickCatcher.Visible = false
+	clickCatcher.Parent = gui
+	clickCatcher.MouseButton1Click:Connect(function()
+		setOpen(false)
+	end)
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 3)
@@ -315,6 +355,34 @@ local function build()
 		bodyScroll.CanvasSize = UDim2.new(0, 0, 0, bodyLabel.AbsoluteSize.Y + 12)
 	end)
 
+	-- A scrolling frame can take the click before the catcher sees it, so the
+	-- two scroll areas close the panel themselves. Wheel scrolling is not a
+	-- mouse button press, so reading a long page still works.
+	bodyScroll.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			setOpen(false)
+		end
+	end)
+
+	-- The list has buttons in it. A click on a row must pick that row and not
+	-- close the panel, so check the pointer against the row boxes first.
+	list.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+			return
+		end
+		local point = input.Position
+		for _, child in ipairs(list:GetChildren()) do
+			if child:IsA("TextButton") then
+				local corner = child.AbsolutePosition
+				local size = child.AbsoluteSize
+				if point.X >= corner.X and point.X <= corner.X + size.X and point.Y >= corner.Y and point.Y <= corner.Y + size.Y then
+					return
+				end
+			end
+		end
+		setOpen(false)
+	end)
+
 	-- Title label sits above the text panel, so keep it on top.
 	titleLabel.ZIndex = 2
 end
@@ -323,6 +391,14 @@ end
 
 function JournalUI.init()
 	build()
+
+	-- The camera module re-locks the mouse every frame in first person. Run
+	-- just after it and hand the cursor back while the panel is open.
+	RunService:BindToRenderStep("BeaconJournalCursor", Enum.RenderPriority.Camera.Value + 1, function()
+		if isOpen then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end
+	end)
 
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then

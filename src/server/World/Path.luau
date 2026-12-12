@@ -19,10 +19,12 @@ local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local Path = {}
 
+-- The open gully runs from the station apron (z = 8) to the gravel approach
+-- (z = 28), so the span is 20 studs and sits between those two banks.
 Path.BRIDGE_X = 6
-Path.BRIDGE_Z = 14
-Path.BRIDGE_SPAN = 28
-Path.BRIDGE_REST_Y = 2.6
+Path.BRIDGE_Z = 18
+Path.BRIDGE_SPAN = 20
+Path.BRIDGE_REST_Y = 2.1
 Path.BRIDGE_UP_Y = 4.2
 Path.LEDGE_X = -33
 Path.LEDGE_Z = 14
@@ -37,7 +39,7 @@ function Path.build(root, refs)
 	local gullyFloor = Make.box(path, "GullyFloor", Vector3.new(94, 4, 30), Vector3.new(6, -0.2, 14), Make.ROCK, Enum.Material.Rock)
 	Make.surface(gullyFloor, "Gravel")
 
-	local gullyWater = Make.box(path, "GullyWater", Vector3.new(94, 0.6, 30), Vector3.new(6, 2.5, 14), Color3.fromRGB(26, 45, 49), Enum.Material.Water)
+	local gullyWater = Make.box(path, "GullyWater", Vector3.new(94, 0.6, 30), Vector3.new(6, 1.5, 14), Color3.fromRGB(26, 45, 49), Enum.Material.Water)
 	gullyWater.CanCollide = false
 	gullyWater.Transparency = 0.4
 	Make.surface(gullyWater, "Water")
@@ -53,7 +55,9 @@ function Path.build(root, refs)
 	local approach = Make.box(path, "Approach", Vector3.new(14, 0.4, 12), Vector3.new(6, 4.2, 34), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
 	Make.surface(approach, "Gravel")
 
-	local apron = Make.box(path, "StationApron", Vector3.new(20, 0.4, 8), Vector3.new(14, 4.2, 4), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
+	-- The apron is wide enough for the bridge landing (x 2..10) and the pin
+	-- post, so nobody steps off the north bank into the gully.
+	local apron = Make.box(path, "StationApron", Vector3.new(26, 0.4, 8), Vector3.new(11, 4.2, 4), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
 	Make.surface(apron, "Gravel")
 
 	-- ------------------------------------------------------------------ ledge
@@ -61,9 +65,17 @@ function Path.build(root, refs)
 	local ledge = Make.box(path, "WestLedge", Vector3.new(5, 1, 28), Vector3.new(Path.LEDGE_X, 3.5, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
 	Make.surface(ledge, "Gravel")
 
+	-- Support under the ledge. Without it the shelf hangs over the gully.
+	Make.box(path, "LedgeBase", Vector3.new(5, 1.2, 28), Vector3.new(Path.LEDGE_X, 2.4, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
+
+	-- Rock shelf from the north end of the ledge to the station apron. This is
+	-- the last link of the solo route: ledge -> apron -> forecourt -> door.
+	local causeway = Make.box(path, "LedgeCauseway", Vector3.new(29.5, 2.2, 4), Vector3.new(-15.75, 2.9, 0), Make.ROCK, Enum.Material.Rock)
+	Make.surface(causeway, "Gravel")
+
 	-- Rail on the sea side only. The other side is a wall of rock.
 	Make.box(path, "LedgeRail", Vector3.new(0.25, 0.25, 28), Vector3.new(Path.LEDGE_X - 2.2, 6.4, Path.LEDGE_Z), Make.RUST, Enum.Material.Metal)
-	for i = 0, 7 do
+	for i = 0, 6 do
 		Make.box(path, "LedgeRailPost", Vector3.new(0.25, 2.6, 0.25), Vector3.new(Path.LEDGE_X - 2.2, 5.2, 1 + i * 4), Make.RUST, Enum.Material.Metal)
 	end
 
@@ -81,8 +93,14 @@ function Path.build(root, refs)
 		distance = 8,
 	})
 
-	-- Rock wall on the inside of the ledge, so it reads as a cut path.
-	Make.box(path, "LedgeWall", Vector3.new(2, 10, 28), Vector3.new(Path.LEDGE_X + 3.4, 9, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
+	-- Rock wall on the inside of the ledge, so it reads as a cut path. It
+	-- stops at z = 2 to leave room for the causeway at the north end.
+	Make.box(path, "LedgeWall", Vector3.new(2, 12.2, 26), Vector3.new(Path.LEDGE_X + 3.4, 7.9, 15), Make.ROCK, Enum.Material.Rock)
+
+	-- Oil lamp on the wall above the fallen beam. It reads the ledge edge and
+	-- the beam without a torch.
+	local ledgeLamp = Make.box(path, "LedgeLamp", Vector3.new(0.6, 1, 1), Vector3.new(Path.LEDGE_X + 2.1, 6, 20), Make.BRASS, Enum.Material.Metal)
+	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 20, 1.3)
 
 	-- ------------------------------------------------------------- footbridge
 	local bridge = Instance.new("Model")
@@ -131,7 +149,7 @@ function Path.build(root, refs)
 	})
 
 	-- Document 3: the condemnation notice, nailed to the winch post.
-	local notice = Make.box(path, "BridgeNotice", Vector3.new(2, 2.6, 0.1), Vector3.new(16, 9.6, 30.05), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	local notice = Make.box(path, "BridgeNotice", Vector3.new(2, 2.6, 0.1), Vector3.new(16, 9.6, 29.95), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
 	Make.prompt(notice, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -140,8 +158,9 @@ function Path.build(root, refs)
 	})
 
 	-- Pin on the far bank. Reachable only by someone who already crossed.
-	local pinPost = Make.box(path, "PinPost", Vector3.new(1.2, 6, 1.2), Vector3.new(11.5, 7, -2), Make.RUST, Enum.Material.CorrodedMetal)
-	local pin = Make.box(path, "BridgePin", Vector3.new(0.6, 1.4, 0.6), Vector3.new(11.5, 10, -2), Make.IRON, Enum.Material.Metal)
+	-- The pin post stands on the apron, not in the air north of it.
+	local pinPost = Make.box(path, "PinPost", Vector3.new(1.2, 6, 1.2), Vector3.new(11.5, 7, 2), Make.RUST, Enum.Material.CorrodedMetal)
+	local pin = Make.box(path, "BridgePin", Vector3.new(0.6, 1.4, 0.6), Vector3.new(11.5, 10, 2), Make.IRON, Enum.Material.Metal)
 	Make.prompt(pin, {
 		tag = "LatchBridge",
 		action = "Drop pin",
@@ -153,6 +172,12 @@ function Path.build(root, refs)
 	-- A small sign at the split: bridge straight on, ledge to the left.
 	local signPart = Make.box(path, "RouteSign", Vector3.new(4, 2, 0.2), Vector3.new(6, 7, 36), Make.PAINT, Enum.Material.WoodPlanks)
 	Make.display(signPart, "STATION\nBRIDGE ->\nLEDGE WEST", Enum.NormalId.Back, Color3.fromRGB(28, 28, 28))
+	Make.box(path, "SignPost", Vector3.new(0.4, 5, 0.4), Vector3.new(6, 6.9, 36.3), Make.WET_OAK, Enum.Material.WoodPlanks)
+
+	-- Lantern nailed to the sign post. The split is the one place where the
+	-- player has to choose a road, so it is lit.
+	local signLamp = Make.box(path, "SignLamp", Vector3.new(0.8, 1, 0.8), Vector3.new(6, 5.3, 36.3), Make.BRASS, Enum.Material.Metal)
+	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 18, 1.2)
 
 	refs.Bridge = bridge
 	refs.BridgePivotRest = CFrame.new(Path.BRIDGE_X, Path.BRIDGE_REST_Y, Path.BRIDGE_Z)
