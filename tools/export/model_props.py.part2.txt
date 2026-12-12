@@ -1,0 +1,96 @@
+in range(5):
+        y = 0.09 + ph / 2 + i * (ph + gap)
+        tone = WOOD[i % 4]
+        m.part(f"PlankFront_{i}", (inner, ph, 0.10),
+               R.CF.at(0, y, -(D / 2 - 0.05)), color=tone, material="Wood",
+               parent=planks)
+        m.part(f"PlankBack_{i}", (inner, ph, 0.10),
+               R.CF.at(0, y + 0.02, D / 2 - 0.05), color=WOOD[(i + 2) % 4],
+               material="Wood", parent=planks)
+        m.part(f"PlankLeft_{i}", (0.10, ph, inner),
+               R.CF.at(-(L / 2 - 0.05), y + 0.01, 0), color=WOOD[(i + 1) % 4],
+               material="Wood", parent=planks)
+        m.part(f"PlankRight_{i}", (0.10, ph, inner),
+               R.CF.at(L / 2 - 0.05, y, 0), color=WOOD[(i + 3) % 4],
+               material="Wood", parent=planks)
+
+    # lid: four planks running along Z
+    lid = m.group("Lid")
+    for i, x in enumerate((-0.63, -0.21, 0.21, 0.63)):
+        m.part(f"LidPlank_{i}", (0.40, 0.08, inner),
+               R.CF.at(x, H - 0.04, 0), color=WOOD[(i + 1) % 4],
+               material="Wood", parent=lid)
+    m.part("LidBatton_A", (inner, 0.07, 0.12), R.CF.at(0, H - 0.10, -0.62),
+           color=WOOD_GREY, material="Wood", parent=lid, collide=False)
+    m.part("LidBatton_B", (inner, 0.07, 0.12), R.CF.at(0, H - 0.10, 0.62),
+           color=WOOD_GREY, material="Wood", parent=lid, collide=False)
+
+    # skids under the box
+    skid = m.group("Skids")
+    for sz in (-1, 1):
+        m.part(f"Skid_{'F' if sz < 0 else 'B'}", (inner, 0.08, 0.14),
+               R.CF.at(0, 0.04, sz * 0.62), color=WOOD_DARK, material="Wood",
+               parent=skid)
+
+    # diagonal braces across the two long faces
+    for sz, tag in ((-1, "Front"), (1, "Back")):
+        m.part(f"Brace_{tag}", (2.0, 0.13, 0.05),
+               R.CF.at(0, H / 2, sz * (D / 2 + 0.01)).rotated(z=40 if sz < 0 else -40),
+               color=WOOD_GREY, material="Wood", parent=frame, collide=False)
+
+    # nail heads on the posts
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            for i, y in enumerate((0.26, 1.34)):
+                hcyl(m, f"Nail_{'L' if sx < 0 else 'R'}{'B' if sz < 0 else 'F'}_{i}",
+                     0.028, 0.035,
+                     (sx * (L / 2 - post / 2), y, sz * (D / 2 + 0.02)),
+                     (0, 0, 1), NAIL, "Metal", parent=frame, collide=False)
+    hcyl(m, "Nail_SideL", 0.028, 0.03, (-(L / 2 + 0.015), H - 0.10, 0.62),
+         (1, 0, 0), NAIL, "Metal", parent=frame, collide=False)
+    hcyl(m, "Nail_SideR", 0.028, 0.03, (L / 2 + 0.015, H - 0.10, 0.62),
+         (1, 0, 0), NAIL, "Metal", parent=frame, collide=False)
+
+    R.save_model(m, os.path.join(OUT, "wooden_crate.rbxmx"))
+
+
+# ---------------------------------------------------------------- 2. drum
+def build_drum():
+    m = R.Model("OilDrum")
+    R0, H = 0.75, 3.0
+    body_r = 0.71
+    body = m.group("Body")
+
+    vcyl(m, "ChimeBottom", R0, 0.10, (0, 0.05, 0), DRUM_DARK, "CorrodedMetal", body)
+    vcyl(m, "Shell", body_r, 2.80, (0, 1.50, 0), DRUM, "Metal", body)
+    vcyl(m, "ChimeTop", R0, 0.10, (0, 2.95, 0), DRUM_DARK, "CorrodedMetal", body)
+    vcyl(m, "Head", 0.70, 0.03, (0, 2.99, 0), DRUM_LIGHT, "Metal", body)
+
+    # rolling ribs, the middle one knocked off centre by an old dent
+    ribs = m.group("Ribs")
+    for i, (y, r) in enumerate(((0.78, 0.74), (1.58, 0.735), (2.36, 0.74))):
+        vcyl(m, f"Rib_{i}", r, 0.10, (0, y, 0), DRUM_DARK, "Metal", ribs)
+    # the dent: the middle rib pushed in on one side and tipped slightly
+    m.part("RibDent", (0.10, 1.47, 1.47),
+           R.CF.at(0.035, 1.60, 0.02).rotated(x=1.8, z=1.4),
+           color=DRUM_DARK, material="Metal", shape="Cylinder", parent=ribs)
+
+    # bungs in the head
+    vcyl(m, "Bung_A", 0.085, 0.06, (0.40, 3.0, -0.16), RUST_DARK, "CorrodedMetal", body)
+    vcyl(m, "Bung_B", 0.075, 0.05, (-0.34, 3.0, 0.30), RUST_DARK, "CorrodedMetal", body)
+
+    # weld seams
+    for i, ang in enumerate((40, 206)):
+        a = math.radians(ang)
+        m.part(f"Seam_{i}", (0.03, 2.8, 0.06),
+               R.CF.at(body_r * math.cos(a), 1.5, body_r * math.sin(a)).rotated(y=-(ang + 90)),
+               color=DRUM_DARK, material="Metal", parent=body)
+
+    # rust running down the shell in thin strips
+    rust = m.group("Rust")
+    streaks = [
+        (15, 0.35, 0.30, RUST), (18, 0.55, 0.55, RUST_DARK), (22, 0.75, 0.85, RUST),
+        (65, 0.40, 0.40, RUST_LIGHT), (70, 0.62, 0.70, RUST), (130, 0.50, 0.45, RUST_DARK),
+        (135, 0.70, 1.10, RUST), (200, 0.45, 0.60, RUST_LIGHT), (205, 0.66, 0.95, RUST_DARK),
+        (255, 0.38, 0.35, RUST), (300, 0.58, 0.80, RUST), (305, 0.72, 0.50, RUST_DARK),
+    ]

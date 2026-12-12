@@ -1,0 +1,102 @@
+
+    for i, (ang, y, h, col) in enumerate(streaks):
+        a = math.radians(ang)
+        m.part(f"RustStreak_{i:02d}", (0.11 + 0.03 * (i % 3), h, 0.012),
+               R.CF.at(body_r * math.cos(a), y, body_r * math.sin(a)).rotated(y=-(ang + 90)),
+               color=col, material="CorrodedMetal", parent=rust, collide=False)
+
+    # worn paint where a stencil used to be: two faint blocks, no lettering
+    for i, (ang, y, w, h) in enumerate(((88, 1.98, 0.36, 0.13),
+                                        (88, 1.78, 0.24, 0.10))):
+        a = math.radians(ang)
+        m.part(f"PaintPatch_{i}", (w, h, 0.010),
+               R.CF.at(body_r * math.cos(a), y, body_r * math.sin(a)).rotated(y=-(ang + 90)),
+               color=DRUM_LIGHT if i == 0 else DRUM_DARK,
+               material="SmoothPlastic", parent=rust, collide=False)
+
+    # rivets around the top chime
+    for i in range(10):
+        a = i * math.pi / 5
+        m.ball(f"Rivet_{i}", 0.035,
+               center=(0.735 * math.cos(a), 2.95, 0.735 * math.sin(a)),
+               color=GALV_DARK, material="Metal", parent=body, collide=False)
+
+    R.save_model(m, os.path.join(OUT, "oil_drum.rbxmx"))
+
+
+# ---------------------------------------------------------------- 3. rope
+def build_rope():
+    m = R.Model("CoiledRope")
+    coils = m.group("Coils")
+    layers = ((0.90, 0.098, 0.10, 0.0), (0.86, 0.092, 0.28, 0.06),
+              (0.62, 0.090, 0.46, 0.12))
+    for li, (ring_r, seg_r, y, phase) in enumerate(layers):
+        tension = 30 if li < 2 else 24
+        ring_segments(m, f"Coil{li}", y, ring_r, tension, seg_r, ROPE,
+                      "Fabric", phase=phase, collide=(li == 0))
+
+    # loose end trailing off the coil, with a couple of stray strands
+    end = [(0.88, 0.10, 0.06), (0.99, 0.09, -0.22), (0.96, 0.08, -0.48),
+           (0.80, 0.075, -0.66), (0.62, 0.07, -0.74), (0.48, 0.07, -0.80)]
+    for i in range(len(end) - 1):
+        seg_cyl(m, f"LooseEnd_{i}", end[i], end[i + 1], 0.085,
+                ROPE_DIRT if i > 2 else ROPE[0], "Fabric", parent=coils,
+                collide=False)
+    m.part("Fray_A", (0.10, 0.03, 0.24),
+           R.CF.at(0.40, 0.075, -0.86).rotated(y=18),
+           color=ROPE_DIRT, material="Fabric", parent=coils, collide=False)
+    m.part("Fray_B", (0.07, 0.02, 0.20),
+           R.CF.at(0.34, 0.06, -0.72).rotated(y=-26),
+           color=ROPE[1], material="Fabric", parent=coils, collide=False)
+
+    # inner coil showing between the top layers
+    ring_segments(m, "InnerCoil", 0.37, 0.40, 14, 0.085, ROPE[1:],
+                  "Fabric", phase=0.3, collide=False)
+
+    R.save_model(m, os.path.join(OUT, "coiled_rope.rbxmx"))
+
+
+# ---------------------------------------------------------------- 4. bucket
+def build_bucket():
+    m = R.Model("CoalBucket")
+    body = m.group("Body")
+    bands = ((0.50, 0.10), (0.53, 0.30), (0.56, 0.50), (0.585, 0.70), (0.60, 0.90))
+    for i, (r, y) in enumerate(bands):
+        vcyl(m, f"Band_{i}", r, 0.215, (0, y, 0),
+             GALV if i % 2 == 0 else GALV_DARK, "Metal", body)
+    vcyl(m, "Base", 0.50, 0.05, (0, 0.02, 0), GALV_DARK, "Metal", body)
+    vcyl(m, "CoalBed", 0.52, 0.03, (0, 1.00, 0), COAL[0], "Slate", body)
+
+    # rolled top rim
+    rim = m.group("Rim")
+    rim_r, n = 0.585, 10
+    step = 2 * math.pi / n
+    for i in range(n):
+        a = i * step
+        hcyl(m, f"Rim_{i:02d}", 0.028, 0.40,
+             (rim_r * math.cos(a), 1.015, rim_r * math.sin(a)),
+             (-math.sin(a), 0, math.cos(a)), GALV_LIGHT, "Metal", parent=rim,
+             collide=False)
+
+    # rivets low on the bucket
+    for i, a in enumerate((0.4, 2.0, 3.6, 5.1)):
+        m.ball(f"Rivet_{i}", 0.028,
+               center=(0.545 * math.cos(a), 0.55, 0.545 * math.sin(a)),
+               color=GALV_LIGHT, material="Metal", parent=body, collide=False)
+
+    # coal heaped inside
+    coal = m.group("Coal")
+    lumps = [(-0.28, 1.05, 0.16, 0.15), (-0.02, 1.08, -0.05, 0.17),
+             (0.26, 1.04, 0.10, 0.14), (0.10, 1.03, 0.34, 0.12),
+             (-0.16, 1.02, -0.32, 0.11), (0.34, 1.02, -0.28, 0.10),
+             (-0.36, 1.02, -0.06, 0.10), (0.02, 1.14, 0.16, 0.13),
+             (-0.10, 1.13, -0.16, 0.12)]
+    for i, (x, y, z, r) in enumerate(lumps):
+        m.part(f"CoalLump_{i}", (r * 1.5, r * 0.9, r * 1.3),
+               R.CF.at(x, y, z).rotated(x=12 * i, y=27 * i),
+               color=COAL[i % 4], material="Slate", parent=coal, collide=False)
+
+    # two-piece bail handle: two half arcs meeting at the top
+    bail = m.group("Bail")
+    for side in (-1, 1):
+        pts = bezier((side * 0.575, 0.95, 0.0), (0.0, 1.36,
