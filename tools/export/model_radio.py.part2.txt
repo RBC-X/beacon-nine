@@ -1,0 +1,26 @@
+.28, 0.16, -0.427), STEEL, "Metal")
+m.part("NamePlateScrewR", (0.016, 0.016, 0.010), R.CF.at(0.76, 0.16, -0.427), STEEL, "Metal")
+
+# front corner screws
+for i, (x, y) in enumerate([(-0.855, 0.80), (0.855, 0.80), (-0.855, 0.145), (0.855, 0.145)]):
+    cyl(m, f"BezelScrew{i+1}", 0.020, 0.012, (x, y, -0.416), (0, 0, 1), (96, 90, 78))
+
+# ---------------------------------------------------------------- rear panel
+m.part("RearPlate", (1.70, 0.58, 0.020), R.CF.at(0, 0.47, 0.428), (38, 32, 27), "SmoothPlastic")
+for i, (x, y, r) in enumerate([(-0.55, 0.30, 0.058), (-0.20, 0.30, 0.058), (0.45, 0.56, 0.048)]):
+    cyl(m, f"Socket{i+1}", r, 0.10, (x, y, 0.465), (0, 0, 1), STEEL)
+    cyl(m, f"SocketBore{i+1}", r * 0.45, 0.104, (x, y, 0.470), (0, 0, 1), (16, 16, 16))
+for i, x in enumerate((-0.86, 0.86)):
+    cyl(m, f"AntennaPost{i+1}", 0.024, 0.075, (x, 0.62, 0.470), (0, 0, 1), BRASS)
+cyl(m, "FuseHolder", 0.042, 0.075, (0.05, 0.30, 0.452), (0, 0, 1), (60, 56, 50))
+m.part("CableClamp", (0.16, 0.10, 0.06), R.CF.at(0.55, 0.24, 0.462), STEEL, "Metal")
+for i, (x, y) in enumerate([(-0.80, 0.72), (0.80, 0.72), (-0.80, 0.20), (0.80, 0.20)]):
+    cyl(m, f"RearScrew{i+1}", 0.018, 0.012, (x, y, 0.442), (0, 0, 1), (96, 90, 78))
+
+# ---------------------------------------------------------------- weathering
+m.part("RustPatchLow", (0.26, 0.045, 0.006), R.CF.at(0.22, 0.155, -0.417), RUST, "CorrodedMetal")
+m.part("RustPatchSide", (0.006, 0.10, 0.20), R.CF.at(-0.945, 0.30, -0.06), RUST, "CorrodedMetal")
+m.part("ChipTop", (0.16, 0.008, 0.10), R.CF.at(-0.55, 0.917, -0.10), (74, 52, 38), "SmoothPlastic")
+m.part("SaltBloom", (0.10, 0.03, 0.005), R.CF.at(-0.86, 0.13, -0.417), (168, 166, 158), "SmoothPlastic")
+
+R.save_model(m, "tools/src/maritime_radio_receiver.rbxmx")

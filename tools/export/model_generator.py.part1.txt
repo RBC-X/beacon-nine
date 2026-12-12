@@ -1,0 +1,97 @@
+"""Diesel generator on a steel skid, hand crank and fuel valve visible. ~6 x 4 x 3."""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import rbxlib as R  # noqa: E402
+
+CAST = (62, 64, 64)
+CAST_LT = (72, 74, 73)
+STEEL = (66, 71, 73)
+STEEL_DK = (44, 48, 50)
+PAINT = (74, 68, 58)
+PAINT_DK = (56, 52, 45)
+RUST = (100, 62, 40)
+BRASS = (132, 110, 70)
+DARK = (30, 30, 28)
+DULL_RED = (92, 46, 36)
+SALT = (128, 128, 120)
+
+
+def cyl(m, name, r, length, center, axis=(1, 0, 0), color=(80, 80, 80),
+        material="Metal", collide=False, transparency=0.0):
+    return m.part(name, (length, r * 2, r * 2), cf=R.cf_axis(center, axis),
+                  color=color, material=material, shape="Cylinder",
+                  collide=collide, transparency=transparency)
+
+
+def bolt_ring(m, prefix, center, axis, ring, r=0.04, length=0.05, count=6,
+              color=STEEL, start=0.0):
+    axis = tuple(float(v) for v in axis)
+    n = math.sqrt(sum(v * v for v in axis)) or 1.0
+    axis = tuple(v / n for v in axis)
+    helper = (0, 1, 0) if abs(axis[1]) < 0.9 else (1, 0, 0)
+    u = (helper[1] * axis[2] - helper[2] * axis[1],
+         helper[2] * axis[0] - helper[0] * axis[2],
+         helper[0] * axis[1] - helper[1] * axis[0])
+    un = math.sqrt(sum(v * v for v in u))
+    u = tuple(v / un for v in u)
+    v = (axis[1] * u[2] - axis[2] * u[1],
+         axis[2] * u[0] - axis[0] * u[2],
+         axis[0] * u[1] - axis[1] * u[0])
+    for i in range(count):
+        a = start + 2 * math.pi * i / count
+        offset = tuple(u[k] * math.cos(a) * ring + v[k] * math.sin(a) * ring for k in range(3))
+        pos = tuple(center[k] + offset[k] for k in range(3))
+        cyl(m, f"{prefix}{i+1}", r, length, pos, axis, color)
+
+
+m = R.Model("DieselGenerator")
+
+# ------------------------------------------------------------------- skid
+for i, z in enumerate((-1.24, 1.24)):
+    m.part(f"Rail{i+1}", (5.90, 0.16, 0.16), R.CF.at(0, 0.08, z), STEEL_DK, "CorrodedMetal")
+    m.part(f"RailTop{i+1}", (5.90, 0.04, 0.22), R.CF.at(0, 0.18, z), STEEL_DK, "Metal")
+for i, x in enumerate((-2.80, 2.80)):
+    m.part(f"CrossEnd{i+1}", (0.16, 0.18, 2.60), R.CF.at(x, 0.09, 0), STEEL_DK, "CorrodedMetal")
+    m.part(f"EndPlate{i+1}", (0.05, 0.22, 2.65), R.CF.at(x * 1.02, 0.11, 0), STEEL_DK, "Metal")
+for i, x in enumerate((-1.20, 0.10, 1.35)):
+    m.part(f"CrossMid{i+1}", (0.14, 0.14, 2.50), R.CF.at(x, 0.07, 0), STEEL_DK, "Metal")
+for i, (x, z) in enumerate([(-1.80, -1.24), (1.80, -1.24), (-1.80, 1.24), (1.80, 1.24)]):
+    cyl(m, f"SkidBolt{i+1}", 0.045, 0.035, (x, 0.205, z), (0, 1, 0), STEEL)
+
+# drip tray
+m.part("DripTray", (5.40, 0.08, 2.88), R.CF.at(0, 0.22, 0), (58, 60, 58), "Slate")
+for i, z in enumerate((-1.40, 1.40)):
+    m.part(f"TrayLip{i+1}", (5.40, 0.10, 0.04), R.CF.at(0, 0.27, z), (54, 56, 54), "Slate")
+for i, x in enumerate((-2.66, 2.66)):
+    m.part(f"TrayLipEnd{i+1}", (0.04, 0.10, 2.88), R.CF.at(x, 0.27, 0), (54, 56, 54), "Slate")
+
+# ------------------------------------------------------------------- engine
+m.part("Block", (2.30, 1.10, 1.30), R.CF.at(-1.30, 0.85, 0), CAST, "Metal")
+m.part("BlockSidePlate", (1.60, 0.76, 0.05), R.CF.at(-1.30, 0.84, -0.675), CAST_LT, "Metal")
+for i in range(6):
+    x = -1.95 + i * 0.26
+    cyl(m, f"SideBolt{i+1}", 0.035, 0.03, (x, 1.13, -0.703), (0, 0, 1), STEEL)
+m.part("Sump", (1.90, 0.18, 1.10), R.CF.at(-1.30, 0.34, 0), STEEL_DK, "Metal")
+cyl(m, "DrainPlug", 0.06, 0.09, (-1.30, 0.235, -0.42), (0, 1, 0), BRASS)
+m.part("EngineFootF", (1.70, 0.09, 0.16), R.CF.at(-1.30, 0.30, -0.60), STEEL_DK, "Metal")
+m.part("EngineFootB", (1.70, 0.09, 0.16), R.CF.at(-1.30, 0.30, 0.60), STEEL_DK, "Metal")
+for i, (x, z) in enumerate([(-2.05, -0.60), (-0.55, -0.60), (-2.05, 0.60), (-0.55, 0.60)]):
+    cyl(m, f"MountBolt{i+1}", 0.05, 0.04, (x, 0.262, z), (0, 1, 0), STEEL)
+m.part("CrankcaseCover", (0.55, 0.50, 0.06), R.CF.at(-1.30, 0.90, -0.68), (68, 70, 69), "Metal")
+cyl(m, "CoverScrew", 0.05, 0.03, (-1.05, 0.90, -0.715), (0, 0, 1), STEEL)
+
+# cylinder head with fins
+m.part("HeadBase", (0.98, 0.14, 0.98), R.CF.at(-1.05, 1.47, 0), CAST_LT, "Metal")
+for i in range(6):
+    y = 1.565 + i * 0.045
+    m.part(f"HeadFin{i+1}", (0.94, 0.022, 0.94), R.CF.at(-1.05, y, 0), (70, 72, 71), "Metal")
+m.part("HeadTop", (0.86, 0.05, 0.86), R.CF.at(-1.05, 1.775, 0), CAST, "Metal")
+m.part("RockerCover", (0.72, 0.10, 0.52), R.CF.at(-1.05, 1.85, -0.10), PAINT_DK, "Metal")
+for i, z in enumerate((-0.30, 0.10)):
+    cyl(m, f"RockerNut{i+1}", 0.035, 0.04, (-1.05, 1.915, z), (0, 1, 0), STEEL)
+
+# injector + fuel lines
+cyl(m, "Injector", 0.05, 0.24, (-1.13, 1.94, -
