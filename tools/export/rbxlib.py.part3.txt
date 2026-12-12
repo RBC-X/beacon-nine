@@ -1,0 +1,141 @@
+e=0.0,
+        collide=True,
+        cast_shadow=True,
+        parent=None,
+    ):
+        cls = "WedgePart" if shape == "Wedge" else "Part"
+        p = Node(cls, name)
+        p.prop("Vector3", "size", size)
+        p.prop("CFrame", "CFrame", cf or CF())
+        p.prop("Color3uint8", "Color3uint8", color)
+        p.prop("token", "Material", MATERIAL[material])
+        if shape != "Wedge":
+            p.prop("token", "shape", SHAPE[shape])
+        p.prop("float", "Transparency", transparency)
+        p.prop("float", "Reflectance", reflectance)
+        p.prop("bool", "Anchored", True)
+        p.prop("bool", "CanCollide", collide)
+        p.prop("bool", "CastShadow", cast_shadow)
+        (parent or self).add(p)
+        return p
+
+    def cyl(
+        self,
+        name,
+        radius,
+        length,
+        center=(0, 0, 0),
+        axis=(1, 0, 0),
+        color=(128, 128, 128),
+        material="Metal",
+        transparency=0.0,
+        reflectance=0.0,
+        up=(0, 1, 0),
+        parent=None,
+    ):
+        return self.part(
+            name,
+            (length, radius * 2, radius * 2),
+            cf=cf_axis(center, axis, up),
+            color=color,
+            material=material,
+            shape="Cylinder",
+            transparency=transparency,
+            reflectance=reflectance,
+            parent=parent,
+        )
+
+    def ball(self, name, radius, center=(0, 0, 0), **kw):
+        return self.part(
+            name,
+            (radius * 2,) * 3,
+            cf=CF(center),
+            shape="Ball",
+            **kw,
+        )
+
+    def wedge(self, name, size, cf=None, **kw):
+        kw.pop("shape", None)
+        return self.part(name, size, cf=cf, shape="Wedge", **kw)
+
+    def group(self, name):
+        m = Node("Model", name)
+        self.add(m)
+        return m
+
+    def size(self):
+        """Bounding box size in studs, from the part CFrames."""
+        lo = [1e9] * 3
+        hi = [-1e9] * 3
+        for item in walk(self):
+            if not item.cls.endswith("Part"):
+                continue
+            size = next((v for k, key, v in item.props if key == "size"), None)
+            cf = next((v for k, key, v in item.props if key == "CFrame"), None)
+            if size is None or cf is None:
+                continue
+            sx, sy, sz = (v / 2.0 for v in size)
+            for cx in (-sx, sx):
+                for cy in (-sy, sy):
+                    for cz in (-sz, sz):
+                        p = cf.apply((cx, cy, cz))
+                        for i in range(3):
+                            lo[i] = min(lo[i], p[i])
+                            hi[i] = max(hi[i], p[i])
+        return tuple(hi[i] - lo[i] for i in range(3)), tuple(lo), tuple(hi)
+
+
+def walk(node):
+    for child in node.children:
+        yield child
+        yield from walk(child)
+
+
+def save_model(root: Model, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(model_doc(root))
+    size, lo, hi = root.size()
+    print(
+        f"{os.path.basename(path)}: parts={sum(1 for n in walk(root) if n.cls.endswith('Part'))} "
+        f"size={size[0]:.2f} x {size[1]:.2f} x {size[2]:.2f} studs "
+        f"bbox y {lo[1]:.2f}..{hi[1]:.2f}"
+    )
+
+
+# --------------------------------------------------------------------------
+# animation export (KeyframeSequence)
+# --------------------------------------------------------------------------
+PRIORITY = {"Idle": 0, "Movement": 1, "Action": 2, "Action2": 3, "Action3": 4,
+            "Action4": 5, "Core": 6}
+EASING_STYLE = {"Linear": 0, "In": 1, "Out": 2, "InOut": 3}
+EASING_DIRECTION = {"In": 0, "Out": 1, "InOut": 2}
+
+# R15 joint names, the names a humanoid rig's Motor6Ds use
+R15_JOINTS = [
+    "Root", "Waist", "Neck",
+    "LeftHip", "LeftKnee", "LeftAnkle", "RightHip", "RightKnee", "RightAnkle",
+    "LeftShoulder", "LeftElbow", "LeftWrist",
+    "RightShoulder", "RightElbow", "RightWrist",
+]
+
+
+class Animation:
+    """Build a KeyframeSequence that plays on an R15 humanoid rig."""
+
+    def __init__(self, name, loop=True, priority="Core", hip_height=0.0):
+        self.name = name
+        self.loop = loop
+        self.priority = PRIORITY[priority]
+        self.hip = hip_height
+        self.keys: list[tuple[float, dict]] = []
+
+    def key(self, time, poses):
+        unknown = [j for j in poses if j not in R15_JOINTS]
+        if unknown:
+            raise ValueError(f"unknown joint(s): {unknown}")
+        self.keys.append((float(time), dict(poses)))
+        return self
+
+    def save(self, path, easing=("Linear", "InOut")):
+        os.makedirs(os.
