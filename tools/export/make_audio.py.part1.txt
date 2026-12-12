@@ -1,0 +1,168 @@
+"""Beacon Nine, Chapter 1 - all audio, synthesised from scratch.
+
+Run with:  .venv/bin/python tools/make_audio.py
+
+No samples, no music. numpy only for DSP, soundfile for OGG Vorbis output.
+Every sound is procedural: filtered noise, damped resonators, synthetic
+impulse responses. Loops are built a little longer than needed and folded
+back into the head with an equal-power crossfade so the seam is inaudible.
+"""
+
+from __future__ import annotations
+
+import os
+import numpy as np
+import soundfile as sf
+
+SR = 44100
+OUT = "assets/audio"
+TAU = 2 * np.pi
+
+
+# ---------------------------------------------------------------------------
+# basics
+# ---------------------------------------------------------------------------
+def rnd(seed):
+    return np.random.default_rng(seed)
+
+
+def t_axis(dur):
+    return np.arange(int(dur * SR)) / SR
+
+
+def noises(n, rnd_obj, slope=0.0):
+    """Noise with a spectral slope in dB/octave (0 = white, -3 = pink)."""
+    w = rnd_obj.standard_normal(n)
+    if slope == 0.0:
+        return w
+    spec = np.fft.rfft(w)
+    f = np.fft.rfftfreq(n, 1 / SR)
+    mag = np.ones_like(f)
+    mag[1:] = (f[1:] / 20.0) ** (slope / 6.0206)  # slope dB/oct
+    out = np.fft.irfft(spec * mag, n)
+    return out / (np.max(np.abs(out)) + 1e-9)
+
+
+def _freqs(n_fft):
+    f = np.fft.rfftfreq(n_fft, 1 / SR)
+    return np.maximum(f, 1e-3)
+
+
+def lp(f, fc, q=0.7071):
+    r = f / fc
+    return 1.0 / np.sqrt((1 - r * r) ** 2 + (r / q) ** 2)
+
+
+def hp(f, fc, q=0.7071):
+    """2nd order highpass magnitude: 0 at DC, 1 well above fc."""
+    r = f / fc
+    return r * r / np.sqrt((1 - r * r) ** 2 + (r / q) ** 2) + 1e-4
+
+
+def bp(f, fc, q):
+    """2nd order bandpass magnitude, unity gain at fc, 6 dB/oct each side."""
+    r = f / fc
+    return (r / q) / (np.sqrt((1 - r * r) ** 2 + (r / q) ** 2) + 1e-9)
+
+
+def combshape(f, peaks):
+    """Sum of resonance bumps, peaks = [(fc, q, gain), ...]."""
+    out = np.zeros_like(f)
+    for fc, q, g in peaks:
+        out += g * bp(f, fc, q)
+    return out
+
+
+def stft_filter(x, resp, n_fft=2048, hop=None):
+    """Zero-phase time-varying filter. resp(freqs, t_seconds) -> gain array."""
+    mono = x.ndim == 1
+    if mono:
+        x = x[:, None]
+    n = x.shape[0]
+    hop = hop or n_fft // 4
+    win = np.hanning(n_fft)
+    pad = n_fft
+    xp = np.pad(x, ((pad, pad + n_fft), (0, 0)))
+    out = np.zeros_like(xp)
+    norm = np.zeros(xp.shape[0])
+    f = _freqs(n_fft)
+    frames = range(0, xp.shape[0] - n_fft, hop)
+    for i in frames:
+        t = (i - pad + n_fft / 2) / SR
+        g = resp(f, t)
+        g = np.asarray(g, dtype=float)
+        for c in range(xp.shape[1]):
+            spec = np.fft.rfft(xp[i:i + n_fft, c] * win)
+            out[i:i + n_fft, c] += np.fft.irfft(spec * g, n_fft)
+        norm[i:i + n_fft] += win ** 2
+    nz = norm > 1e-6
+    out[nz] /= norm[nz, None]
+    out = out[pad:pad + n]
+    return out[:, 0] if mono else out
+
+
+def reverb(x, ir):
+    """FFT convolution with a synthetic impulse response."""
+    n = len(x) + len(ir) - 1
+    nfft = 1 << (n - 1).bit_length()
+    y = np.fft.irfft(np.fft.rfft(x, nfft) * np.fft.rfft(ir, nfft), nfft)[:n]
+    return y
+
+
+def make_ir(dur, decay, rnd_obj, bright=3000.0, early=((0.011, 0.5), (0.023, 0.35), (0.041, 0.28))):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    ir = noises(n, rnd_obj, -1.5) * np.exp(-t / decay)
+    ir = stft_filter(ir, lambda f, _t: lp(f, bright) * hp(f, 80), 1024)
+    for delay, g in early:
+        i = int(delay * SR)
+        if i < n:
+            ir[i] += g
+    ir[: int(0.004 * SR)] *= np.linspace(0, 1, int(0.004 * SR))
+    return ir / (np.max(np.abs(ir)) + 1e-9)
+
+
+def env(n, attack, decay, hold=0.0, curve=2.0):
+    """Attack / hold / exponential-ish decay envelope."""
+    a = max(1, int(attack * SR))
+    h = max(0, int(hold * SR))
+    d = max(1, n - a - h)
+    e = np.concatenate([
+        np.linspace(0, 1, a) ** 0.6,
+        np.ones(h),
+        np.exp(-curve * np.linspace(0, 1, d)),
+    ])[:n]
+    if len(e) < n:
+        e = np.pad(e, (0, n - len(e)))
+    return e
+
+
+def perc(dur, tau, rnd_obj=None):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    return np.exp(-t / tau)
+
+
+def damped(freq, dur, tau, phase=0.0):
+    t = t_axis(dur)
+    return np.sin(TAU * freq * t + phase) * np.exp(-t / tau)
+
+
+def sat(x, drive=2.0):
+    return np.tanh(x * drive) / np.tanh(drive)
+
+
+def add_at(buf, sig, at):
+    i = int(at * SR)
+    if i >= len(buf):
+        return
+    m = min(len(sig), len(buf) - i)
+    buf[i:i + m] += sig[:m]
+
+
+def norm(x):
+    return x / (np.max(np.abs(x)) + 1e-9)
+
+
+def fold(x, xf_sec=1.2):
+    """Fold the tail back into the head

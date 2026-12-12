@@ -1,0 +1,106 @@
+e": (-3, 0, 0),
+    "RightAnkle": (1, 0, 0),
+    "LeftShoulder": (2, 0, 3),
+    "LeftElbow": (7, 0, 0),
+    "RightShoulder": (-3, 0, -2),
+    "RightElbow": (6, 0, 0),
+}
+
+IDLE_DRIFT_A = {
+    "Root": (-1, 0, 0, 0.02, -0.07, 0.0),
+    "Waist": (-9.5, 1.5, 2.6),
+    "Neck": (-16.5, 6, -8.5),
+    "LeftHip": (2, 0, 1),
+    "LeftKnee": (-10, 0, 0),
+    "LeftAnkle": (4, 0, 0),
+    "RightHip": (-2.5, 0, -1),
+    "RightKnee": (-3.5, 0, 0),
+    "RightAnkle": (1, 0, 0),
+    "LeftShoulder": (2.5, 0, 3.4),
+    "LeftElbow": (7.5, 0, 0),
+    "RightShoulder": (-3, 0, -2.2),
+    "RightElbow": (6, 0, 0),
+}
+
+IDLE_DRIFT_B = {
+    "Root": (-1, 0, 0, -0.02, -0.05, 0.0),
+    "Waist": (-8.5, 0.5, 0.6),
+    "Neck": (-15.5, 4, -5.8),
+    "LeftHip": (2.5, 0, 1),
+    "LeftKnee": (-8, 0, 0),
+    "LeftAnkle": (3, 0, 0),
+    "RightHip": (-1.5, 0, -1),
+    "RightKnee": (-2.5, 0, 0),
+    "RightAnkle": (1, 0, 0),
+    "LeftShoulder": (1.5, 0, 2.6),
+    "LeftElbow": (6.5, 0, 0),
+    "RightShoulder": (-3.4, 0, -1.8),
+    "RightElbow": (6.5, 0, 0),
+}
+
+
+def build_idle():
+    keys = [
+        (0.0, IDLE_BASE),
+        (2.0, IDLE_DRIFT_A),
+        (4.0, IDLE_BASE),
+        (6.0, IDLE_DRIFT_B),
+        (8.0, IDLE_BASE),
+    ]
+    anim = R.Animation("KeeperIdle", loop=True, priority="Core")
+    for time, poses in keys:
+        anim.key(time, {j: cf(v) for j, v in poses.items()})
+    anim.save(os.path.join(ANIM_DIR, "keeper_idle.rbxmx"))
+    return anim
+
+
+# ---------------------------------------------------------------------------
+# checks
+# ---------------------------------------------------------------------------
+def pose_signature(kf):
+    out = []
+    for pose in kf.findall("Item"):
+        name = pose.find("./Properties/string[@name='Name']").text
+        frame = pose.find("./Properties/CoordinateFrame[@name='CFrame']")
+        out.append((name, tuple(round(float(frame.find(t).text), 6)
+                                for t in ("X", "Y", "Z", "R00", "R01", "R02",
+                                          "R10", "R11", "R12", "R20", "R21", "R22"))))
+    return tuple(sorted(out))
+
+
+def check(path):
+    tree = ET.parse(path)
+    root = tree.getroot()
+    ks = root.find("./Item")
+    name = ks.find("./Properties/string[@name='Name']").text
+    loop = ks.find("./Properties/bool[@name='Loop']").text
+    keys = ks.findall("./Item")
+    times = []
+    joints = set()
+    for kf in keys:
+        t = kf.find("./Properties/float[@name='Time']")
+        assert t is not None, f"{path}: keyframe without Time"
+        times.append(float(t.text))
+        for pose in kf.findall("Item"):
+            j = pose.find("./Properties/string[@name='Name']").text
+            joints.add(j)
+            assert j in R.R15_JOINTS, f"{path}: bad joint {j}"
+    assert times == sorted(times), f"{path}: keyframes out of order"
+    assert pose_signature(keys[0]) == pose_signature(keys[-1]), (
+        f"{path}: first and last keyframes differ, loop will jump")
+    assert loop == "true", f"{path}: Loop is not true"
+    print(f"OK {os.path.basename(path)}: '{name}' loop={loop} keys={len(keys)} "
+          f"length={times[-1]:.2f}s joints={len(joints)}")
+    print("   joints:", ", ".join(sorted(joints)))
+
+
+if __name__ == "__main__":
+    build_walk()
+    build_idle()
+    walk_path = os.path.join(ANIM_DIR, "keeper_walk.rbxmx")
+    idle_path = os.path.join(ANIM_DIR, "keeper_idle.rbxmx")
+    check(walk_path)
+    check(idle_path)
+    for p in (walk_path, idle_path):
+        ET.parse(p)
+    print("xml parse OK for both files")
