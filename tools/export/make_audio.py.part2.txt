@@ -1,0 +1,124 @@
+ with an equal-power crossfade."""
+    xf = int(xf_sec * SR)
+    x = np.asarray(x, dtype=float)
+    n = x.shape[0] - xf
+    head, tail = x[:n].copy(), x[n:]
+    t = np.linspace(0, np.pi / 2, xf)
+    shape = (xf,) + (1,) * (x.ndim - 1)
+    a, b = np.sin(t).reshape(shape), np.cos(t).reshape(shape)
+    head[:xf] = head[:xf] * a + tail[:xf] * b
+    return head
+
+
+def write(name, x, loop=False, peak_db=-3.0):
+    os.makedirs(OUT, exist_ok=True)
+    x = np.asarray(x, dtype=float)
+    if x.ndim == 2 and x.shape[1] == 1:
+        x = x[:, 0]
+    x = x - np.mean(x, axis=0)
+    x = x / (np.max(np.abs(x)) + 1e-12) * (10 ** (peak_db / 20))
+    path = os.path.join(OUT, name + ".ogg")
+    sf.write(path, x, SR, format="OGG", subtype="VORBIS")
+    print(f"  wrote {path}")
+    return path
+
+
+# ---------------------------------------------------------------------------
+# 1. ocean against rock - 19 s stereo loop
+# ---------------------------------------------------------------------------
+def ocean_against_rock(dur=19.0, xf=2.0):
+    n = int((dur + xf) * SR)
+    t = np.arange(n) / SR
+    chans = []
+    for c in range(2):
+        r = rnd(101 + c)
+        # deep rumble bed
+        bed = noises(n, r, -4.5)
+        bed = stft_filter(bed, lambda f, _t: lp(f, 130, 0.8) * hp(f, 22), 4096)
+        swell = 0.55 + 0.45 * np.sin(TAU * 0.071 * t + c * 1.3)
+        swell *= 0.7 + 0.3 * np.sin(TAU * 0.034 * t + 2.1 + c)
+        rumble = bed * swell
+
+        surf = np.zeros(n)
+        foam = np.zeros(n)
+        # irregular breaking sets: three main, one weaker
+        events = [(1.1, 1.0), (6.4, 0.85), (11.0, 1.15), (15.9, 0.9)]
+        for k, (start, gain) in enumerate(events):
+            s0 = start + c * 0.09 + k * 0.017
+            length = 6.0
+            m = int(length * SR)
+            i = int(s0 * SR)
+            if i >= n:
+                continue
+            tt = np.arange(m) / SR
+            br = rnd(400 + c * 10 + k)
+            # breaking wave body: noise swept downward in centre frequency
+            body = noises(m, br, -2.0)
+            body = stft_filter(
+                body,
+                lambda f, x_t: bp(f, 900.0 * np.exp(-x_t / 1.6) + 150, 0.9)
+                + 0.25 * lp(f, 220),
+                2048,
+            )
+            rise = np.clip(tt / 0.55, 0, 1) ** 1.6
+            fall = np.exp(-np.clip(tt - 0.55, 0, None) / 2.1)
+            body *= rise * fall * gain
+
+            # wash and foam: hiss that lingers after the break
+            hiss = noises(m, br, -0.2)
+            hiss = stft_filter(hiss, lambda f, x_t: hp(f, 2200) * lp(f, 9500), 1024)
+            hfall = np.exp(-np.clip(tt - 0.25, 0, None) / 3.0) * np.clip(tt / 0.25, 0, 1)
+            hiss *= hfall * 0.28 * gain
+
+            # stone slap under the break
+            slap = damped(74, 0.5, 0.10) * 0.6 + damped(118, 0.5, 0.06) * 0.25
+            slap *= np.linspace(1, 0, len(slap))
+            slap_pad = np.zeros(m)
+            add_at(slap_pad, slap, 0.02)
+
+            add_at(surf, body + slap_pad, s0)
+            add_at(foam, hiss, s0)
+
+        wet = stft_filter(surf + foam, lambda f, _t: hp(f, 160) * lp(f, 11000), 2048)
+        out = 0.62 * norm(rumble) + 1.0 * norm(wet)
+
+        # a distant slap of water on stone far left / right
+        far = rnd(70 + c)
+        m = int(1.4 * SR)
+        slap = noises(m, far, -1.0)
+        slap = stft_filter(slap, lambda f, _t: bp(f, 420, 1.4) * lp(f, 2400), 1024)
+        slap *= env(m, 0.005, 1.2, curve=3.0)
+        buf = np.zeros(n)
+        add_at(buf, slap * 0.5, 3.4 + c * 0.5)
+        out += 0.35 * norm(buf)
+        chans.append(out)
+
+    st = np.stack(chans, axis=1)
+    st = fold(st, xf)
+    return st
+
+
+# ---------------------------------------------------------------------------
+# 2. wind across open rock - 23 s stereo loop
+# ---------------------------------------------------------------------------
+def wind_open_rock(dur=23.0, xf=2.5):
+    n = int((dur + xf) * SR)
+    t = np.arange(n) / SR
+    chans = []
+    for c in range(2):
+        r = rnd(211 + c)
+        gust = (
+            0.55
+            + 0.24 * np.sin(TAU * 0.037 * t + 0.7 * c)
+            + 0.16 * np.sin(TAU * 0.086 * t + 2.0 + c)
+            + 0.08 * np.sin(TAU * 0.019 * t + 4.0)
+        )
+        gust = np.clip(gust, 0.15, 1.0)
+        base = noises(n, r, -2.4)
+
+        def resp(f, tt):
+            g = gust[min(len(gust) - 1, max(0, int(tt * SR)))]
+            centre = 420 + 520 * g + 90 * np.sin(TAU * 0.031 * tt + c)
+            body = bp(f, centre, 1.4) * 0.9 + 0.35 * lp(f, 220)
+            body += 0.22 * bp(f, 1500 + 900 * g, 2.2)
+            whistle = b
