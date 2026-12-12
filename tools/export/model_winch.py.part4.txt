@@ -1,0 +1,38 @@
+etal", parent=gears)
+m.part("GearPostFoot", (0.62, 0.12, 0.62), CF.at(3.86, 0.56, DRUM_Z),
+       color=STEEL, material="Metal", parent=gears)
+m.cyl("GearPostBearing", 0.21, 0.32, (3.86, CRANK_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=BRASS, material="Metal", parent=gears)
+m.cyl("CrankBushing", 0.21, 0.14, (4.45, CRANK_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=BRASS, material="Metal", parent=gears)
+
+# ---------------------------------------------------------------- crank
+crank = m.group("Crank")
+m.cyl("CrankHub", 0.3, 0.34, (4.62, CRANK_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=STEEL, material="Metal", parent=crank)
+m.part("CrankArm", (0.16, 1.28, 0.36), CF.at(4.63, CRANK_Y + 0.55, DRUM_Z),
+       color=RUST2, material="CorrodedMetal", parent=crank)
+m.part("CrankArmRib", (0.1, 1.06, 0.14), CF.at(4.71, CRANK_Y + 0.5, DRUM_Z - 0.2),
+       color=STEEL, material="Metal", parent=crank)
+m.cyl("CrankGrip", 0.17, 0.4, (4.82, CRANK_Y + 1.16, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=WOOD, material="Wood", parent=crank)
+m.cyl("GripFerrule", 0.12, 0.12, (4.62, CRANK_Y + 1.16, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=BRASS, material="Metal", parent=crank)
+m.cyl("CrankPin", 0.09, 0.3, (4.7, CRANK_Y + 1.16, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=GREASE, material="Metal", parent=crank)
+
+# ---------------------------------------------------------------- rigging
+rig = m.group("Rigging")
+rod(m, "HoistRopeLead", (0.55, 2.95, 0.45), (0.2, 7.22, TIP_Z - 0.1), 0.045, ROPE,
+    material="Fabric", parent=rig)
+rod(m, "TagLine", (0.1, 7.55, TIP_Z - 0.4), (-1.3, 0.6, 2.1), 0.03, ROPE,
+    material="Fabric", parent=rig)
+m.cyl("TagLineCleat", 0.1, 0.3, (0, 7.55, TIP_Z - 0.4), axis=(1, 0, 0), up=(0, 0, 1),
+      color=STEEL, material="Metal", parent=rig)
+# spare shackle stowed on the base plate
+m.cyl("ShacklePin", 0.07, 0.3, (-3.9, 0.55, -1.5), axis=(0, 1, 0), up=(0, 0, 1),
+      color=STEEL2, material="Metal", parent=rig)
+m.part("ShacklePlate", (0.5, 0.08, 0.3), CF.at(-3.9, 0.53, -1.5),
+       color=RUST, material="CorrodedMetal", parent=rig)
+
+R.save_model(m, "tools/src/dock_winch.rbxmx")

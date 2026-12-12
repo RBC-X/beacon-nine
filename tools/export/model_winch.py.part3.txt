@@ -1,0 +1,82 @@
+p=(0, 0, 1),
+      color=RUST2, material="CorrodedMetal", parent=boom)
+m.part("HookTip", (0.34, 0.09, 0.09), CF.at(0.24, 2.3, TIP_Z - 0.34),
+       color=RUST2, material="CorrodedMetal", parent=boom)
+
+# ---------------------------------------------------------------- drum
+drum = m.group("Drum")
+m.cyl("DrumShaft", 0.12, 9.2, (0.1, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=GREASE, material="Metal", parent=drum)
+m.cyl("DrumBarrel", 0.75, 1.7, (0, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=STEEL, material="Metal", parent=drum)
+for i, sx in enumerate((-1, 1)):
+    m.cyl(f"DrumFlange {i}", 0.98, 0.1, (0.86 * sx, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+          color=RUST, material="CorrodedMetal", parent=drum)
+for i in range(6):
+    x = -0.7 + i * 0.28
+    m.cyl(f"RopeCoil {i}", 0.79, 0.24, (x, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+          color=ROPE, material="Fabric", parent=drum)
+for i, sx in enumerate((-1, 1)):
+    x = 1.15 * sx
+    m.part(f"BearingPedestal {i}", (0.44, 1.06, 0.58), CF.at(x, 1.03, DRUM_Z),
+           color=STEEL, material="Metal", parent=drum)
+    m.part(f"BearingBlock {i}", (0.38, 0.72, 0.62), CF.at(x, 1.92, DRUM_Z),
+           color=RUST2, material="CorrodedMetal", parent=drum)
+    m.part(f"BearingCap {i}", (0.42, 0.16, 0.68), CF.at(x, 2.3, DRUM_Z),
+           color=STEEL, material="Metal", parent=drum)
+    m.cyl(f"BearingBolt {i}", 0.06, 0.24, (x, 2.33, DRUM_Z), axis=(0, 1, 0), up=(0, 0, 1),
+          color=STEEL2, material="Metal", parent=drum)
+    m.part(f"BearingFoot {i}", (0.52, 0.14, 0.82), CF.at(x, 0.56, DRUM_Z),
+           color=RUST2, material="CorrodedMetal", parent=drum)
+# brake band on the rear drum flange
+for i in range(5):
+    a = math.radians(30 + i * 32)
+    m.part(f"BrakeBand {i}", (0.26, 0.16, 0.34),
+           CF.at(-0.92, DRUM_Y + 1.02 * math.cos(a), DRUM_Z + 1.02 * math.sin(a))
+           .rotated(x=90 + math.degrees(a)),
+           color=GREASE, material="Metal", parent=drum)
+m.part("BrakeArm", (0.16, 0.16, 1.5), CF.at(-0.92, DRUM_Y + 1.18, DRUM_Z + 0.35)
+       .rotated(x=-35), color=RUST, material="CorrodedMetal", parent=drum)
+
+# ---------------------------------------------------------------- gears
+gears = m.group("GearTrain")
+# ratchet wheel and pawl on the drum shaft
+m.cyl("RatchetWheel", 1.12, 0.2, (1.42, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=STEEL, material="Metal", parent=gears)
+teeth_ring(m, "RatchetTooth", (1.42, DRUM_Y, DRUM_Z), 1.19, 18, (0.34, 0.38), STEEL,
+           tilt=9, parent=gears, width=0.2)
+m.cyl("RatchetHub", 0.32, 0.34, (1.42, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=GREASE, material="Metal", parent=gears)
+m.part("PawlPost", (0.24, 3.5, 0.24), CF.at(1.42, 2.3, 1.8),
+       color=RUST2, material="CorrodedMetal", parent=gears)
+m.part("PawlPostFoot", (0.64, 0.12, 0.64), CF.at(1.42, 0.56, 1.8),
+       color=STEEL, material="Metal", parent=gears)
+m.part("PawlBracket", (0.3, 0.3, 0.34), CF.at(1.42, 3.95, 1.64),
+       color=STEEL, material="Metal", parent=gears)
+beam(m, "PawlArm", (1.42, 3.9, 1.52), (1.42, 3.62, 1.06), 0.2, 0.14, STEEL, parent=gears)
+m.part("PawlTip", (0.16, 0.22, 0.2), CF.at(1.42, 3.56, 1.0),
+       color=GREASE, material="Metal", parent=gears)
+m.cyl("PawlSpring", 0.05, 0.5, (1.42, 4.05, 1.42), axis=(0, 0, 1),
+      color=STEEL2, material="Metal", parent=gears)
+
+# bull gear on the drum shaft, driven by a pinion on the crank layshaft
+m.cyl("BullGear", 1.4, 0.22, (3.3, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=STEEL, material="Metal", parent=gears)
+teeth_ring(m, "BullGearTooth", (3.3, DRUM_Y, DRUM_Z), 1.47, 20, (0.34, 0.42), STEEL,
+           parent=gears)
+m.cyl("BullGearHub", 0.4, 0.4, (3.3, DRUM_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=GREASE, material="Metal", parent=gears)
+for i in range(4):
+    a = math.radians(i * 90)
+    m.part(f"BullGearSpoke {i}", (0.14, 1.05, 0.2),
+           CF.at(3.3, DRUM_Y + 0.62 * math.cos(a), DRUM_Z + 0.62 * math.sin(a))
+           .rotated(x=math.degrees(a)), color=STEEL, material="Metal", parent=gears)
+
+m.cyl("PinionGear", 0.72, 0.24, (3.3, CRANK_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=STEEL, material="Metal", parent=gears)
+teeth_ring(m, "PinionTooth", (3.3, CRANK_Y, DRUM_Z), 0.79, 12, (0.28, 0.3), STEEL,
+           tilt=-11, parent=gears)
+m.cyl("LayShaft", 0.11, 1.9, (3.78, CRANK_Y, DRUM_Z), axis=(1, 0, 0), up=(0, 0, 1),
+      color=GREASE, material="Metal", parent=gears)
+m.part("GearPost", (0.24, 4.0, 0.24), CF.at(3.86, 2.52, DRUM_Z),
+       color=RUST2, material="CorrodedM
