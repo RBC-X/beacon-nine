@@ -1,0 +1,4913 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--[[
+	Config.luau
+
+	Every tunable number for BEACON NINE Chapter 1 lives in this one file.
+	If you want the game slower, darker, or the Keeper less patient,
+	change a number here. No other file holds design numbers.
+]]
+
+local Config = {}
+
+Config.Chapter = 1
+Config.ChapterTitle = "The Landing"
+
+-- ---------------------------------------------------------------- movement
+-- Slow and heavy on purpose. Sprint is a short push, not a run.
+Config.Movement = {
+	WalkSpeed = 7,
+	SprintSpeed = 12,
+	CrouchSpeed = 3.2,
+	JumpHeight = 3, -- just enough to step over a lip of wood
+
+	StaminaMax = 100,
+	SprintCostPerSecond = 18, -- stamina used while sprinting
+	StaminaRegenPerSecond = 12, -- stamina gained while not sprinting
+	StaminaRegenDelay = 1.0, -- seconds after sprinting before it comes back
+	MinStaminaToSprint = 12,
+
+	-- The camera drops this much when you crouch.
+	CrouchCameraOffset = Vector3.new(0, -1.6, 0),
+
+	-- How far the interaction prompts reach.
+	ReachDistance = 9,
+}
+
+-- --------------------------------------------------------------- flashlight
+Config.Flashlight = {
+	BatterySeconds = 420, -- 7 minutes of light. Enough for Chapter 1.
+	Range = 60,
+	Angle = 45,
+	Brightness = 2.4,
+	Color = Color3.fromRGB(255, 236, 200),
+	-- A dead flashlight still gives a weak glow, so the player is never blind.
+	DeadBrightness = 0.15,
+}
+
+-- -------------------------------------------------------------------- noise
+-- Noise is one number per player. It goes up when they move and when they
+-- use loud machines. The Keeper listens to it.
+Config.Noise = {
+	Idle = 0,
+	Crouch = 2,
+	Walk = 6,
+	Sprint = 16,
+	Max = 40,
+	DecayPerSecond = 7, -- noise bleeds away when you stand still
+	HearThreshold = 10, -- the Keeper hears a player above this level
+}
+
+-- ------------------------------------------------------------------- keeper
+Config.Keeper = {
+	Height = 9, -- studs, taller than a door
+
+	SightRange = 55, -- how far it sees a lit player
+	HearRange = 42, -- how far it hears a loud player
+	NearSense = 7, -- it feels you this close even with the light off
+
+	WalkSpeed = 5.5, -- drift speed when it is not sure
+	HuntSpeed = 8.5, -- faster than a walking player, slower than a sprint
+
+	CatchDistance = 4.5,
+	LoseInterestSeconds = 11, -- quiet and unlit for this long and it forgets you
+	SafeSeconds = 6, -- hidden this long and it gives up
+	ListenSeconds = 5, -- it stops and copies a voice
+	MaxEncounterSeconds = 95, -- hard safety stop for the encounter
+}
+
+-- ------------------------------------------------------------ boathouse pump
+Config.Pump = {
+	Strokes = 6, -- how many times you must work the handle
+	StrokeHold = 1.0, -- seconds of holding E per stroke
+	DrainPerStroke = 0.45, -- water level drop per stroke
+	StartWaterLevel = 1.15, -- visual water height inside the boathouse
+	MinWaterLevel = 0.15,
+}
+
+-- ----------------------------------------------------------------- footbridge
+-- Two players: one works the winch, one crosses.
+-- One player: the bridge always drops before you reach it. Use the ledge.
+Config.Winch = {
+	PumpHold = 0.4, -- a single turn of the drum
+	LiftPerPump = 0.3, -- bridge height gained per turn
+	DecayPerSecond = 0.45, -- the drum slips when nobody holds it
+	CrossableLift = 0.85, -- above this the planks carry weight
+	LatchHold = 1.2, -- seconds to drop the pin on the far bank
+}
+
+Config.Beam = {
+	Hold = 2.5, -- seconds to drag the fallen beam on the ledge
+}
+
+-- ------------------------------------------------------------------ generator
+Config.Generator = {
+	ValveHold = 1.2, -- hold E to open the fuel valve
+	CrankHold = 4, -- hold E to crank the generator over
+	StartDelay = 1.5, -- seconds between cranking and the engine catching
+}
+
+-- ---------------------------------------------------------------------- radio
+Config.Radio = {
+	StartFrequency = 87.0,
+	TargetFrequency = 91.5,
+	Step = 0.5,
+	TuneHold = 0.6,
+}
+
+-- ------------------------------------------------------------------ encounter
+Config.Encounter = {
+	Delay = 5, -- seconds after the generator starts before the lights die
+}
+
+-- ---------------------------------------------------------------- checkpoints
+-- The chapter uses fixed checkpoints. A co-op group shares them.
+Config.Checkpoints = {
+	Dock = "Dock",
+	StationHall = "StationHall",
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Documents</string>
+          <string name="Source"><![CDATA[--[[
+	Documents.luau
+
+	The seven documents of Chapter 1. Server and client both read this file.
+	The server only stores which ids a group has found
+	(ReplicatedStorage.State attribute "DocsCollected"). The text lives here.
+
+	Id          - permanent id. Never rename it once the chapter ships.
+	Title       - the line shown in the journal list.
+	Author      - shown under the title.
+	Body        - plain text, line breaks allowed.
+	FoundAt     - internal note for the level builder. Not shown to players.
+]]
+
+local Documents = {}
+
+Documents.List = {
+	{
+		Id = "doc_landing_notice",
+		Title = "Salvage Dispatch",
+		Author = "Halvard Salvage & Towing, 12 November 1981",
+		FoundAt = "Dock, nailed to the crane post",
+		Body = [[Crew: you are being paid for a pick-up, not a rescue.
+
+The island has been sealed since the ninth of November. The station log
+is the only thing we want. It is leather, roughly hand-sized, and it
+belongs in the radio room.
+
+Rules we will not repeat twice:
+
+1. The boat stays tied at the landing. It is your way home.
+2. Do not use the upper path after dark. The footbridge is condemned
+   and the winch needs two hands.
+3. Keep your torch off when you hear the foghorn. It is not a warning
+   for you. It is how the island clears its throat.
+4. Do not answer the radio. Not on any frequency. Not even if it is
+   one of us.
+
+We collect you at first light. If nobody is on the dock, we log the
+island as empty and we do not come back.]],
+	},
+
+	{
+		Id = "doc_boathouse_handover",
+		Title = "Boathouse Handover",
+		Author = "A. Ry, station engineer, 3 November 1981",
+		FoundAt = "Boathouse, on the pump housing",
+		Body = [[The pump is slow but it is honest. Six full strokes on the
+handle and the bilge drops enough to get your boots out of it.
+
+Do not stop at four. At four the water comes back through the drain
+before you turn around.
+
+The spare main fuse for the station is in the toolbox on the shelf,
+above the tide line, behind the paint. I put it there in September
+because the breaker panel in the machine room eats one a season and
+the chief will not sign for a new box.
+
+If the tape machine still has power, leave it. Mette used it to check
+her own voice before a broadcast. She said she wanted to hear how she
+sounded to the island.]],
+	},
+
+	{
+		Id = "doc_bridge_notice",
+		Title = "Footbridge Condemned",
+		Author = "Board of Works, posted 1969, still there",
+		FoundAt = "Path, on the winch post",
+		Body = [[THIS BRIDGE IS NOT MAINTAINED.
+
+The span is raised by the drum winch only. The drum has no ratchet.
+A single hand on the crank will not hold it; the span drops as soon
+as you let go. Two hands, two people: one turns, one crosses.
+
+Single travellers must use the west ledge. It is longer. It is the
+reason the notice is nailed here and not filed in an office.
+
+The ledge is safe in calm weather. In weather it is not.]],
+	},
+
+	{
+		Id = "doc_hall_steward",
+		Title = "Hall Steward's Note",
+		Author = "Pell Osk, cook, undated",
+		FoundAt = "Lower hall, on the long table",
+		Body = [[I set nine places tonight. The chief counted six men at the table
+and told me to take one away.
+
+I did not take one away.
+
+There were nine of us at the light in the spring. There are six of us
+now, and the fog does not take men, it only takes their answers. If
+I set six plates I am agreeing with it.
+
+The chief has moved his chair to face the south window. He sits there
+after the watch and does not eat. He says he is watching the water for
+the supply boat. The supply boat came on Tuesday.
+
+One more thing, and then I will stop writing about it. The lantern in
+this hall is not wired to the generator. It never was. But it is warm
+when the fog comes close, and cold when it goes. I do not know what
+that means and I have stopped asking.]],
+	},
+
+	{
+		Id = "doc_machinery_card",
+		Title = "Machinery Card: Generator",
+		Author = "A. Ry, station engineer",
+		FoundAt = "Machine room, clipped inside the breaker panel",
+		Body = [[GENERATOR START - READ THE WHOLE CARD
+
+1. Inspect the breaker panel. If the main fuse is gone, do not bridge
+   the contacts with wire. It will hold for an hour and then it will
+   take the whole board with it.
+2. Fit the fuse. It seats with a quarter turn. If it does not seat,
+   the contacts are green. Scrape them.
+3. Open the fuel valve at the line, one full turn, no more.
+4. Crank the engine. It is heavy. Four seconds of steady pull, then
+   let it breathe. It will catch on the second or third try.
+
+Once it runs, the hall lights and the radio set come up together.
+The radio set is on the same circuit because the chief wanted it so.
+
+Do not run the generator with the machine room door open. The exhaust
+goes into the hall and the hall has no vent since the storm.]],
+	},
+
+	{
+		Id = "doc_log_page",
+		Title = "Torn Log Page",
+		Author = "Station log, 14 November 1981",
+		FoundAt = "Radio room, under the receiver",
+		Body = [[14 NOV. Watch 2. Wind SW 40. Fog to the rail.
+
+2320 - Dead carrier on 91.5. No call sign.
+2326 - Carrier still open. Mette keyed twice, no answer.
+2341 - Voice on 91.5. It was Mette's voice. Mette was standing
+       beside me with her hand on the key. She had not spoken.
+2347 - It said the line she was about to say. Word for word.
+       Then it waited for her to say it, like it was learning
+       the shape of it.
+0002 - Chief ordered the light doused and the hall lantern out.
+       He says it finds us by the light. He says it finds us by
+       the noise. He will not say how he knows.
+0014 - The foghorn went nine times. It has never gone nine times.
+
+We are six. It has our voices. I am writing this so that if the
+next crew reads it, they know it did not come from the sea.]],
+	},
+
+	{
+		Id = "doc_doctor_note",
+		Title = "Physician's Note",
+		Author = "Dr. U. Fisk, visiting, 6 November 1981",
+		FoundAt = "Radio room, on the desk",
+		Body = [[I came out with the supply boat to look at Osk's hands and I am
+leaving with a page of notes about sleep.
+
+All six report the same three things, in the same order:
+
+- They hear the foghorn at different times. Mette hears it eleven
+  seconds before Ry. Ry hears it before it sounds. Osk says he hears
+  it from inside the hall, through the wall, from the direction of
+  the water.
+- They wake at 23:20. All of them. There is no bell at 23:20.
+- They have stopped using the radio for anything but listening.
+
+I examined each man. There is nothing wrong with any of them. That is
+the part I cannot write in a report. Six healthy men, three shared
+symptoms, and one of them is a sound that has not happened yet.
+
+I advised the chief to close the station and rotate the crew out.
+He said the light must stay manned.
+
+I am not a brave man. I am on the morning boat.]],
+	},
+}
+
+Documents.ById = {}
+for _, doc in ipairs(Documents.List) do
+	Documents.ById[doc.Id] = doc
+end
+
+return Documents
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">Net</string>
+          <string name="Source"><![CDATA[--[[
+	Net.luau
+
+	One place for every RemoteEvent, so the client and the server never
+	disagree about names.
+
+	The server calls Net.initServer() once, which creates a folder called
+	"Remotes" in ReplicatedStorage and one RemoteEvent for each name below.
+	The client calls Net.client(name) and waits for the event to exist.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Net = {}
+
+Net.FOLDER_NAME = "Remotes"
+
+-- Server -> client
+-- Client -> server
+Net.Events = {
+	-- client tells the server what the player is doing
+	"SetPosture", -- ("Walk" | "Sprint" | "Crouch")
+	"SetFlashlight", -- (true/false) toggle request
+	"RequestHide", -- (hideSpotId) player wants to hide
+	"RequestUnhide", -- ()
+	"RequestJournal", -- () opens nothing on the server; kept for future use
+
+	-- server tells the client what happened
+	"Subtitle", -- ({ Who = string, Text = string, Wait = number })
+	"OpenEntry", -- (kind, id) show this document or burst in the journal
+	"Notify", -- (text) small toast, e.g. "Added to journal"
+	"PlaySound", -- ({ Key = string, Position = Vector3? })
+	"Encounter", -- ({ State = string }) hud reaction to the Keeper
+}
+
+local function getFolder()
+	local folder = ReplicatedStorage:FindFirstChild(Net.FOLDER_NAME)
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = Net.FOLDER_NAME
+		folder.Parent = ReplicatedStorage
+	end
+	return folder
+end
+
+--- Call on the server only, before any system starts.
+function Net.initServer()
+	local folder = getFolder()
+	for _, name in ipairs(Net.Events) do
+		if not folder:FindFirstChild(name) then
+			local remote = Instance.new("RemoteEvent")
+			remote.Name = name
+			remote.Parent = folder
+		end
+	end
+end
+
+--- Server only: get an event that is already created.
+function Net.server(name)
+	return getFolder():WaitForChild(name)
+end
+
+--- Client only: wait for the server to create the event.
+function Net.client(name)
+	if RunService:IsServer() then
+		return Net.server(name)
+	end
+	return ReplicatedStorage:WaitForChild(Net.FOLDER_NAME):WaitForChild(name)
+end
+
+return Net
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">RadioBursts</string>
+          <string name="Source"><![CDATA[--[[
+	RadioBursts.luau
+
+	The three radio bursts of Chapter 1.
+
+	Each burst is a list of lines. A line has:
+	  Who  - speaker name shown in the subtitle
+	  Text - the subtitle text
+	  Wait - seconds to hold the subtitle before the next line
+
+	The server plays a burst by firing the "Subtitle" remote one line at a
+	time and a voice sound alongside it. The journal stores only the id.
+
+	Burst 1 is a tape in the boathouse, so it works without station power.
+	Burst 2 plays when the radio set is switched on after the generator runs.
+	Burst 3 plays when the dial is tuned to 91.5. It is the Keeper copying.
+]]
+
+local RadioBursts = {}
+
+RadioBursts.List = {
+	{
+		Id = "burst_tape_boathouse",
+		Title = "Tape: Mette's voice check",
+		FoundAt = "Boathouse tape machine",
+		VoiceSlot = "VoiceBurst1Mette",
+		Lines = {
+			{ Who = "Mette Vollan (tape)", Text = "Nine, Nine, this is Beacon. Voice check, watch two.", Wait = 3.0 },
+			{ Who = "Mette Vollan (tape)", Text = "If you can hear me, key twice. I am not sure the aerial is up.", Wait = 3.5 },
+			{ Who = "static", Text = "...", Wait = 2.0 },
+			{ Who = "Mette Vollan (tape)", Text = "Nine, Nine, this is Beacon. Voice check, watch two.", Wait = 3.2 },
+			{ Who = "unknown", Text = "Nine, Nine. This is Beacon. Voice check, watch two.", Wait = 4.0 },
+			{ Who = "Mette Vollan (tape)", Text = "I did not say that. Ry, did you hear that? I did not say that.", Wait = 4.0 },
+		},
+	},
+
+	{
+		Id = "burst_radio_power",
+		Title = "Burst: the chief's order",
+		FoundAt = "Radio room, set switched on",
+		VoiceSlot = "VoiceBurst2Ivar",
+		Lines = {
+			{ Who = "Ivar Thrane", Text = "All hands, listen once and do not key back.", Wait = 3.4 },
+			{ Who = "Ivar Thrane", Text = "The light stays out. The hall lantern stays out.", Wait = 3.2 },
+			{ Who = "Ivar Thrane", Text = "It reads us by what we give it. Light, noise, answer.", Wait = 3.4 },
+			{ Who = "Ivar Thrane", Text = "Osk, put the plates away. Nine is not a number we keep.", Wait = 3.6 },
+			{ Who = "static", Text = "Carrier stays open.", Wait = 2.4 },
+		},
+	},
+
+	{
+		Id = "burst_radio_tuned",
+		Title = "Burst: 91.5",
+		FoundAt = "Radio room, tuned to 91.5",
+		VoiceSlot = "VoiceBurst3Copy",
+		Lines = {
+			{ Who = "91.5", Text = "All hands. All hands. All hands.", Wait = 2.8 },
+			{ Who = "Ivar Thrane", Text = "The light stays out.", Wait = 3.0 },
+			{ Who = "Mette Vollan", Text = "I did not say that.", Wait = 3.0 },
+			{ Who = "Pell Osk", Text = "I set nine places tonight.", Wait = 3.2 },
+			{ Who = "91.5", Text = "There are six of you in my hall.", Wait = 4.0 },
+			{ Who = "91.5", Text = "Now there are five.", Wait = 4.5 },
+		},
+	},
+}
+
+RadioBursts.ById = {}
+for _, burst in ipairs(RadioBursts.List) do
+	RadioBursts.ById[burst.Id] = burst
+end
+
+return RadioBursts
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
+        <Properties>
+          <string name="Name">SoundConfig</string>
+          <string name="Source"><![CDATA[--[[
+	SoundConfig.luau
+
+	Every sound the game can play is listed here.
+	Every SoundId is empty on purpose: this build ships with no audio assets.
+
+	To add a sound later:
+	 1. Upload it to Roblox (or pick a free Creator Store sound).
+	 2. Copy its asset id, e.g. "rbxassetid://1234567890".
+	 3. Paste it into the SoundId of the slot below. Nothing else changes.
+
+	Categories:
+	  "Ambient"  - always-on beds, played on the client, no position
+	  "Footstep" - played on the client under the player, per surface
+	  "World"    - placed in the world, heard with distance falloff
+	  "Voice"    - radio-filtered lines, played with subtitles
+	  "Creature" - the Keeper
+]]
+
+local SoundConfig = {}
+
+SoundConfig.Slots = {
+	-- ------------------------------------------------------------- ambient
+	{
+		Key = "AmbientWind",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.55,
+		Looped = true,
+		Purpose = "Constant wind bed. Plays for the whole chapter, under everything.",
+	},
+	{
+		Key = "AmbientSea",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.35,
+		Looped = true,
+		Purpose = "Low sea wash on the rocks. Loudest at the dock and the boathouse.",
+	},
+	{
+		Key = "Foghorn",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.8,
+		Looped = false,
+		Purpose = "The island foghorn, every 40 to 70 seconds. The cue that the Keeper has moved.",
+	},
+	{
+		Key = "StationHum",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.25,
+		Looped = true,
+		Purpose = "Mains hum inside the station once the generator runs.",
+	},
+
+	-- ------------------------------------------------------------ footsteps
+	{
+		Key = "FootstepWetWood1",
+		Category = "Footstep",
+		Surface = "WetWood",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on wet Dock and boathouse planks (variant 1).",
+	},
+	{
+		Key = "FootstepWetWood2",
+		Category = "Footstep",
+		Surface = "WetWood",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on wet planks (variant 2).",
+	},
+	{
+		Key = "FootstepWetWood3",
+		Category = "Footstep",
+		Surface = "WetWood",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on wet planks (variant 3, a hollow board).",
+	},
+	{
+		Key = "FootstepGravel1",
+		Category = "Footstep",
+		Surface = "Gravel",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on the gravel path and the ledge rock (variant 1).",
+	},
+	{
+		Key = "FootstepGravel2",
+		Category = "Footstep",
+		Surface = "Gravel",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on gravel (variant 2).",
+	},
+	{
+		Key = "FootstepMetal1",
+		Category = "Footstep",
+		Surface = "Metal",
+		SoundId = "",
+		Volume = 0.55,
+		Purpose = "Boot on the machine room and bridge metal grate (variant 1).",
+	},
+	{
+		Key = "FootstepMetal2",
+		Category = "Footstep",
+		Surface = "Metal",
+		SoundId = "",
+		Volume = 0.55,
+		Purpose = "Boot on metal grate (variant 2).",
+	},
+	{
+		Key = "FootstepWater1",
+		Category = "Footstep",
+		Surface = "Water",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "Boot through standing water in the boathouse and the gully.",
+	},
+
+	-- --------------------------------------------------------------- world
+	{
+		Key = "PickupPaper",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Picking up a document. Dry paper, small sound.",
+	},
+	{
+		Key = "JournalOpen",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Opening the journal.",
+	},
+	{
+		Key = "PromptDenied",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "A machine refuses: missing part, no power, locked door.",
+	},
+	{
+		Key = "PumpStroke",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.65,
+		Purpose = "One stroke of the boathouse hand pump. Loud: the Keeper hears it.",
+	},
+	{
+		Key = "WaterDrain",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Water running out of the boathouse drain pipe.",
+	},
+	{
+		Key = "WinchCrank",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "One turn of the footbridge winch drum.",
+	},
+	{
+		Key = "WinchSlip",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "The winch drum slipping back when nobody holds it.",
+	},
+	{
+		Key = "BridgeLatch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "The footbridge pin dropping into its socket.",
+	},
+	{
+		Key = "BeamDrag",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.8,
+		Purpose = "Dragging the fallen beam off the ledge path. Very loud.",
+	},
+	{
+		Key = "DoorMetal",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "Heavy station door, hinges dry from forty years of salt.",
+	},
+	{
+		Key = "FuseInstall",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "Ceramic fuse seated in the breaker panel.",
+	},
+	{
+		Key = "ValveTurn",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.55,
+		Purpose = "Fuel valve opening, then fuel running into the line.",
+	},
+	{
+		Key = "GeneratorCrank",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.75,
+		Purpose = "Hand crank turning the generator over. Slow and heavy.",
+	},
+	{
+		Key = "GeneratorCatch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.9,
+		Purpose = "The engine catching and settling into a run.",
+	},
+	{
+		Key = "GeneratorHum",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Looped = true,
+		Purpose = "Looping diesel hum, parented to the generator once it runs.",
+	},
+	{
+		Key = "RelayClick",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Relay bank closing. Plays when station power comes up.",
+	},
+	{
+		Key = "LightsFlicker",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "Filament buzz and the clunk of the hall lights dying.",
+	},
+	{
+		Key = "HallLanternSwitch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "The hall lantern's brass switch. Cutting the light is an escape tool.",
+	},
+	{
+		Key = "LockerDoor",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "The hall locker door, opening or closing from the inside.",
+	},
+	{
+		Key = "RadioSwitch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Radio room set switched on. Valves warming.",
+	},
+	{
+		Key = "RadioTune",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Tuning dial moving one step.",
+	},
+	{
+		Key = "RadioStatic",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.35,
+		Looped = true,
+		Purpose = "Carrier hiss under every radio burst.",
+	},
+	{
+		Key = "TapePlayer",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boathouse tape machine: motor, then the spool turning.",
+	},
+	{
+		Key = "Heartbeat",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Player's own heartbeat while the Keeper is hunting.",
+	},
+
+	-- --------------------------------------------------------------- voice
+	{
+		Key = "VoiceBurst1Mette",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.8,
+		Purpose = "Radio burst 1, Mette Vollan's voice on the boathouse tape.",
+	},
+	{
+		Key = "VoiceBurst1Copy",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "Radio burst 1, the same line repeated late, in Mette's voice, by the Keeper.",
+	},
+	{
+		Key = "VoiceBurst2Ivar",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.8,
+		Purpose = "Radio burst 2, Ivar Thrane giving the order to keep the light off.",
+	},
+	{
+		Key = "VoiceBurst3Copy",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.75,
+		Purpose = "Radio burst 3, the Keeper copying the crew on the tuned frequency.",
+	},
+
+	-- ------------------------------------------------------------ creature
+	{
+		Key = "KeeperBreath",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "The Keeper's breath, close and slow. Plays before it is visible.",
+	},
+	{
+		Key = "KeeperStep",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.75,
+		Purpose = "One step of the Keeper. Wet and much too heavy.",
+	},
+	{
+		Key = "KeeperNotice",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.9,
+		Purpose = "The moment it decides to come for you. One sharp intake.",
+	},
+	{
+		Key = "KeeperCatch",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 1.0,
+		Purpose = "Caught. The screen goes white. You wake at the checkpoint.",
+	},
+	{
+		Key = "KeeperLeave",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "The Keeper walking back into the fog. Fades out with distance.",
+	},
+}
+
+-- Quick lookup by key, built once.
+SoundConfig.ByKey = {}
+-- Footstep slots grouped by surface name, built once.
+SoundConfig.FootstepsBySurface = {}
+
+for _, slot in ipairs(SoundConfig.Slots) do
+	SoundConfig.ByKey[slot.Key] = slot
+	if slot.Category == "Footstep" then
+		local surface = slot.Surface or "WetWood"
+		SoundConfig.FootstepsBySurface[surface] = SoundConfig.FootstepsBySurface[surface] or {}
+		table.insert(SoundConfig.FootstepsBySurface[surface], slot)
+	end
+end
+
+return SoundConfig
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="8">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="9">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="Script" referent="10">
+        <Properties>
+          <string name="Name">Bootstrap</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--[[
+	Bootstrap.server.luau
+
+	The only Script in the server folder. It starts everything in the right
+	order and then gets out of the way.
+
+	Order matters:
+	  Net first        (clients wait for the remotes to exist)
+	  State second     (systems read and write it)
+	  Lighting third   (so the first frame is already night)
+	  World fourth     (all geometry and all prompt parts)
+	  Systems last     (they need World.Refs to exist)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local SoundConfig = require(ReplicatedStorage.Shared.SoundConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local LightingSetup = require(script.Parent.LightingSetup)
+local GameState = require(script.Parent.GameState)
+local World = require(script.Parent.World.Index)
+local PlayerService = require(script.Parent.Services.PlayerService)
+local MachinesService = require(script.Parent.Services.MachinesService)
+local GeneratorService = require(script.Parent.Services.GeneratorService)
+local RadioService = require(script.Parent.Services.RadioService)
+local InteractionService = require(script.Parent.Services.InteractionService)
+local KeeperService = require(script.Parent.Services.KeeperService)
+
+-- 1. Remote events.
+Net.initServer()
+
+-- 2. Shared state.
+GameState.init()
+
+-- 3. Night, fog, cold palette.
+LightingSetup.apply()
+
+-- 4. The island.
+World.build()
+GameState.setCheckpoint(World.Refs.Spawn.CFrame + Vector3.new(0, 4, 0), Config.Checkpoints.Dock)
+
+-- 5. Systems.
+PlayerService.init()
+MachinesService.init()
+GeneratorService.refreshPrompts()
+RadioService.refresh()
+InteractionService.init()
+KeeperService.init()
+
+-- A short, useful server log for testing.
+local emptySlots = 0
+for _, slot in ipairs(SoundConfig.Slots) do
+	if slot.SoundId == "" then
+		emptySlots += 1
+	end
+end
+
+print("[BEACON NINE] Chapter 1 started.")
+print(("[BEACON NINE] Sound slots: %d. Empty and waiting for audio: %d."):format(#SoundConfig.Slots, emptySlots))
+print("[BEACON NINE] Stage:", GameState.get("Stage"))
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">GameState</string>
+          <string name="Source"><![CDATA[--[[
+	GameState.luau
+
+	The one shared truth for the group. Anything here is server-authoritative
+	and is copied to every client as an attribute on ReplicatedStorage.State.
+
+	The client reads these attributes. It never writes them.
+
+	Why attributes: a client can read them with almost no code, and the server
+	stays the only thing that can change them.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameState = {}
+
+GameState.Stage = {
+	Landing = 1, -- on the dock
+	Boathouse = 2, -- bilge pumped, fuse in hand
+	Station = 3, -- inside the lower hall
+	Power = 4, -- generator running
+	Keeper = 5, -- survived the encounter
+	Complete = 6, -- radio tuned, chapter over
+}
+
+GameState.StageText = {
+	[1] = "Find the station log. Start at the boathouse.",
+	[2] = "The fuse is in hand. Cross the gully to the station.",
+	[3] = "Get the generator running.",
+	[4] = "The radio set has power. Use it.",
+	[5] = "Tune the radio and listen.",
+	[6] = "Chapter 1 complete.",
+}
+
+-- Values written to ReplicatedStorage.State when the server starts.
+local defaults = {
+	Stage = 1,
+	DocsCollected = "", -- comma separated document ids
+	BurstsHeard = "", -- comma separated burst ids
+	WaterDrained = false,
+	FuseFound = false,
+	FuseInstalled = false,
+	FuelPrimed = false,
+	GeneratorRunning = false,
+	RadioPowered = false,
+	RadioFrequency = 87,
+	BridgeLatched = false,
+	BeamMoved = false,
+	KeeperSurvived = false,
+	EncounterState = "Idle",
+	Chapter1Complete = false,
+}
+
+local folder
+
+-- Server only. Where a player wakes up after a catch or a respawn.
+-- A co-op group shares this, so a late joiner lands where the group is.
+GameState.checkpoint = CFrame.new(0, 8, 88)
+GameState.checkpointName = "Dock"
+
+local function stateFolder()
+	if folder and folder.Parent then
+		return folder
+	end
+	folder = ReplicatedStorage:FindFirstChild("State")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "State"
+		folder.Parent = ReplicatedStorage
+	end
+	return folder
+end
+
+--- Write the starting values. Call once, before anything else reads state.
+function GameState.init()
+	local target = stateFolder()
+	for key, value in pairs(defaults) do
+		target:SetAttribute(key, value)
+	end
+end
+
+function GameState.get(key)
+	return stateFolder():GetAttribute(key)
+end
+
+function GameState.set(key, value)
+	stateFolder():SetAttribute(key, value)
+end
+
+--- True when the value in a comma separated list contains id.
+function GameState.hasId(listKey, id)
+	local raw = stateFolder():GetAttribute(listKey)
+	if type(raw) ~= "string" or raw == "" then
+		return false
+	end
+	for piece in string.gmatch(raw, "[^,]+") do
+		if piece == id then
+			return true
+		end
+	end
+	return false
+end
+
+--- Add an id to a comma separated list, keeping it sorted and unique.
+function GameState.addId(listKey, id)
+	if GameState.hasId(listKey, id) then
+		return false
+	end
+	local raw = stateFolder():GetAttribute(listKey) or ""
+	local list = {}
+	for piece in string.gmatch(raw, "[^,]+") do
+		table.insert(list, piece)
+	end
+	table.insert(list, id)
+	table.sort(list)
+	stateFolder():SetAttribute(listKey, table.concat(list, ","))
+	return true
+end
+
+function GameState.countIds(listKey)
+	local raw = stateFolder():GetAttribute(listKey)
+	if type(raw) ~= "string" or raw == "" then
+		return 0
+	end
+	local count = 0
+	for _ in string.gmatch(raw, "[^,]+") do
+		count += 1
+	end
+	return count
+end
+
+--- Raise the stage, but never lower it. Later chapters can call this too.
+function GameState.reachStage(stage)
+	if (GameState.get("Stage") or 1) < stage then
+		GameState.set("Stage", stage)
+	end
+end
+
+function GameState.setCheckpoint(cframe, name)
+	GameState.checkpoint = cframe
+	GameState.checkpointName = name or "Checkpoint"
+end
+
+function GameState.getCheckpoint()
+	return GameState.checkpoint
+end
+
+return GameState
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">LightingSetup</string>
+          <string name="Source"><![CDATA[--[[
+	LightingSetup.luau
+
+	Night, fog and a cold palette. This runs on the server at start, so every
+	player sees the same weather.
+
+	One thing cannot be set from a script: Lighting.Technology. Set it once in
+	Studio to "Future" for the best shadows (see README).
+]]
+
+local Lighting = game:GetService("Lighting")
+
+local LightingSetup = {}
+
+local function clearOldEffects()
+	for _, child in ipairs(Lighting:GetChildren()) do
+		if child:IsA("Atmosphere") or child:IsA("ColorCorrectionEffect") or child:IsA("BloomEffect") then
+			child:Destroy()
+		end
+	end
+end
+
+function LightingSetup.apply()
+	clearOldEffects()
+
+	-- ------------------------------------------------------------- time of day
+	Lighting.ClockTime = 1.2 -- deep night, moon behind cloud
+	Lighting.GeographicLatitude = 65 -- North Atlantic
+	Lighting.Brightness = 0.65
+	Lighting.ExposureCompensation = -0.25
+	Lighting.GlobalShadows = true
+	Lighting.ShadowSoftness = 0.6
+	Lighting.EnvironmentDiffuseScale = 0.12
+	Lighting.EnvironmentSpecularScale = 0.1
+	Lighting.Ambient = Color3.fromRGB(24, 30, 36)
+	Lighting.OutdoorAmbient = Color3.fromRGB(32, 40, 48)
+
+	-- ------------------------------------------------------------------- fog
+	-- The fog is the map edge. The player never sees where the island ends.
+	Lighting.FogColor = Color3.fromRGB(38, 47, 54)
+	Lighting.FogStart = 10
+	Lighting.FogEnd = 135
+
+	local atmosphere = Instance.new("Atmosphere")
+	atmosphere.Name = "SeaFog"
+	atmosphere.Density = 0.42
+	atmosphere.Offset = 0.18
+	atmosphere.Color = Color3.fromRGB(120, 136, 146)
+	atmosphere.Decay = Color3.fromRGB(40, 50, 58)
+	atmosphere.Glare = 0
+	atmosphere.Haze = 1.8
+	atmosphere.Parent = Lighting
+
+	-- Cold grade. Pulls the warm lights back so they feel like islands.
+	local grade = Instance.new("ColorCorrectionEffect")
+	grade.Name = "ColdGrade"
+	grade.Brightness = -0.03
+	grade.Contrast = 0.12
+	grade.Saturation = -0.28
+	grade.TintColor = Color3.fromRGB(198, 216, 232)
+	grade.Parent = Lighting
+
+	-- A very small bloom: enough for the lantern and the Keeper's eyes.
+	local bloom = Instance.new("BloomEffect")
+	bloom.Name = "SmallBloom"
+	bloom.Intensity = 0.22
+	bloom.Size = 18
+	bloom.Threshold = 1.6
+	bloom.Parent = Lighting
+end
+
+return LightingSetup
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Folder" referent="13">
+        <Properties>
+          <string name="Name">Services</string>
+        </Properties>
+        <Item class="ModuleScript" referent="14">
+          <Properties>
+            <string name="Name">GeneratorService</string>
+            <string name="Source"><![CDATA[--[[
+	GeneratorService.luau
+
+	The one puzzle chain of Chapter 1. Four real steps on real machinery:
+
+	  1. Inspect the breaker panel. Learn the main fuse is missing.
+	  2. Fit the fuse (found in the boathouse toolbox).
+	  3. Open the fuel valve.
+	  4. Crank the engine for four seconds. It catches.
+
+	Then the hall lights, the machine room light and the radio set all come
+	up, the checkpoint moves to the hall, and the Keeper encounter begins
+	after a short delay.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local GameState = require(script.Parent.Parent.GameState)
+local SoundServer = require(script.Parent.Parent.SoundServer)
+local World = require(script.Parent.Parent.World.Index)
+local KeeperService = require(script.Parent.KeeperService)
+
+local Generator = {}
+
+local cranking = false
+
+local function deny(player, message)
+	SoundServer.playTo(player, "PromptDenied")
+	if message then
+		SoundServer.notify(player, message)
+	end
+end
+
+--- Step 1: read the panel.
+function Generator.inspect(player)
+	local refs = World.Refs
+	SoundServer.playTo(player, "RelayClick", refs.BreakerPrompt.Parent.Position)
+
+	if GameState.get("FuseInstalled") then
+		SoundServer.subtitle(player, "Breaker Panel", "The fuse is in. The line is dry. Open the fuel valve.", 4)
+		World.setPromptEnabled(refs.ValvePrompt, true)
+		return
+	end
+
+	SoundServer.subtitle(player, "Breaker Panel", "Main fuse socket is empty. Ceramic, thirty amp. There is no spare in the box.", 5)
+
+	if GameState.get("FuseFound") then
+		SoundServer.subtitle(player, "Breaker Panel", "You have the spare. Fit it.", 3.5)
+		World.setPromptEnabled(refs.FusePrompt, true)
+	else
+		SoundServer.notify(player, "A thirty amp fuse. The engineer's card says the toolbox.")
+	end
+end
+
+--- Step 2: fit the fuse.
+function Generator.installFuse(player)
+	if GameState.get("FuseInstalled") then
+		return
+	end
+	if not GameState.get("FuseFound") then
+		deny(player, "You have no fuse to fit.")
+		return
+	end
+
+	local refs = World.Refs
+	GameState.set("FuseInstalled", true)
+	World.setPromptEnabled(refs.FusePrompt, false)
+	World.setPromptEnabled(refs.ValvePrompt, true)
+	SoundServer.playAll("FuseInstall", refs.FusePrompt.Parent.Position)
+	SoundServer.subtitleAll("A. Ry (card)", "It seats with a quarter turn. If it does not seat, the contacts are green.", 4.5)
+	SoundServer.notifyAll("The panel is live. The engine is still dry.")
+end
+
+--- Step 3: open the fuel valve.
+function Generator.primeFuel(player)
+	if GameState.get("FuelPrimed") then
+		return
+	end
+	if not GameState.get("FuseInstalled") then
+		deny(player, "No power at the panel yet.")
+		return
+	end
+
+	local refs = World.Refs
+	GameState.set("FuelPrimed", true)
+	World.setPromptEnabled(refs.ValvePrompt, false)
+	World.setPromptEnabled(refs.CrankPrompt, true)
+	SoundServer.playAll("ValveTurn", refs.Valve.Position)
+	SoundServer.notifyAll("Fuel is running to the line. Crank it over.")
+end
+
+--- Step 4: crank, catch, run.
+function Generator.crank(player)
+	if GameState.get("GeneratorRunning") or cranking then
+		return
+	end
+	if not GameState.get("FuelPrimed") then
+		deny(player, "It is dry. No fuel in the line.")
+		return
+	end
+
+	cranking = true
+	local refs = World.Refs
+	SoundServer.playAll("GeneratorCrank", refs.Generator.Position)
+
+	task.spawn(function()
+		task.wait(Config.Generator.StartDelay)
+
+		GameState.set("GeneratorRunning", true)
+		GameState.setCheckpoint(refs.HallCheckpoint, Config.Checkpoints.StationHall)
+		World.setHallPower(true)
+		World.setPromptEnabled(refs.RadioPowerPrompt, true)
+		GameState.reachStage(GameState.Stage.Power)
+
+		SoundServer.playAll("GeneratorCatch", refs.Generator.Position)
+		SoundServer.playAll("GeneratorHum", refs.Generator.Position)
+		SoundServer.playAll("RelayClick", refs.Generator.Position)
+		SoundServer.notifyAll("The generator is running. The hall and the radio set are live.")
+
+		print("[BEACON NINE] Generator running. Stage", GameState.get("Stage"))
+
+		-- The lights coming on is the loudest thing on the island.
+		KeeperService.begin()
+		cranking = false
+	end)
+end
+
+--- Re-enable the right prompts after a server restart mid-chapter.
+function Generator.refreshPrompts()
+	local refs = World.Refs
+	World.setPromptEnabled(refs.FusePrompt, GameState.get("FuseFound") == true and GameState.get("FuseInstalled") ~= true)
+	World.setPromptEnabled(refs.ValvePrompt, GameState.get("FuseInstalled") == true and GameState.get("FuelPrimed") ~= true)
+	World.setPromptEnabled(refs.CrankPrompt, GameState.get("FuelPrimed") == true)
+	World.setPromptEnabled(refs.RadioPowerPrompt, GameState.get("GeneratorRunning") == true)
+end
+
+return Generator
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="15">
+          <Properties>
+            <string name="Name">InteractionService</string>
+            <string name="Source"><![CDATA[--[[
+	InteractionService.luau
+
+	One place that listens to every ProximityPrompt in the world.
+
+	The level builder gives each prompt an "Action" attribute, for example
+	"Pump" or "ReadDoc". This file maps those names to the systems that own
+	them. That keeps geometry and game rules apart: the builder never calls a
+	service, and a service never searches the world for a part.
+]]
+
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SoundServer = require(script.Parent.Parent.SoundServer)
+local World = require(script.Parent.Parent.World.Index)
+local JournalService = require(script.Parent.JournalService)
+local MachinesService = require(script.Parent.MachinesService)
+local GeneratorService = require(script.Parent.GeneratorService)
+local RadioService = require(script.Parent.RadioService)
+local PlayerService = require(script.Parent.PlayerService)
+
+local Interaction = {}
+
+local handlers = {}
+
+--------------------------------------------------------------------- prompts
+
+handlers.ReadDoc = function(player, prompt)
+	JournalService.collectDoc(player, prompt:GetAttribute("DocId"))
+end
+
+handlers.PlayTape = function(player, prompt)
+	SoundServer.playTo(player, "TapePlayer", prompt.Parent.Position)
+	JournalService.playBurst(player, prompt:GetAttribute("BurstId"))
+end
+
+handlers.Pump = function(player, prompt)
+	MachinesService.pump(player, prompt)
+end
+
+handlers.TakeFuse = function(player)
+	MachinesService.takeFuse(player)
+end
+
+handlers.Winch = function(player, prompt)
+	MachinesService.winch(player, prompt)
+end
+
+handlers.LatchBridge = function(player)
+	MachinesService.latchBridge(player)
+end
+
+handlers.LiftBeam = function(player, prompt)
+	MachinesService.liftBeam(player, prompt)
+end
+
+handlers.InspectBreaker = function(player)
+	GeneratorService.inspect(player)
+end
+
+handlers.InstallFuse = function(player)
+	GeneratorService.installFuse(player)
+end
+
+handlers.PrimeFuel = function(player)
+	GeneratorService.primeFuel(player)
+end
+
+handlers.CrankGenerator = function(player)
+	GeneratorService.crank(player)
+end
+
+handlers.RadioPower = function(player)
+	RadioService.power(player)
+end
+
+handlers.RadioTune = function(player)
+	RadioService.tune(player)
+end
+
+handlers.ToggleHallLantern = function(player, prompt)
+	local on = not World.isLanternOn()
+	World.setLanternOn(on)
+	SoundServer.playAll("HallLanternSwitch", prompt.Parent.Position)
+	if on then
+		SoundServer.notify(player, "The lantern is lit. It reaches a long way into the fog.")
+	else
+		SoundServer.notify(player, "The lantern is out. The hall is dark now.")
+	end
+end
+
+handlers.Hide = function(player, prompt)
+	if player:GetAttribute("Hidden") == true then
+		PlayerService.unhide(player)
+	else
+		PlayerService.hide(player, prompt:GetAttribute("HideSpot") or "locker")
+	end
+end
+
+handlers.LockedDoor = function(player, prompt)
+	SoundServer.playTo(player, "PromptDenied")
+	local message = prompt:GetAttribute("Message") or "It does not move."
+	SoundServer.notify(player, message)
+end
+
+----------------------------------------------------------------- connection
+
+function Interaction.init()
+	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
+		local action = prompt:GetAttribute("Action")
+		if not action then
+			return
+		end
+		local handler = handlers[action]
+		if handler then
+			handler(player, prompt)
+		else
+			warn("[BEACON NINE] No handler for prompt action: " .. tostring(action))
+		end
+	end)
+end
+
+return Interaction
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="16">
+          <Properties>
+            <string name="Name">JournalService</string>
+            <string name="Source"><![CDATA[--[[
+	JournalService.luau
+
+	The journal is shared. If one player reads a document, everyone in the
+	group has it. The server stores only the ids; the text lives in
+	ReplicatedStorage.Shared.Documents and RadioBursts.
+
+	Radio bursts play as subtitles for everyone at once, because the group is
+	standing in the same room.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local Documents = require(ReplicatedStorage.Shared.Documents)
+local RadioBursts = require(ReplicatedStorage.Shared.RadioBursts)
+local SoundConfig = require(ReplicatedStorage.Shared.SoundConfig)
+
+local GameState = require(script.Parent.Parent.GameState)
+local SoundServer = require(script.Parent.Parent.SoundServer)
+
+local Journal = {}
+
+local DOC_TOTAL = #Documents.List
+
+--- Read a document. Adds it to the shared journal the first time.
+function Journal.collectDoc(player, docId)
+	local doc = Documents.ById[docId]
+	if not doc then
+		return
+	end
+
+	local first = not GameState.hasId("DocsCollected", docId)
+	if first then
+		GameState.addId("DocsCollected", docId)
+		SoundServer.playAll("PickupPaper")
+		SoundServer.notifyAll("Journal: " .. doc.Title)
+
+		if GameState.countIds("DocsCollected") >= DOC_TOTAL then
+			SoundServer.notifyAll("Every document on the island is in the journal.")
+		end
+	end
+
+	-- Always open it for the player who pressed E, even if it was found before.
+	Net.server("OpenEntry"):FireClient(player, "doc", docId)
+end
+
+local function playLines(burst)
+	-- A voice sound for the whole burst, then one subtitle at a time.
+	if SoundConfig.ByKey[burst.VoiceSlot or ""] then
+		SoundServer.playAll(burst.VoiceSlot)
+	else
+		SoundServer.playAll("RadioStatic")
+	end
+
+	for _, line in ipairs(burst.Lines) do
+		SoundServer.subtitleAll(line.Who, line.Text, line.Wait)
+		task.wait(line.Wait)
+	end
+end
+
+--- Play a radio burst. Adds it to the shared journal the first time.
+--- player may be nil (a machine triggered it).
+function Journal.playBurst(player, burstId)
+	local burst = RadioBursts.ById[burstId]
+	if not burst then
+		return
+	end
+
+	local first = not GameState.hasId("BurstsHeard", burstId)
+	if first then
+		GameState.addId("BurstsHeard", burstId)
+		SoundServer.notifyAll("Journal: " .. burst.Title)
+	end
+
+	-- Replaying a burst just opens the entry, so nobody sits through it twice.
+	if player then
+		Net.server("OpenEntry"):FireClient(player, "burst", burstId)
+	end
+	if not first then
+		return
+	end
+
+	task.spawn(playLines, burst)
+
+	-- The third burst ends Chapter 1.
+	if burstId == "burst_radio_tuned" then
+		GameState.set("Chapter1Complete", true)
+		GameState.reachStage(GameState.Stage.Complete)
+		SoundServer.notifyAll("Chapter 1 complete.")
+	end
+end
+
+function Journal.isFound(kind, id)
+	if kind == "doc" then
+		return GameState.hasId("DocsCollected", id)
+	end
+	return GameState.hasId("BurstsHeard", id)
+end
+
+return Journal
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="17">
+          <Properties>
+            <string name="Name">KeeperService</string>
+            <string name="Source"><![CDATA[--[[
+	KeeperService.luau
+
+	The one scripted Keeper encounter of Chapter 1, in the lower hall.
+
+	How it works:
+	  - It starts a few seconds after the generator runs. The lights die.
+	  - The Keeper walks in from the machine room door.
+	  - It reads light and noise. A lit flashlight on it pulls it in. A sprint
+	    is loud. A walk in the dark is not.
+	  - Escape: cut the light, keep something solid between you and it, or get
+	    inside the hall locker. Crouch behind the counter, or hide, and stay
+	    quiet until it loses interest.
+	  - It never dies. If it reaches you, the screen goes white and you wake up
+	    at the hall door. Nothing is lost except your nerve.
+	  - A careful player always survives. A careless one always gets caught.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local GameState = require(script.Parent.Parent.GameState)
+local SoundServer = require(script.Parent.Parent.SoundServer)
+local World = require(script.Parent.Parent.World.Index)
+local PlayerService = require(script.Parent.PlayerService)
+
+local Keeper = {}
+
+local state = "Idle"
+local model
+
+local encounterTimer = 0
+local noSenseTimer = 0
+local hiddenTimer = 0
+local listenTimer = 0
+local lastKnown = Vector3.new(20, 4, -20)
+
+local COPIED_LINE = "Nine. Nine. You are standing in my hall."
+local COPIED_WHO = "a voice in the fog"
+
+local function keeperPosition()
+	if not model then
+		return Vector3.new(4.5, 4, -33)
+	end
+	return model:GetPivot().Position
+end
+
+local function setState(newState)
+	state = newState
+	GameState.set("EncounterState", newState)
+	Net.server("Encounter"):FireAllClients({ State = newState })
+end
+
+------------------------------------------------------------------- helpers
+
+local function characterParts(player)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root or humanoid.Health <= 0 then
+		return nil
+	end
+	return character, humanoid, root
+end
+
+local function isHidden(player)
+	return player:GetAttribute("Hidden") == true
+end
+
+--- True when nothing solid stands between the Keeper's head and the player.
+local function hasLineOfSight(character, root)
+	if not model then
+		return false
+	end
+	local origin = keeperPosition() + Vector3.new(0, 8, 0)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character, model }
+	local result = workspace:Raycast(origin, root.Position - origin, params)
+	return result == nil
+end
+
+local function movementNoise(player, root)
+	local velocity = root.AssemblyLinearVelocity
+	local speed = Vector3.new(velocity.X, 0, velocity.Z).Magnitude
+	if speed < 0.6 then
+		return Config.Noise.Idle
+	end
+	local posture = player:GetAttribute("Posture")
+	if posture == "Sprint" then
+		return Config.Noise.Sprint
+	elseif posture == "Crouch" then
+		return Config.Noise.Crouch
+	end
+	return Config.Noise.Walk
+end
+
+--- Find the player the Keeper wants most.
+--- Score 3 = lit and visible, 2 = very close, 1 = heard.
+local function evaluatePlayers()
+	local best, bestScore, bestDistance, bestVisible = nil, 0, math.huge, false
+	local allHidden = true
+	local anyActive = false
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		local character, _, root = characterParts(player)
+		if character then
+			anyActive = true
+			if not isHidden(player) then
+				allHidden = false
+				local distance = (root.Position - keeperPosition()).Magnitude
+				local visible = hasLineOfSight(character, root)
+				local lightOn = player:GetAttribute("LightOn") == true
+				local noise = movementNoise(player, root)
+
+				local score = 0
+				if visible and lightOn then
+					score = 3
+				end
+				-- The hall lantern is a light. Standing under it is like carrying one.
+				local lantern = World.Refs.HallLantern
+				if lantern and World.isLanternOn() and (root.Position - lantern.Position).Magnitude < 14 then
+					score = 3
+				end
+				if distance < Config.Keeper.NearSense then
+					score = math.max(score, 2)
+				end
+				if noise >= Config.Noise.HearThreshold and distance < Config.Keeper.HearRange then
+					score = math.max(score, 1)
+				end
+
+				if score > bestScore or (score == bestScore and score > 0 and distance < bestDistance) then
+					best, bestScore, bestDistance, bestVisible = player, score, distance, visible
+				end
+			end
+		end
+	end
+
+	return best, bestScore, bestDistance, bestVisible, allHidden and anyActive
+end
+
+-------------------------------------------------------------------- movement
+
+local function moveTowards(dt, target, speed)
+	if not model then
+		return false
+	end
+	local position = keeperPosition()
+	local flatTarget = Vector3.new(target.X, position.Y, target.Z)
+	local delta = flatTarget - position
+	local distance = delta.Magnitude
+	if distance < 0.4 then
+		return true
+	end
+
+	local step = math.min(distance, speed * dt)
+	local nextPosition = position + delta.Unit * step
+	-- The model's face is on its -Z side, and CFrame.lookAt points -Z at
+	-- the target, so no extra turn is needed.
+	model:PivotTo(CFrame.lookAt(nextPosition, flatTarget))
+	return distance - step <= 0.45
+end
+
+local function spawnKeeper()
+	local holder = ServerStorage:FindFirstChild("KeeperHolder")
+	local template = holder and holder:FindFirstChild("Keeper")
+	if not template then
+		warn("[BEACON NINE] Keeper model missing")
+		return false
+	end
+	model = template:Clone()
+	model:PivotTo(World.Refs.KeeperSpawn)
+	model.Parent = workspace
+	return true
+end
+
+local function despawnKeeper()
+	if model then
+		model:Destroy()
+		model = nil
+	end
+end
+
+------------------------------------------------------------------ encounter
+
+local function goListen()
+	if not model then
+		return
+	end
+	setState("Listen")
+	listenTimer = 0
+	SoundServer.playAll("VoiceBurst3Copy", keeperPosition())
+	SoundServer.subtitleAll(COPIED_WHO, COPIED_LINE, 4.5)
+	SoundServer.playAll("KeeperBreath", keeperPosition())
+end
+
+local function startRetreat()
+	if not model then
+		return
+	end
+	setState("Retreat")
+	SoundServer.playAll("KeeperLeave", keeperPosition())
+end
+
+local function finishEncounter()
+	despawnKeeper()
+	setState("Done")
+	GameState.set("KeeperSurvived", true)
+	GameState.reachStage(GameState.Stage.Keeper)
+	World.setHallPower(true)
+	SoundServer.notifyAll("The fog is quiet again. The hall lights hold.")
+	print("[BEACON NINE] Keeper encounter finished. Stage", GameState.get("Stage"))
+end
+
+local function catchPlayer(player)
+	if state == "Caught" then
+		return
+	end
+	setState("Caught")
+	SoundServer.playAll("KeeperCatch", keeperPosition())
+
+	local name = player.Name
+	task.wait(1.8)
+
+	PlayerService.unhide(player)
+	PlayerService.setLight(player, false)
+	if player.Character then
+		player.Character:PivotTo(World.Refs.HallCheckpoint)
+	end
+	SoundServer.notifyAll(name .. " was found in the hall. You wake at the door.")
+
+	task.wait(2.6)
+	if state ~= "Caught" then
+		return
+	end
+
+	-- Put it back at the machine room door and start again.
+	if model then
+		model:PivotTo(World.Refs.KeeperSpawn)
+	end
+	encounterTimer = 0
+	noSenseTimer = 0
+	hiddenTimer = 0
+	setState("Hunt")
+end
+
+local function startHunt()
+	World.setHallPower(false)
+	SoundServer.playAll("LightsFlicker", World.Refs.HallLantern.Position)
+	SoundServer.playAll("Foghorn")
+	setState("Rise")
+
+	task.wait(2.5)
+	if state ~= "Rise" then
+		return
+	end
+
+	if not spawnKeeper() then
+		return
+	end
+	encounterTimer = 0
+	noSenseTimer = 0
+	hiddenTimer = 0
+	setState("Hunt")
+	SoundServer.playAll("KeeperNotice", keeperPosition())
+	SoundServer.notifyAll("Something came in through the machine room.")
+end
+
+--- Called by GeneratorService when the engine catches.
+function Keeper.begin()
+	if state ~= "Idle" then
+		return
+	end
+	setState("Dormant")
+	task.wait(Config.Encounter.Delay)
+	if state ~= "Dormant" then
+		return
+	end
+	startHunt()
+end
+
+--------------------------------------------------------------------- update
+
+local function update(dt)
+	if not model then
+		return
+	end
+
+	if state == "Listen" then
+		listenTimer += dt
+		if listenTimer >= Config.Keeper.ListenSeconds then
+			startRetreat()
+		end
+		return
+	end
+
+	if state == "Retreat" then
+		local spawnPosition = World.Refs.KeeperSpawn.Position
+		if moveTowards(dt, spawnPosition, Config.Keeper.WalkSpeed) then
+			finishEncounter()
+		end
+		return
+	end
+
+	if state ~= "Hunt" then
+		return
+	end
+
+	encounterTimer += dt
+
+	local target, score, distance, visible, allHidden = evaluatePlayers()
+
+	if target then
+		lastKnown = target.Character.HumanoidRootPart.Position
+		noSenseTimer = 0
+		hiddenTimer = 0
+
+		moveTowards(dt, lastKnown, Config.Keeper.HuntSpeed)
+
+		-- A step sound, roughly every step it takes.
+		if math.random() < dt * 1.6 then
+			SoundServer.playAll("KeeperStep", keeperPosition())
+		end
+
+		-- Catch: only if it can reach you and it knows exactly where you are.
+		local canReach = distance < Config.Keeper.CatchDistance
+		local knows = visible or score >= 2
+		if canReach and knows then
+			catchPlayer(target)
+			return
+		end
+	else
+		-- Nothing seen, nothing heard. Walk to where you were last.
+		noSenseTimer += dt
+		if allHidden then
+			hiddenTimer += dt
+		else
+			hiddenTimer = 0
+		end
+
+		moveTowards(dt, lastKnown, Config.Keeper.WalkSpeed)
+
+		-- A lit hall lantern is a place to go. If nobody is visible, the
+		-- Keeper drifts toward the light and waits under it.
+		local lantern = World.Refs.HallLantern
+		if lantern and World.isLanternOn() then
+			lastKnown = lantern.Position
+		end
+
+		local gaveUp = noSenseTimer >= Config.Keeper.LoseInterestSeconds
+		local hidingWorked = allHidden and hiddenTimer >= Config.Keeper.SafeSeconds
+		if gaveUp or hidingWorked then
+			goListen()
+			return
+		end
+	end
+
+	-- Safety net: the encounter can never run forever.
+	if encounterTimer >= Config.Keeper.MaxEncounterSeconds then
+		goListen()
+	end
+end
+
+function Keeper.init()
+	RunService.Heartbeat:Connect(update)
+end
+
+function Keeper.getState()
+	return state
+end
+
+return Keeper
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="18">
+          <Properties>
+            <string name="Name">MachinesService</string>
+            <string name="Source"><![CDATA[--[[
+	MachinesService.luau
+
+	The three machines outside the station.
+
+	  Pump     - six loud strokes to drain the boathouse bilge, which uncovers
+	             the toolbox and the spare fuse. This is a solo task: it is
+	             slow and every stroke is noise.
+	  Winch    - the footbridge drum. It slips when released, so the span is
+	             only up while somebody keeps turning it. Two players: one
+	             turns, one crosses. One player: the span drops under you.
+	  Pin      - once somebody is across, they can drop the pin and latch the
+	             span up for the rest of the group.
+	  Beam     - the fallen beam on the west ledge. The solo route's only
+	             obstacle, and it is very loud to move.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local GameState = require(script.Parent.Parent.GameState)
+local SoundServer = require(script.Parent.Parent.SoundServer)
+local World = require(script.Parent.Parent.World.Index)
+
+local Machines = {}
+
+local pumpStrokes = 0
+local bridgeLift = 0
+local beamMoved = false
+
+------------------------------------------------------------------ boathouse
+
+function Machines.pump(player, prompt)
+	if GameState.get("WaterDrained") then
+		SoundServer.notify(player, "The bilge is dry.")
+		return
+	end
+
+	pumpStrokes += 1
+	local position = prompt and prompt.Parent and prompt.Parent.Position or Vector3.new(-16, 5, 42)
+	SoundServer.playAll("PumpStroke", position)
+
+	local level = Config.Pump.StartWaterLevel - pumpStrokes * Config.Pump.DrainPerStroke
+	World.setBoathouseWater(level)
+
+	if pumpStrokes >= Config.Pump.Strokes then
+		GameState.set("WaterDrained", true)
+		World.setBoathouseWater(Config.Pump.MinWaterLevel)
+		World.setPromptEnabled(World.Refs.ToolboxPrompt, true)
+		SoundServer.playAll("WaterDrain", position)
+		SoundServer.notifyAll("The bilge is dry. The toolbox is above the water.")
+		GameState.reachStage(GameState.Stage.Boathouse)
+	else
+		SoundServer.notify(player, ("Bilge: %d of %d strokes"):format(pumpStrokes, Config.Pump.Strokes))
+	end
+end
+
+function Machines.takeFuse(player)
+	if GameState.get("FuseFound") then
+		return
+	end
+	if not GameState.get("WaterDrained") then
+		SoundServer.playTo(player, "PromptDenied")
+		SoundServer.notify(player, "It is under the water. Pump the bilge first.")
+		return
+	end
+
+	GameState.set("FuseFound", true)
+	World.setPromptEnabled(World.Refs.ToolboxPrompt, false)
+	World.setPromptEnabled(World.Refs.FusePrompt, true)
+	SoundServer.playTo(player, "PickupPaper")
+	SoundServer.notifyAll("A spare main fuse. It fits the machine room panel.")
+	GameState.reachStage(GameState.Stage.Boathouse)
+end
+
+---------------------------------------------------------------- footbridge
+
+function Machines.winch(player, prompt)
+	if GameState.get("BridgeLatched") then
+		return
+	end
+
+	bridgeLift = math.min(1, bridgeLift + Config.Winch.LiftPerPump)
+	World.setBridgeLift(bridgeLift)
+
+	local position = prompt and prompt.Parent and prompt.Parent.Position
+	SoundServer.playAll("WinchCrank", position)
+
+	if bridgeLift >= Config.Winch.CrossableLift then
+		SoundServer.notify(player, "The span is up. It will not stay up alone.")
+	end
+end
+
+function Machines.latchBridge(player)
+	if GameState.get("BridgeLatched") then
+		return
+	end
+
+	GameState.set("BridgeLatched", true)
+	bridgeLift = 1
+	World.setBridgeLift(1)
+	World.setPromptEnabled(World.Refs.WinchPrompt, false)
+	SoundServer.playAll("BridgeLatch")
+	SoundServer.notifyAll("The pin is in. The bridge will hold.")
+end
+
+function Machines.liftBeam(player, prompt)
+	if beamMoved then
+		return
+	end
+	beamMoved = true
+	GameState.set("BeamMoved", true)
+
+	local refs = World.Refs
+	if refs.FallenBeamA then
+		refs.FallenBeamA.CFrame = CFrame.new(-38, 5.4, 20) * CFrame.Angles(0, math.rad(38), math.rad(72))
+		refs.FallenBeamA.CanCollide = false
+	end
+	if refs.FallenBeamB then
+		refs.FallenBeamB.CFrame = CFrame.new(-38, 5.2, 22) * CFrame.Angles(0, math.rad(-20), math.rad(60))
+		refs.FallenBeamB.CanCollide = false
+	end
+	local beamPrompt = prompt and prompt.Parent and prompt.Parent:FindFirstChildOfClass("ProximityPrompt")
+	if beamPrompt then
+		beamPrompt.Enabled = false
+	end
+
+	SoundServer.playAll("BeamDrag", Vector3.new(-33, 5, 17))
+	SoundServer.notifyAll("The beam scrapes across the rock. Everything on the island heard that.")
+end
+
+--------------------------------------------------------------------- loop
+
+--- The drum slips when nobody holds it. Call once, at start.
+function Machines.init()
+	RunService.Heartbeat:Connect(function(dt)
+		if GameState.get("BridgeLatched") then
+			return
+		end
+		if bridgeLift <= 0 then
+			return
+		end
+
+		bridgeLift = math.max(0, bridgeLift - Config.Winch.DecayPerSecond * dt)
+		World.setBridgeLift(bridgeLift)
+
+		if bridgeLift <= 0 and World.Refs.Bridge then
+			-- One quiet reminder that the drum let go.
+			SoundServer.playAll("WinchSlip", World.Refs.BridgePivotRest.Position + Vector3.new(10, 0, 17))
+		end
+	end)
+end
+
+return Machines
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="19">
+          <Properties>
+            <string name="Name">PlayerService</string>
+            <string name="Source"><![CDATA[--[[
+	PlayerService.luau
+
+	Everything about one player's body:
+
+	  - slow, heavy movement speeds (walk / sprint / crouch)
+	  - a small jump, so a wet step is never a trap
+	  - the flashlight, with a battery that only the server can spend
+	  - hiding in the hall locker
+	  - checkpoints
+
+	The client asks. The server decides.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local GameState = require(script.Parent.Parent.GameState)
+local SoundServer = require(script.Parent.Parent.SoundServer)
+local World = require(script.Parent.Parent.World.Index)
+
+local PlayerService = {}
+
+local SPEEDS = {
+	Walk = Config.Movement.WalkSpeed,
+	Sprint = Config.Movement.SprintSpeed,
+	Crouch = Config.Movement.CrouchSpeed,
+}
+
+local STATION_MIN = Vector3.new(-7, 3, -49)
+local STATION_MAX = Vector3.new(35, 20, -7)
+
+local function getHumanoid(player)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	return character:FindFirstChildOfClass("Humanoid")
+end
+
+local function flashLightOf(player)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local head = character:FindFirstChild("Head")
+	return head and head:FindFirstChild("Flashlight")
+end
+
+------------------------------------------------------------------ flashlight
+
+--- Turn a player's flashlight on or off. Respects the battery.
+function PlayerService.setLight(player, on)
+	local light = flashLightOf(player)
+	local battery = player:GetAttribute("Battery") or 0
+
+	if on and battery <= 0 then
+		on = false
+		SoundServer.notify(player, "The battery is dead.")
+	end
+
+	player:SetAttribute("LightOn", on == true)
+
+	if light then
+		if battery <= 0 then
+			-- A dead lamp still gives a little. Nobody is ever left blind.
+			light.Enabled = true
+			light.Brightness = Config.Flashlight.DeadBrightness
+		else
+			light.Enabled = on == true
+			light.Brightness = Config.Flashlight.Brightness
+		end
+	end
+end
+
+--------------------------------------------------------------------- posture
+
+function PlayerService.setPosture(player, posture)
+	local speed = SPEEDS[posture]
+	if not speed then
+		return
+	end
+	player:SetAttribute("Posture", posture)
+
+	local humanoid = getHumanoid(player)
+	if humanoid and player:GetAttribute("Hidden") ~= true then
+		humanoid.WalkSpeed = speed
+	end
+end
+
+------------------------------------------------------------------------ hide
+
+function PlayerService.hide(player, spotId)
+	if player:GetAttribute("Hidden") == true then
+		return
+	end
+	local spots = World.Refs.HideSpots
+	local spot = spots and spots[spotId]
+	if not spot then
+		return
+	end
+
+	local character = player.Character
+	local humanoid = getHumanoid(player)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root then
+		return
+	end
+
+	player:SetAttribute("Hidden", true)
+	player:SetAttribute("HideSpot", spotId)
+	humanoid.WalkSpeed = 0
+	root.CFrame = CFrame.new(spot.Position)
+
+	if World.Refs.LockerDoor and World.Refs.LockerDoorClosed then
+		World.Refs.LockerDoor.CFrame = World.Refs.LockerDoorClosed
+	end
+	SoundServer.playAll("LockerDoor", spot.Position)
+	SoundServer.notify(player, "Hidden. Cut your light. Do not move.")
+end
+
+function PlayerService.unhide(player)
+	if player:GetAttribute("Hidden") ~= true then
+		return
+	end
+	local spots = World.Refs.HideSpots
+	local spot = spots and spots[player:GetAttribute("HideSpot") or ""]
+
+	player:SetAttribute("Hidden", false)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and spot then
+		root.CFrame = CFrame.new(spot.Exit)
+	end
+
+	if World.Refs.LockerDoor and World.Refs.LockerDoorOpen then
+		World.Refs.LockerDoor.CFrame = World.Refs.LockerDoorOpen
+	end
+
+	local humanoid = getHumanoid(player)
+	if humanoid then
+		local posture = player:GetAttribute("Posture") or "Walk"
+		humanoid.WalkSpeed = SPEEDS[posture] or Config.Movement.WalkSpeed
+	end
+	SoundServer.playAll("LockerDoor", spot and spot.Position or Vector3.zero)
+end
+
+----------------------------------------------------------------- checkpoints
+
+--- Move a player without killing them. Used by the Keeper catch.
+function PlayerService.teleport(player, cframe)
+	local character = player.Character
+	if character and character.PrimaryPart then
+		character:PivotTo(cframe)
+	end
+end
+
+------------------------------------------------------------------- lifecycle
+
+local function setupCharacter(player, character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.WalkSpeed = Config.Movement.WalkSpeed
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = Config.Movement.JumpHeight
+	humanoid.AutoJumpEnabled = true
+
+	player:SetAttribute("Posture", "Walk")
+	player:SetAttribute("Hidden", false)
+	player:SetAttribute("LightOn", false)
+	if player:GetAttribute("Battery") == nil then
+		player:SetAttribute("Battery", Config.Flashlight.BatterySeconds)
+	end
+
+	-- The flashlight is a real light on the server, so the Keeper can read it.
+	local head = character:WaitForChild("Head")
+	local old = head:FindFirstChild("Flashlight")
+	if old then
+		old:Destroy()
+	end
+	local light = Instance.new("SpotLight")
+	light.Name = "Flashlight"
+	light.Face = Enum.NormalId.Front
+	light.Angle = Config.Flashlight.Angle
+	light.Range = Config.Flashlight.Range
+	light.Brightness = Config.Flashlight.Brightness
+	light.Color = Config.Flashlight.Color
+	light.Shadows = true
+	light.Enabled = false
+	light.Parent = head
+
+	-- Spawn at the group checkpoint, so a late joiner lands with the group.
+	task.wait(0.25)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.CFrame = GameState.getCheckpoint()
+	end
+end
+
+local function onPlayerAdded(player)
+	player:SetAttribute("Battery", Config.Flashlight.BatterySeconds)
+	player:SetAttribute("Posture", "Walk")
+	player:SetAttribute("Hidden", false)
+	player:SetAttribute("LightOn", false)
+
+	player.CharacterAdded:Connect(function(character)
+		task.spawn(setupCharacter, player, character)
+	end)
+	if player.Character then
+		task.spawn(setupCharacter, player, player.Character)
+	end
+end
+
+function PlayerService.init()
+	for _, player in ipairs(Players:GetPlayers()) do
+		onPlayerAdded(player)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(function(player)
+		-- Nothing is stored per player in Chapter 1. The group owns progress.
+	end)
+
+	-- Client asks for the flashlight to be switched.
+	Net.server("SetFlashlight").OnServerEvent:Connect(function(player, want)
+		if type(want) ~= "boolean" then
+			return
+		end
+		PlayerService.setLight(player, want)
+	end)
+
+	-- Client reports its posture (walk, sprint, crouch).
+	Net.server("SetPosture").OnServerEvent:Connect(function(player, posture)
+		if type(posture) ~= "string" then
+			return
+		end
+		PlayerService.setPosture(player, posture)
+	end)
+
+	-- Hide / unhide from the locker prompt.
+	Net.server("RequestHide").OnServerEvent:Connect(function(player, spotId)
+		if type(spotId) == "string" then
+			PlayerService.hide(player, spotId)
+		end
+	end)
+	Net.server("RequestUnhide").OnServerEvent:Connect(function(player)
+		PlayerService.unhide(player)
+	end)
+
+	-- Battery drain: one unit of battery per second of light.
+	local clock = 0
+	RunService.Heartbeat:Connect(function(dt)
+		clock += dt
+		if clock < 1 then
+			return
+		end
+		clock = 0
+
+		for _, player in ipairs(Players:GetPlayers()) do
+			-- Nobody falls forever. Off the ledge means back to the checkpoint.
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and root.Position.Y < -20 then
+				player.Character:PivotTo(GameState.getCheckpoint())
+			end
+
+			if player:GetAttribute("LightOn") == true then
+				local battery = (player:GetAttribute("Battery") or 0) - 1
+				player:SetAttribute("Battery", math.max(0, battery))
+				if battery <= 0 then
+					PlayerService.setLight(player, false)
+					SoundServer.notify(player, "The flashlight is dead.")
+				end
+			end
+		end
+	end)
+
+	-- Slow region check: stepping into the hall is Chapter 1 stage 3.
+	local regionClock = 0
+	RunService.Heartbeat:Connect(function(dt)
+		regionClock += dt
+		if regionClock < 1 then
+			return
+		end
+		regionClock = 0
+
+		if (GameState.get("Stage") or 1) >= GameState.Stage.Station then
+			return
+		end
+		for _, player in ipairs(Players:GetPlayers()) do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local p = root.Position
+				local inside = p.X > STATION_MIN.X and p.X < STATION_MAX.X and p.Z > STATION_MIN.Z and p.Z < STATION_MAX.Z and p.Y > STATION_MIN.Y and p.Y < STATION_MAX.Y
+				if inside then
+					GameState.reachStage(GameState.Stage.Station)
+					GameState.setCheckpoint(World.Refs.HallCheckpoint, Config.Checkpoints.StationHall)
+					SoundServer.notifyAll("You are inside the station. The door will not keep the cold out.")
+					break
+				end
+			end
+		end
+	end)
+end
+
+return PlayerService
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="20">
+          <Properties>
+            <string name="Name">RadioService</string>
+            <string name="Source"><![CDATA[--[[
+	RadioService.luau
+
+	The radio room, and radio bursts 2 and 3.
+
+	The set needs the generator. Switching it on plays burst 2. After that the
+	tuning dial works: it steps 0.5 MHz per turn from 87.0 up and wraps at 96.0.
+	On 91.5 it plays burst 3, which ends the chapter.
+
+	Two players can split this: one on the dial, one reading the log page.
+	One player just takes longer, and hears the whole room alone.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local GameState = require(script.Parent.Parent.GameState)
+local SoundServer = require(script.Parent.Parent.SoundServer)
+local World = require(script.Parent.Parent.World.Index)
+local JournalService = require(script.Parent.JournalService)
+
+local Radio = {}
+
+local frequency = Config.Radio.StartFrequency
+local powered = false
+
+local function readoutText()
+	if not powered then
+		return "SET  -  OFF\n" .. string.format("%.1f MHz", frequency)
+	end
+	return "RECEIVE\n" .. string.format("%.1f MHz", frequency)
+end
+
+local function updateReadout()
+	World.setRadioReadout(readoutText())
+end
+
+--- Step 1: switch the set on. Plays burst 2.
+function Radio.power(player)
+	if not GameState.get("GeneratorRunning") then
+		SoundServer.playTo(player, "PromptDenied")
+		SoundServer.notify(player, "The set is dead. It needs the generator.")
+		return
+	end
+	if powered then
+		SoundServer.notify(player, "The set is already warm.")
+		return
+	end
+
+	powered = true
+	GameState.set("RadioPowered", true)
+	World.setPromptEnabled(World.Refs.RadioDialPrompt, true)
+	updateReadout()
+
+	SoundServer.playAll("RadioSwitch", World.Refs.RadioSpeaker.Position)
+	JournalService.playBurst(nil, "burst_radio_power")
+end
+
+--- Step 2: tune the dial. 91.5 plays burst 3.
+function Radio.tune(player)
+	if not powered then
+		SoundServer.playTo(player, "PromptDenied")
+		SoundServer.notify(player, "The set is off.")
+		return
+	end
+	if GameState.get("Chapter1Complete") then
+		SoundServer.notify(player, "There is nothing else on this band.")
+		return
+	end
+
+	frequency += Config.Radio.Step
+	if frequency > 96.0 + 0.001 then
+		frequency = Config.Radio.StartFrequency
+	end
+	frequency = math.floor(frequency * 10 + 0.5) / 10 -- keep it tidy: 91.5, not 91.5000001
+
+	GameState.set("RadioFrequency", frequency)
+	updateReadout()
+	SoundServer.playAll("RadioTune", World.Refs.RadioDial.Position)
+
+	if math.abs(frequency - Config.Radio.TargetFrequency) < 0.01 then
+		World.setPromptEnabled(World.Refs.RadioDialPrompt, false)
+		JournalService.playBurst(nil, "burst_radio_tuned")
+	end
+end
+
+--- Restore the readout if the server script restarts.
+function Radio.refresh()
+	powered = GameState.get("RadioPowered") == true
+	frequency = GameState.get("RadioFrequency") or Config.Radio.StartFrequency
+	World.setPromptEnabled(World.Refs.RadioDialPrompt, powered and GameState.get("Chapter1Complete") ~= true)
+	updateReadout()
+end
+
+function Radio.getFrequency()
+	return frequency
+end
+
+return Radio
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="ModuleScript" referent="21">
+        <Properties>
+          <string name="Name">SoundServer</string>
+          <string name="Source"><![CDATA[--[[
+	SoundServer.luau
+
+	The server never plays audio itself. It tells the clients which slot to
+	play, and where. The clients own the actual Sound objects, so a player
+	who joins late still hears the room correctly.
+
+	Every slot name comes from SoundConfig. A slot with an empty SoundId is
+	silent, which is the normal case in this build.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local SoundServer = {}
+
+--- Play a sound slot for everyone. position is optional.
+function SoundServer.playAll(key, position)
+	Net.server("PlaySound"):FireAllClients({ Key = key, Position = position })
+end
+
+--- Play a sound slot for one player only.
+function SoundServer.playTo(player, key, position)
+	Net.server("PlaySound"):FireClient(player, { Key = key, Position = position })
+end
+
+--- Show a subtitle line for one player.
+function SoundServer.subtitle(player, who, text, duration)
+	Net.server("Subtitle"):FireClient(player, { Who = who, Text = text, Wait = duration or 3.5 })
+end
+
+--- Show a subtitle line for the whole group.
+function SoundServer.subtitleAll(who, text, duration)
+	Net.server("Subtitle"):FireAllClients({ Who = who, Text = text, Wait = duration or 3.5 })
+end
+
+--- Small toast in the corner of the screen.
+function SoundServer.notify(player, text)
+	Net.server("Notify"):FireClient(player, text)
+end
+
+function SoundServer.notifyAll(text)
+	Net.server("Notify"):FireAllClients(text)
+end
+
+return SoundServer
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Folder" referent="22">
+        <Properties>
+          <string name="Name">World</string>
+        </Properties>
+        <Item class="ModuleScript" referent="23">
+          <Properties>
+            <string name="Name">Boathouse</string>
+            <string name="Source"><![CDATA[--[[
+	Boathouse.luau
+
+	Half full of water. Three things live here:
+	  1. The hand pump. Six loud strokes, then the bilge drains.
+	  2. The spare generator fuse, in the toolbox, under the water until you pump.
+	  3. The tape machine with radio burst 1, and document 2 on the pump housing.
+
+	Solo note: the pump is a solo task. It is loud on purpose, and noise is
+	what the Keeper listens to later.
+]]
+
+local Make = require(script.Parent.Make)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
+local Boathouse = {}
+
+function Boathouse.build(root, refs)
+	local house = Instance.new("Folder")
+	house.Name = "Boathouse"
+	house.Parent = root
+
+	-- ---------------------------------------------------------------- floor
+	local floor = Make.box(house, "BoathouseFloor", Vector3.new(28, 1, 22), Vector3.new(-16, 3.5, 42), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.surface(floor, "WetWood")
+
+	-- ----------------------------------------------------------------- walls
+	local wallColor = Make.PAINT
+	local wallMat = Enum.Material.WoodPlanks
+
+	Make.box(house, "WallWest", Vector3.new(1, 12, 22), Vector3.new(-30, 10, 42), wallColor, wallMat)
+	Make.box(house, "WallNorth", Vector3.new(29, 12, 1), Vector3.new(-16, 10, 31.5), wallColor, wallMat)
+	Make.box(house, "WallSouth", Vector3.new(29, 12, 1), Vector3.new(-16, 10, 52.5), wallColor, wallMat)
+
+	-- East wall, split around an 8 stud doorway that faces the dock.
+	Make.box(house, "WallEastA", Vector3.new(1, 12, 8), Vector3.new(-2, 10, 35.5), wallColor, wallMat)
+	Make.box(house, "WallEastB", Vector3.new(1, 12, 4), Vector3.new(-2, 10, 50.5), wallColor, wallMat)
+	Make.box(house, "DoorHeader", Vector3.new(1, 4, 8), Vector3.new(-2, 14, 43), wallColor, wallMat)
+
+	-- Roof. Low, so the rafters are close above you.
+	Make.box(house, "Roof", Vector3.new(30, 1, 24), Vector3.new(-16, 16.5, 42), Color3.fromRGB(52, 55, 54), Enum.Material.WoodPlanks)
+	for i = 0, 4 do
+		Make.box(house, "Rafter", Vector3.new(28, 0.5, 0.5), Vector3.new(-16, 15.9, 33 + i * 4.5), Make.WET_OAK, Enum.Material.WoodPlanks)
+	end
+
+	-- Small side window opening with a shutter hanging off one hinge.
+	Make.box(house, "WindowGap", Vector3.new(6, 4, 0.4), Vector3.new(-22, 11, 31.3), Color3.fromRGB(8, 12, 14), Enum.Material.Glass)
+	local shutter = Make.box(house, "Shutter", Vector3.new(6, 4, 0.3), Vector3.new(-22, 12.6, 33), Make.WET_OAK, Enum.Material.WoodPlanks)
+	shutter.CFrame = CFrame.new(-22, 12.6, 33) * CFrame.Angles(math.rad(18), 0, 0)
+
+	-- ----------------------------------------------------------------- water
+	-- The water is a separate part so the pump can lower it.
+	local water = Make.box(house, "Bilge", Vector3.new(26, Config.Pump.StartWaterLevel, 20), Vector3.new(-16, 4 + Config.Pump.StartWaterLevel / 2, 42), Color3.fromRGB(30, 52, 55), Enum.Material.Water)
+	water.CanCollide = false
+	water.Transparency = 0.35
+	Make.surface(water, "Water")
+
+	-- Drain pipe on the west wall. Water sound comes from here.
+	Make.box(house, "DrainPipe", Vector3.new(1, 1, 1), Vector3.new(-28.6, 5, 50), Make.IRON, Enum.Material.Metal)
+
+	-- ------------------------------------------------------------- hand pump
+	local pumpBase = Make.box(house, "PumpHousing", Vector3.new(3, 4, 3), Vector3.new(-26, 6, 46), Make.IRON, Enum.Material.CorrodedMetal)
+	pumpBase:SetAttribute("Surface", "Metal")
+
+	local pumpHandle = Make.box(house, "PumpHandle", Vector3.new(0.4, 5, 0.4), Vector3.new(-26, 8.5, 44.4), Make.RUST, Enum.Material.Metal)
+	pumpHandle.CFrame = CFrame.new(-26, 8.5, 44.4) * CFrame.Angles(math.rad(-25), 0, 0)
+
+	local pumpPrompt = Make.prompt(pumpBase, {
+		tag = "Pump",
+		action = "Work handle",
+		object = "Hand Pump",
+		hold = Config.Pump.StrokeHold,
+		data = { Pump = true },
+	})
+	pumpPrompt.Enabled = true
+
+	-- Document 2: the engineer's handover, screwed to the pump housing.
+	local handover = Make.box(house, "HandoverNote", Vector3.new(2, 2.6, 0.1), Vector3.new(-24.4, 6.6, 46), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	handover.CFrame = CFrame.new(-24.45, 6.6, 46) * CFrame.Angles(0, math.rad(90), 0)
+	Make.prompt(handover, {
+		tag = "ReadDoc",
+		action = "Read",
+		object = "Handover",
+		data = { DocId = "doc_boathouse_handover" },
+	})
+
+	-- ---------------------------------------------------------- work bench
+	local bench = Make.box(house, "Bench", Vector3.new(7, 0.4, 2.4), Vector3.new(-8, 6.4, 35), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.surface(bench, "WetWood")
+
+	-- Battery lamp on the bench: the boathouse is readable before power exists.
+	local lamp = Make.box(house, "BenchLamp", Vector3.new(0.8, 1.2, 0.8), Vector3.new(-6.4, 7.2, 35), Make.BRASS, Enum.Material.Metal)
+	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 20, 0.9)
+
+	-- Tape machine on the bench. Works on its own batteries.
+	local tape = Make.box(house, "TapeMachine", Vector3.new(2.4, 1.2, 1.6), Vector3.new(-9.5, 7.2, 35), Color3.fromRGB(58, 58, 54), Enum.Material.Metal)
+	Make.box(house, "TapeReel", Vector3.new(0.5, 0.5, 0.2), tape.Position + Vector3.new(-0.6, 0.2, 0.85), Make.IRON, Enum.Material.Metal)
+	Make.prompt(tape, {
+		tag = "PlayTape",
+		action = "Play tape",
+		object = "Tape Machine",
+		data = { BurstId = "burst_tape_boathouse" },
+	})
+
+	-- ---------------------------------------------------------------- toolbox
+	-- Sits just under the waterline. The pump prompt on the toolbox is off
+	-- until the water is drained, so the fuse cannot be taken early.
+	local toolboxPos = Vector3.new(-24, 4.9, 37)
+	local toolbox = Make.box(house, "Toolbox", Vector3.new(3, 1.4, 1.8), toolboxPos, Color3.fromRGB(94, 84, 58), Enum.Material.Metal)
+	local toolboxPrompt = Make.prompt(toolbox, {
+		tag = "TakeFuse",
+		action = "Open toolbox",
+		object = "Toolbox",
+		data = { Fuse = true },
+	})
+	toolboxPrompt.Enabled = false
+
+	-- Shelf and paint tins, so the toolbox has a reason to be there.
+	Make.box(house, "Shelf", Vector3.new(7, 0.3, 2), Vector3.new(-24, 7, 35.5), Make.WET_OAK, Enum.Material.WoodPlanks)
+	for i = 1, 3 do
+		Make.box(house, "PaintTin", Vector3.new(1.2, 1.4, 1.2), Vector3.new(-26 + i * 2, 7.9, 35.5), Color3.fromRGB(78, 82, 70), Enum.Material.Metal)
+	end
+
+	-- Oars leaning on the wall. One is snapped in half.
+	local oar = Make.box(house, "Oar", Vector3.new(0.4, 9, 0.3), Vector3.new(-4, 8.5, 46), Make.WET_OAK, Enum.Material.WoodPlanks)
+	oar.CFrame = CFrame.new(-4, 8.5, 46) * CFrame.Angles(math.rad(8), 0, math.rad(12))
+
+	-- Rope coil and a buoy, for silhouette.
+	Make.box(house, "Buoy", Vector3.new(1.6, 2.2, 1.6), Vector3.new(-27, 5.6, 40), Color3.fromRGB(126, 74, 52), Enum.Material.SmoothPlastic)
+
+	refs.BoathouseWater = water
+	refs.PumpPrompt = pumpPrompt
+	refs.Toolbox = toolbox
+	refs.ToolboxPrompt = toolboxPrompt
+	refs.TapePrompt = tape:FindFirstChildOfClass("ProximityPrompt")
+	refs.BoathouseDoorPosition = Vector3.new(-3, 4, 43)
+	refs.BoathouseLamp = lamp
+end
+
+return Boathouse
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="24">
+          <Properties>
+            <string name="Name">Dock</string>
+            <string name="Source"><![CDATA[--[[
+	Dock.luau
+
+	The landing. The player starts here.
+	Scope: the dock, the crane, the supply crates, the boat that is the way
+	back, and document 1.
+
+	Coordinates in this project:
+	  +X is east, -Z is north (towards the station), +Y is up.
+	  Sea level is y = 0. The island surface is y = 4.
+]]
+
+local Make = require(script.Parent.Make)
+
+local Dock = {}
+
+function Dock.build(root, refs)
+	local dock = Instance.new("Folder")
+	dock.Name = "Dock"
+	dock.Parent = root
+
+	-- ------------------------------------------------------------------ sea
+	local sea = Make.box(dock, "Sea", Vector3.new(900, 1, 900), Vector3.new(0, 0, 0), Color3.fromRGB(19, 31, 37), Enum.Material.Water)
+	sea.CanCollide = false
+	sea.Transparency = 0.15
+	Make.surface(sea, "Water")
+
+	-- --------------------------------------------------------------- island
+	-- One big rock block under the landing. Fog hides the far edges.
+	local slab = Make.box(dock, "LandingRock", Vector3.new(86, 24, 40), Vector3.new(0, -8, 48), Make.ROCK, Enum.Material.Slate)
+	Make.surface(slab, "Gravel")
+
+	-- Wet gravel beach between the dock and the boathouse.
+	local beach = Make.box(dock, "Beach", Vector3.new(40, 0.4, 14), Vector3.new(-4, 4.2, 62), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
+	Make.surface(beach, "Gravel")
+
+	-- ---------------------------------------------------------------- boardwalk
+	local deck = Make.box(dock, "Boardwalk", Vector3.new(14, 1, 26), Vector3.new(0, 3.5, 80), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.surface(deck, "WetWood")
+
+	-- Plank lines, so the deck reads as boards and not a slab.
+	for i = 0, 12 do
+		local z = 68 + i * 2
+		local seam = Make.box(dock, "PlankSeam", Vector3.new(13.6, 0.06, 0.12), Vector3.new(0, 4.03, z), Color3.fromRGB(30, 24, 19), Enum.Material.WoodPlanks)
+		seam.CanCollide = false
+	end
+
+	-- Rails along both sides. Kept low so the sea stays visible.
+	for _, side in ipairs({ -1, 1 }) do
+		local x = side * 6.6
+		Make.box(dock, "Rail", Vector3.new(0.3, 0.3, 24), Vector3.new(x, 6.2, 80), Make.RUST, Enum.Material.Metal)
+		for i = 0, 6 do
+			Make.box(dock, "RailPost", Vector3.new(0.3, 2.2, 0.3), Vector3.new(x, 5.1, 68 + i * 4), Make.RUST, Enum.Material.Metal)
+		end
+	end
+
+	-- Bitter little dock lamp. The only warm light at the landing.
+	local lampPost = Make.box(dock, "LampPost", Vector3.new(0.5, 8, 0.5), Vector3.new(-6, 8, 74), Make.IRON, Enum.Material.Metal)
+	local lampHead = Make.box(dock, "LampHead", Vector3.new(1.2, 0.5, 1.2), Vector3.new(-6, 12.2, 74), Make.BRASS, Enum.Material.Metal)
+	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 30, 1.1)
+
+	-- ----------------------------------------------------------------- crane
+	local crane = Instance.new("Folder")
+	crane.Name = "Crane"
+	crane.Parent = dock
+
+	local post = Make.box(crane, "CranePost", Vector3.new(2, 13, 2), Vector3.new(9, 10.5, 76), Make.RUST, Enum.Material.CorrodedMetal)
+	post:SetAttribute("Surface", "Metal")
+	Make.box(crane, "CraneFoot", Vector3.new(4, 0.6, 4), Vector3.new(9, 4.3, 76), Make.IRON, Enum.Material.Metal)
+	Make.box(crane, "CraneJib", Vector3.new(2, 0.8, 9), Vector3.new(9, 16.4, 72.5), Make.RUST, Enum.Material.CorrodedMetal)
+	Make.box(crane, "CraneCable", Vector3.new(0.15, 7, 0.15), Vector3.new(9, 12.8, 69), Make.IRON, Enum.Material.Metal)
+	Make.box(crane, "CraneHook", Vector3.new(0.8, 0.8, 0.8), Vector3.new(9, 9.2, 69), Make.RUST, Enum.Material.Metal)
+
+	-- Document 1: the salvage company's note, nailed to the crane post.
+	local notice = Make.box(crane, "DispatchNotice", Vector3.new(2.2, 3, 0.1), Vector3.new(7.85, 10, 76), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	Make.prompt(notice, {
+		tag = "ReadDoc",
+		action = "Read",
+		object = "Dispatch",
+		hold = 0,
+		data = { DocId = "doc_landing_notice" },
+	})
+
+	-- ---------------------------------------------------------------- crates
+	for i = 1, 3 do
+		local crate = Make.box(dock, "SupplyCrate", Vector3.new(4, 3, 4), Vector3.new(13 + i * 0.3, 5.7, 86 - i * 5), Color3.fromRGB(74, 79, 66), Enum.Material.WoodPlanks)
+		crate:SetAttribute("Surface", "WetWood")
+	end
+
+	-- ------------------------------------------------------------------ boat
+	-- Behind the player at spawn. It is the way back, and it never leaves.
+	local boat = Instance.new("Folder")
+	boat.Name = "Boat"
+	boat.Parent = dock
+
+	local hull = Make.box(boat, "Hull", Vector3.new(12, 4.5, 26), Vector3.new(0, 2.4, 104), Color3.fromRGB(64, 66, 62), Enum.Material.WoodPlanks)
+	hull:SetAttribute("Surface", "WetWood")
+	Make.box(boat, "HullStripe", Vector3.new(12.2, 1, 4), Vector3.new(0, 4.2, 104), Color3.fromRGB(122, 108, 68), Enum.Material.SmoothPlastic)
+	Make.box(boat, "Cabin", Vector3.new(8, 5, 9), Vector3.new(0, 7, 100), Color3.fromRGB(88, 92, 84), Enum.Material.WoodPlanks)
+	Make.box(boat, "CabinWindow", Vector3.new(6.4, 1.6, 0.2), Vector3.new(0, 8, 95.6), Color3.fromRGB(24, 30, 32), Enum.Material.Glass)
+	Make.box(boat, "Mast", Vector3.new(0.4, 14, 0.4), Vector3.new(0, 14, 108), Make.IRON, Enum.Material.Metal)
+	local boatLamp = Make.box(boat, "BoatLamp", Vector3.new(0.8, 0.8, 0.8), Vector3.new(0, 18.6, 108), Make.BRASS, Enum.Material.Metal)
+	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 22, 1)
+
+	-- Mooring line from the boat to the last bollard.
+	local rope = Make.box(dock, "MooringLine", Vector3.new(0.2, 0.2, 12), Vector3.new(5, 4.6, 94), Color3.fromRGB(58, 50, 40), Enum.Material.Fabric)
+	rope.CanCollide = false
+
+	-- ------------------------------------------------------------------ spawn
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "LandingSpawn"
+	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.Position = Vector3.new(0, 4.6, 88)
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Color = Make.WET_OAK
+	spawn.Material = Enum.Material.WoodPlanks
+	spawn.TopSurface = Enum.SurfaceType.Smooth
+	spawn.Parent = dock
+	Make.surface(spawn, "WetWood")
+
+	refs.Spawn = spawn
+	refs.DockFolder = dock
+	refs.WaterSea = sea
+end
+
+return Dock
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="25">
+          <Properties>
+            <string name="Name">Index</string>
+            <string name="Source"><![CDATA[--[[
+	World/Index.luau
+
+	Builds the whole island once, at server start, and keeps the few parts
+	that game systems need to move:
+	  - the boathouse water level
+	  - the footbridge span height
+	  - the station lights
+	  - the hall lantern
+
+	Nothing in the world is imported. Every part comes from Make.luau.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Make = require(script.Parent.Make)
+local Dock = require(script.Parent.Dock)
+local Boathouse = require(script.Parent.Boathouse)
+local PathBuilder = require(script.Parent.Path)
+local Station = require(script.Parent.Station)
+local KeeperModel = require(script.Parent.KeeperModel)
+
+local World = {}
+
+-- Shared references. Other server modules read these, for example
+-- World.Refs.Generator or World.Refs.HallLanternLight.
+World.Refs = {}
+
+--- Build the island. Call once, before any system starts.
+function World.build()
+	-- Remove an old build if the server script re-runs.
+	local old = workspace:FindFirstChild("Island")
+	if old then
+		old:Destroy()
+	end
+
+	local root = Instance.new("Folder")
+	root.Name = "Island"
+	root.Parent = workspace
+
+	Dock.build(root, World.Refs)
+	Boathouse.build(root, World.Refs)
+	PathBuilder.build(root, World.Refs)
+	Station.build(root, World.Refs)
+
+	-- The Keeper waits in ServerStorage until the encounter starts.
+	local keeperHolder = ServerStorage:FindFirstChild("KeeperHolder")
+	if not keeperHolder then
+		keeperHolder = Instance.new("Folder")
+		keeperHolder.Name = "KeeperHolder"
+		keeperHolder.Parent = ServerStorage
+	end
+	World.Refs.KeeperModel = KeeperModel.build(keeperHolder)
+
+	World.setBridgeLift(0)
+	World.setBoathouseWater(Config.Pump.StartWaterLevel)
+	World.setHallPower(false)
+	World.setLanternOn(true)
+
+	return World
+end
+
+--- 0 = span down in the gully, 1 = span locked up at deck height.
+function World.setBridgeLift(lift)
+	lift = math.clamp(lift, 0, 1)
+	World.Refs.Lift = lift
+
+	local bridge = World.Refs.Bridge
+	if not bridge then
+		return
+	end
+
+	local target = World.Refs.BridgePivotRest.Position:Lerp(World.Refs.BridgePivotUp.Position, lift)
+	bridge:PivotTo(CFrame.new(target))
+
+	-- Only the planks carry weight, and only when the span is high enough.
+	local solid = lift >= Config.Winch.CrossableLift
+	for _, part in ipairs(bridge:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if part.Name:sub(1, 5) == "Plank" then
+				part.CanCollide = solid
+			else
+				part.CanCollide = false
+			end
+		end
+	end
+end
+
+--- Raise or lower the bilge water in the boathouse.
+function World.setBoathouseWater(level)
+	local water = World.Refs.BoathouseWater
+	if not water then
+		return
+	end
+	level = math.max(level, Config.Pump.MinWaterLevel)
+	water.Size = Vector3.new(26, level, 20)
+	water.Position = Vector3.new(-16, 4 + level / 2, 42)
+end
+
+--- Turn the station lights on or off. The lantern is not on this circuit.
+function World.setHallPower(on)
+	if World.Refs.HallLights then
+		for _, entry in ipairs(World.Refs.HallLights) do
+			entry.light.Enabled = on
+		end
+	end
+	if World.Refs.MachineLight then
+		World.Refs.MachineLight.light.Enabled = on
+	end
+	if World.Refs.RadioLight then
+		World.Refs.RadioLight.light.Enabled = on
+	end
+end
+
+--- The hall lantern has its own brass switch, and its own rules.
+function World.setLanternOn(on)
+	local light = World.Refs.HallLanternLight
+	if not light then
+		return
+	end
+	light.Enabled = on
+	World.Refs.LanternOn = on
+	local prompt = World.Refs.HallLanternPrompt
+	if prompt then
+		prompt.ActionText = on and "Turn off" or "Turn on"
+	end
+end
+
+function World.isLanternOn()
+	return World.Refs.LanternOn == true
+end
+
+--- Enable or disable a ProximityPrompt, safely.
+function World.setPromptEnabled(prompt, enabled)
+	if prompt then
+		prompt.Enabled = enabled
+	end
+end
+
+--- Change the radio set readout.
+function World.setRadioReadout(text)
+	local label = World.Refs.RadioReadout
+	if label then
+		label.Text = text
+	end
+end
+
+return World
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="26">
+          <Properties>
+            <string name="Name">KeeperModel</string>
+            <string name="Source"><![CDATA[--[[
+	KeeperModel.luau
+
+	Builds the Keeper out of plain parts. It has no Humanoid, no health and no
+	attacks: the server just moves it. It is anchored, so pushing it does
+	nothing, and it cannot be killed.
+
+	Height is about 9 studs, which is taller than every door in the station.
+	It is almost black with a cold rim, so it reads as a shape in the fog.
+]]
+
+local Make = require(script.Parent.Make)
+
+local KeeperModel = {}
+
+function KeeperModel.build(parent)
+	local model = Instance.new("Model")
+	model.Name = "Keeper"
+
+	local body = Make.box(model, "Body", Vector3.new(2.2, 5.4, 1.5), Vector3.new(0, 5.2, 0), Color3.fromRGB(12, 15, 17), Enum.Material.Fabric)
+	body.CanCollide = false
+	body.CastShadow = true
+
+	local head = Make.box(model, "Head", Vector3.new(1.5, 1.9, 1.3), Vector3.new(0, 8.7, 0), Color3.fromRGB(14, 17, 19), Enum.Material.Fabric)
+	head.CanCollide = false
+
+	-- A narrow skull, longer than it is wide. No face, only two pale points.
+	local brow = Make.box(model, "Brow", Vector3.new(1.6, 0.5, 1.4), Vector3.new(0, 9.2, 0.05), Color3.fromRGB(9, 11, 13), Enum.Material.Fabric)
+	brow.CanCollide = false
+
+	for _, side in ipairs({ -1, 1 }) do
+		local eye = Make.box(model, "Eye", Vector3.new(0.18, 0.18, 0.1), Vector3.new(side * 0.34, 8.7, -0.66), Color3.fromRGB(206, 216, 214), Enum.Material.Neon)
+		eye.CanCollide = false
+	end
+
+	-- Shoulders and long arms. The arms hang past where knees should be.
+	local shoulders = Make.box(model, "Shoulders", Vector3.new(4.6, 0.9, 1.3), Vector3.new(0, 7.6, 0), Color3.fromRGB(11, 14, 16), Enum.Material.Fabric)
+	shoulders.CanCollide = false
+
+	for _, side in ipairs({ -1, 1 }) do
+		local arm = Make.box(model, "Arm", Vector3.new(0.65, 5.8, 0.65), Vector3.new(side * 1.9, 4.4, 0), Color3.fromRGB(12, 15, 17), Enum.Material.Fabric)
+		arm.CFrame = CFrame.new(side * 1.9, 4.7, 0) * CFrame.Angles(0, 0, side * math.rad(4))
+		arm.CanCollide = false
+	end
+
+	-- Coat: a ragged skirt of cloth, wider at the bottom.
+	local coat = Make.box(model, "Coat", Vector3.new(3.2, 3.4, 1.9), Vector3.new(0, 2.2, 0), Color3.fromRGB(10, 13, 15), Enum.Material.Fabric)
+	coat.CanCollide = false
+
+	local hem = Make.box(model, "Hem", Vector3.new(4, 0.7, 2.4), Vector3.new(0, 0.5, 0), Color3.fromRGB(9, 11, 13), Enum.Material.Fabric)
+	hem.CanCollide = false
+
+	-- Drag lines behind it, so its movement in fog is readable.
+	for i = 1, 2 do
+		local trail = Make.box(model, "Trail" .. i, Vector3.new(1.4, 0.12, 3), Vector3.new((i - 1.5) * 0.9, 0.15, 1.6), Color3.fromRGB(9, 11, 13), Enum.Material.Fabric)
+		trail.CanCollide = false
+		trail.Transparency = 0.45
+	end
+
+	model.PrimaryPart = body
+	model.WorldPivot = CFrame.new(0, 0, 0)
+	model.Parent = parent
+	return model
+end
+
+return KeeperModel
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="27">
+          <Properties>
+            <string name="Name">Make</string>
+            <string name="Source"><![CDATA[--[[
+	Make.luau
+
+	Small helpers that build Roblox parts. Every piece of the island is made
+	with these, so there are no imported models or images anywhere.
+
+	A part is always Anchored. Anything the player stands on gets a
+	"Surface" attribute so the client knows which footstep sound to use.
+]]
+
+local Make = {}
+
+Make.OAK = Color3.fromRGB(78, 62, 48)
+Make.WET_OAK = Color3.fromRGB(58, 46, 36)
+Make.RUST = Color3.fromRGB(104, 63, 41)
+Make.IRON = Color3.fromRGB(62, 66, 70)
+Make.ROCK = Color3.fromRGB(57, 63, 68)
+Make.PAINT = Color3.fromRGB(116, 124, 118)
+Make.COLD_PAINT = Color3.fromRGB(93, 104, 108)
+Make.CEILING = Color3.fromRGB(70, 75, 78)
+Make.BRASS = Color3.fromRGB(140, 112, 58)
+
+--- Create a plain anchored part.
+function Make.part(parent, name, size, cframe, color, material)
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Size = size
+	part.CFrame = cframe
+	part.Color = color or Make.ROCK
+	part.Material = material or Enum.Material.Concrete
+	part.Anchored = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Parent = parent
+	return part
+end
+
+--- Create an anchored part from a position (no rotation).
+function Make.box(parent, name, size, position, color, material)
+	return Make.part(parent, name, size, CFrame.new(position), color, material)
+end
+
+--- Create a wedge. Used for ramps and roof edges.
+function Make.wedge(parent, name, size, cframe, color, material)
+	local wedge = Instance.new("WedgePart")
+	wedge.Name = name
+	wedge.Size = size
+	wedge.CFrame = cframe
+	wedge.Color = color or Make.ROCK
+	wedge.Material = material or Enum.Material.Concrete
+	wedge.Anchored = true
+	wedge.TopSurface = Enum.SurfaceType.Smooth
+	wedge.BottomSurface = Enum.SurfaceType.Smooth
+	wedge.Parent = parent
+	return wedge
+end
+
+--- Mark a walkable part with the surface type used for footstep sounds.
+--- surface: "WetWood", "Gravel", "Metal" or "Water"
+function Make.surface(part, surface)
+	part:SetAttribute("Surface", surface)
+	return part
+end
+
+--- Add a fixed light to a part.
+--- kind: "Point" or "Spot". Spot lights point down unless you rotate them.
+function Make.light(parent, name, position, color, range, brightness, kind)
+	local light = Instance.new("PointLight")
+	light.Name = name or "Light"
+	light.Color = color or Color3.fromRGB(255, 214, 160)
+	light.Range = range or 24
+	light.Brightness = brightness or 1.2
+	light.Shadows = true
+	light.Parent = parent
+	return light
+end
+
+--- Add a ProximityPrompt. The "Action" attribute is what the server reads.
+function Make.prompt(part, opts)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = opts.action or "Use"
+	prompt.ObjectText = opts.object or part.Name
+	prompt.HoldDuration = opts.hold or 0
+	prompt.MaxActivationDistance = opts.distance or 9
+	prompt.RequiresLineOfSight = opts.lineOfSight == true
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.Style = Enum.ProximityPromptStyle.Default
+	prompt:SetAttribute("Action", opts.tag)
+	if opts.data then
+		for key, value in pairs(opts.data) do
+			prompt:SetAttribute(key, value)
+		end
+	end
+	prompt.Parent = part
+	return prompt
+end
+
+--- Add a flat text display to a part face. Used for the radio dial readout.
+function Make.display(part, text, face, textColor)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Display"
+	gui.Face = face or Enum.NormalId.Front
+	gui.CanvasSize = Vector2.new(400, 200)
+	gui.LightInfluence = 0
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Readout"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.Code
+	label.Text = text or ""
+	label.TextColor3 = textColor or Color3.fromRGB(255, 120, 70)
+	label.TextScaled = true
+	label.TextWrapped = true
+	label.Parent = gui
+
+	gui.Parent = part
+	return label
+end
+
+--- Add a simple text sign to a part.
+function Make.sign(parent, position, size, text, face)
+	local board = Make.box(parent, "Sign", size, position, Make.PAINT, Enum.Material.WoodPlanks)
+	Make.display(board, text, face, Color3.fromRGB(30, 30, 30))
+	return board
+end
+
+return Make
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="28">
+          <Properties>
+            <string name="Name">Path</string>
+            <string name="Source"><![CDATA[--[[
+	Path.luau
+
+	The gully between the landing and the station, and the two ways across it.
+
+	Route A (two players): the footbridge. The drum winch has no ratchet, so
+	the span drops the moment nobody turns the crank. One player turns, one
+	player crosses. Once a player is on the far side they can drop the pin and
+	latch the span up for the group.
+
+	Route B (solo): the west ledge. Longer, narrow, and blocked by a fallen
+	beam that has to be dragged aside. No second player needed.
+
+	Document 3 (the condemned bridge notice) is nailed to the winch post.
+]]
+
+local Make = require(script.Parent.Make)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
+local Path = {}
+
+Path.BRIDGE_X = 6
+Path.BRIDGE_Z = 14
+Path.BRIDGE_SPAN = 28
+Path.BRIDGE_REST_Y = 2.6
+Path.BRIDGE_UP_Y = 4.2
+Path.LEDGE_X = -33
+Path.LEDGE_Z = 14
+
+function Path.build(root, refs)
+	local path = Instance.new("Folder")
+	path.Name = "Path"
+	path.Parent = root
+
+	-- ------------------------------------------------------------------ gully
+	-- A cut in the rock, open to the sea. Falling in is wet, not fatal.
+	local gullyFloor = Make.box(path, "GullyFloor", Vector3.new(94, 4, 30), Vector3.new(6, -0.2, 14), Make.ROCK, Enum.Material.Rock)
+	Make.surface(gullyFloor, "Gravel")
+
+	local gullyWater = Make.box(path, "GullyWater", Vector3.new(94, 0.6, 30), Vector3.new(6, 2.5, 14), Color3.fromRGB(26, 45, 49), Enum.Material.Water)
+	gullyWater.CanCollide = false
+	gullyWater.Transparency = 0.4
+	Make.surface(gullyWater, "Water")
+
+	-- Two low steps against the gully walls, so a player who falls in can
+	-- always climb back out. Floor top is 1.8, step top is 3.2, bank is 4.
+	for _, side in ipairs({ 1, -1 }) do
+		local z = 14 + side * 12.5
+		Make.box(path, "GullyStep", Vector3.new(14, 1.4, 3), Vector3.new(6, 2.5, z), Make.ROCK, Enum.Material.Rock)
+	end
+
+	-- ------------------------------------------------------------- gravel path
+	local approach = Make.box(path, "Approach", Vector3.new(14, 0.4, 12), Vector3.new(6, 4.2, 34), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
+	Make.surface(approach, "Gravel")
+
+	local apron = Make.box(path, "StationApron", Vector3.new(20, 0.4, 8), Vector3.new(14, 4.2, 4), Color3.fromRGB(48, 52, 54), Enum.Material.Ground)
+	Make.surface(apron, "Gravel")
+
+	-- ------------------------------------------------------------------ ledge
+	-- The solo road. Narrow, no rail on the inside, wind on the outside.
+	local ledge = Make.box(path, "WestLedge", Vector3.new(5, 1, 28), Vector3.new(Path.LEDGE_X, 3.5, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
+	Make.surface(ledge, "Gravel")
+
+	-- Rail on the sea side only. The other side is a wall of rock.
+	Make.box(path, "LedgeRail", Vector3.new(0.25, 0.25, 28), Vector3.new(Path.LEDGE_X - 2.2, 6.4, Path.LEDGE_Z), Make.RUST, Enum.Material.Metal)
+	for i = 0, 7 do
+		Make.box(path, "LedgeRailPost", Vector3.new(0.25, 2.6, 0.25), Vector3.new(Path.LEDGE_X - 2.2, 5.2, 1 + i * 4), Make.RUST, Enum.Material.Metal)
+	end
+
+	-- Fallen beam across the ledge. The solo player must drag it aside.
+	local beamA = Make.box(path, "FallenBeamA", Vector3.new(12, 1.2, 1.2), Vector3.new(Path.LEDGE_X, 4.6, 17), Make.WET_OAK, Enum.Material.WoodPlanks)
+	beamA.CFrame = CFrame.new(Path.LEDGE_X, 4.6, 17) * CFrame.Angles(0, 0, math.rad(6))
+	beamA:SetAttribute("Surface", "WetWood")
+
+	local beamB = Make.box(path, "FallenBeamB", Vector3.new(10, 1, 1), Vector3.new(Path.LEDGE_X + 0.5, 5.6, 18), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.prompt(beamA, {
+		tag = "LiftBeam",
+		action = "Drag beam",
+		object = "Fallen Beam",
+		hold = Config.Beam.Hold,
+		distance = 8,
+	})
+
+	-- Rock wall on the inside of the ledge, so it reads as a cut path.
+	Make.box(path, "LedgeWall", Vector3.new(2, 10, 28), Vector3.new(Path.LEDGE_X + 3.4, 9, Path.LEDGE_Z), Make.ROCK, Enum.Material.Rock)
+
+	-- ------------------------------------------------------------- footbridge
+	local bridge = Instance.new("Model")
+	bridge.Name = "Footbridge"
+	bridge.Parent = path
+
+	local plankCount = 4
+	local plankDepth = Path.BRIDGE_SPAN / plankCount
+	for i = 1, plankCount do
+		local z = Path.BRIDGE_Z - Path.BRIDGE_SPAN / 2 + (i - 0.5) * plankDepth
+		local plank = Make.part(
+			bridge,
+			"Plank" .. i,
+			Vector3.new(8, 0.5, plankDepth - 0.4),
+			CFrame.new(Path.BRIDGE_X, Path.BRIDGE_UP_Y, z),
+			Make.WET_OAK,
+			Enum.Material.WoodPlanks
+		)
+		Make.surface(plank, "WetWood")
+		if i == 2 then
+			bridge.PrimaryPart = plank
+		end
+	end
+	bridge.WorldPivot = CFrame.new(Path.BRIDGE_X, Path.BRIDGE_UP_Y, Path.BRIDGE_Z)
+
+	-- Chains from the span up to the winch gantry.
+	for _, side in ipairs({ -1, 1 }) do
+		local chain = Make.box(bridge, "Chain", Vector3.new(0.2, 8, 0.2), Vector3.new(Path.BRIDGE_X + side * 4, Path.BRIDGE_UP_Y + 4, Path.BRIDGE_Z), Make.IRON, Enum.Material.Metal)
+		chain.CanCollide = false
+	end
+
+	-- ------------------------------------------------------------ drum winch
+	local winchPost = Make.box(path, "WinchPost", Vector3.new(2, 8, 2), Vector3.new(16, 8, 31), Make.RUST, Enum.Material.CorrodedMetal)
+	winchPost:SetAttribute("Surface", "Metal")
+
+	local drum = Make.box(path, "WinchDrum", Vector3.new(3.2, 3.2, 1.2), Vector3.new(16, 8.6, 31.6), Make.IRON, Enum.Material.Metal)
+	drum.CFrame = CFrame.new(16, 8.6, 31.6) * CFrame.Angles(0, math.rad(90), 0)
+
+	local crank = Make.box(path, "WinchCrank", Vector3.new(0.4, 4, 0.4), Vector3.new(16.8, 8.6, 32.4), Make.RUST, Enum.Material.Metal)
+	Make.prompt(winchPost, {
+		tag = "Winch",
+		action = "Turn winch",
+		object = "Bridge Winch",
+		hold = Config.Winch.PumpHold,
+		data = { Winch = true },
+	})
+
+	-- Document 3: the condemnation notice, nailed to the winch post.
+	local notice = Make.box(path, "BridgeNotice", Vector3.new(2, 2.6, 0.1), Vector3.new(16, 9.6, 30.05), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	Make.prompt(notice, {
+		tag = "ReadDoc",
+		action = "Read",
+		object = "Notice",
+		data = { DocId = "doc_bridge_notice" },
+	})
+
+	-- Pin on the far bank. Reachable only by someone who already crossed.
+	local pinPost = Make.box(path, "PinPost", Vector3.new(1.2, 6, 1.2), Vector3.new(11.5, 7, -2), Make.RUST, Enum.Material.CorrodedMetal)
+	local pin = Make.box(path, "BridgePin", Vector3.new(0.6, 1.4, 0.6), Vector3.new(11.5, 10, -2), Make.IRON, Enum.Material.Metal)
+	Make.prompt(pin, {
+		tag = "LatchBridge",
+		action = "Drop pin",
+		object = "Bridge Pin",
+		hold = Config.Winch.LatchHold,
+		data = { Latch = true },
+	})
+
+	-- A small sign at the split: bridge straight on, ledge to the left.
+	local signPart = Make.box(path, "RouteSign", Vector3.new(4, 2, 0.2), Vector3.new(6, 7, 36), Make.PAINT, Enum.Material.WoodPlanks)
+	Make.display(signPart, "STATION\nBRIDGE ->\nLEDGE WEST", Enum.NormalId.Back, Color3.fromRGB(28, 28, 28))
+
+	refs.Bridge = bridge
+	refs.BridgePivotRest = CFrame.new(Path.BRIDGE_X, Path.BRIDGE_REST_Y, Path.BRIDGE_Z)
+	refs.BridgePivotUp = CFrame.new(Path.BRIDGE_X, Path.BRIDGE_UP_Y, Path.BRIDGE_Z)
+	refs.FallenBeamA = beamA
+	refs.FallenBeamB = beamB
+	refs.WinchPost = winchPost
+	refs.WinchPrompt = winchPost:FindFirstChildOfClass("ProximityPrompt")
+	refs.WinchCrank = crank
+	refs.LedgeStart = Vector3.new(Path.LEDGE_X, 4, 29)
+end
+
+return Path
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="29">
+          <Properties>
+            <string name="Name">Station</string>
+            <string name="Source"><![CDATA[--[[
+	Station.luau
+
+	The station's lower floor: the hall, the radio room and the machine room.
+	Chapter 1 ends here. The crew quarters door and the lantern stair are
+	sealed, and they belong to Chapter 2 and Chapter 3.
+
+	Machine chain inside this building:
+	  breaker panel -> main fuse (boathouse) -> install -> fuel valve ->
+	  hand crank -> engine catches -> hall and radio lights come up.
+
+	Documents 4 (hall), 5 (machine room), 6 and 7 (radio room) are here.
+	Radio bursts 2 and 3 come from the radio set.
+]]
+
+local Make = require(script.Parent.Make)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+
+local Station = {}
+
+-- Interior is y = 4 (floor) to y = 14 (ceiling).
+local FLOOR = 4
+local CEIL = 14
+
+local function roomLight(parent, name, position, color, range, brightness)
+	local holder = Make.box(parent, name, Vector3.new(1.2, 0.4, 1.2), position, Color3.fromRGB(46, 46, 44), Enum.Material.Metal)
+	local light = Make.light(holder, name .. "Light", position, color or Color3.fromRGB(255, 214, 168), range or 26, brightness or 1.2)
+	light.Enabled = false -- off until the generator runs
+	return { part = holder, light = light }
+end
+
+function Station.build(root, refs)
+	local station = Instance.new("Folder")
+	station.Name = "Station"
+	station.Parent = root
+
+	---------------------------------------------------------------- exterior
+	local floor = Make.box(station, "StationFloor", Vector3.new(40, 1, 40), Vector3.new(14, FLOOR - 0.5, -28), Color3.fromRGB(74, 72, 66), Enum.Material.Concrete)
+	Make.surface(floor, "WetWood")
+
+	-- Machine room gets a metal grate deck on top of the concrete.
+	local grate = Make.box(station, "MachineGrate", Vector3.new(18, 0.2, 17), Vector3.new(4, FLOOR + 0.1, -39), Color3.fromRGB(58, 62, 64), Enum.Material.DiamondPlate)
+	Make.surface(grate, "Metal")
+
+	-- South wall (faces the landing), split around the front door.
+	Make.box(station, "WallSouthA", Vector3.new(10, 10, 1), Vector3.new(-1, FLOOR + 5, -8), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "WallSouthB", Vector3.new(24, 10, 1), Vector3.new(22, FLOOR + 5, -8), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "FrontDoorHeader", Vector3.new(6, 3, 1), Vector3.new(7, FLOOR + 8.5, -8), Make.COLD_PAINT, Enum.Material.Concrete)
+
+	-- Boarded windows in the hall's south wall.
+	for _, x in ipairs({ 2, 30 }) do
+		local glass = Make.box(station, "HallWindow", Vector3.new(4, 4, 0.4), Vector3.new(x, FLOOR + 6, -8.2), Color3.fromRGB(40, 58, 66), Enum.Material.Glass)
+		glass.CanCollide = true
+		for i = 0, 2 do
+			Make.box(station, "WindowBoard", Vector3.new(4.4, 0.6, 0.3), Vector3.new(x, FLOOR + 4.8 + i * 1.2, -8.6), Make.WET_OAK, Enum.Material.WoodPlanks)
+		end
+	end
+
+	Make.box(station, "WallEast", Vector3.new(1, 10, 40), Vector3.new(34, FLOOR + 5, -28), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "WallWest", Vector3.new(1, 10, 40), Vector3.new(-6, FLOOR + 5, -28), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "WallNorth", Vector3.new(40, 10, 1), Vector3.new(14, FLOOR + 5, -48), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "Roof", Vector3.new(40, 1, 40), Vector3.new(14, CEIL + 0.5, -28), Color3.fromRGB(52, 55, 54), Enum.Material.Concrete)
+
+	-- Front door, propped open with its own weight. Walking through it is
+	-- the first time the station feels like a building and not a ruin.
+	-- Hinged at the west jamb and folded back into the hall, so the doorway
+	-- itself stays clear for walking and for the Keeper.
+	local doorLeaf = Make.box(station, "FrontDoor", Vector3.new(5.6, 7, 0.3), Vector3.new(4.2, FLOOR + 3.5, -5.2), Make.IRON, Enum.Material.CorrodedMetal)
+	doorLeaf.CFrame = CFrame.new(4.2, FLOOR + 3.5, -5.2) * CFrame.Angles(0, math.rad(90), 0)
+
+	---------------------------------------------------------- interior walls
+	-- Rear wall of the hall, split around the two interior doors.
+	Make.box(station, "HallRearA", Vector3.new(8, 10, 1), Vector3.new(-2, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "HallRearB", Vector3.new(15, 10, 1), Vector3.new(14.5, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "HallRearC", Vector3.new(7, 10, 1), Vector3.new(30.5, FLOOR + 5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "MachineDoorHeader", Vector3.new(5, 3, 1), Vector3.new(4.5, FLOOR + 8.5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+	Make.box(station, "RadioDoorHeader", Vector3.new(5, 3, 1), Vector3.new(24.5, FLOOR + 8.5, -30), Make.COLD_PAINT, Enum.Material.Concrete)
+
+	-- Wall between the machine room and the radio room.
+	Make.box(station, "MachineRadioWall", Vector3.new(1, 10, 16), Vector3.new(14, FLOOR + 5, -39), Make.COLD_PAINT, Enum.Material.Concrete)
+
+	------------------------------------------------------------------ lights
+	local hallLights = {
+		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 26, 1.1),
+		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 26, 1.0),
+	}
+	local machineLight = roomLight(station, "MachineLight", Vector3.new(4, CEIL - 0.6, -39), Color3.fromRGB(210, 226, 210), 24, 1.0)
+	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 22, 1.1)
+
+	--------------------------------------------------------------------- hall
+	-- Long table, nine plates, six chairs. The beat the steward wrote about.
+	local tableTop = Make.box(station, "TableTop", Vector3.new(12, 0.3, 4), Vector3.new(21, FLOOR + 3.4, -20), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.surface(tableTop, "WetWood")
+	for _, offset in ipairs({ Vector3.new(-5.2, 0, -1.4), Vector3.new(5.2, 0, -1.4), Vector3.new(-5.2, 0, 1.4), Vector3.new(5.2, 0, 1.4) }) do
+		Make.box(station, "TableLeg", Vector3.new(0.4, 3.3, 0.4), tableTop.Position + offset + Vector3.new(0, -1.65, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
+	end
+
+	for row = 0, 2 do
+		for column = 0, 2 do
+			-- A cylinder's long axis is X, so a plate is 0.16 thick and 1.4 wide.
+			local plate = Make.box(
+				station,
+				"Plate",
+				Vector3.new(0.16, 1.4, 1.4),
+				Vector3.new(18 + column * 3, FLOOR + 3.63, -20.6 + row * 1.2),
+				Color3.fromRGB(190, 188, 174),
+				Enum.Material.SmoothPlastic
+			)
+			plate.Shape = Enum.PartType.Cylinder
+			plate.CanCollide = false
+		end
+	end
+
+	-- Six chairs. Two are pushed back, one is missing.
+	local chairSpots = {
+		Vector3.new(16, FLOOR, -22.8),
+		Vector3.new(20, FLOOR, -22.8),
+		Vector3.new(24, FLOOR, -22.8),
+		Vector3.new(16, FLOOR, -17.2),
+		Vector3.new(20, FLOOR, -17.2),
+		Vector3.new(24, FLOOR, -17.2),
+	}
+	for index, spot in ipairs(chairSpots) do
+		local seat = Make.box(station, "ChairSeat" .. index, Vector3.new(2, 0.3, 2), spot + Vector3.new(0, 1.8, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
+		local back = Make.box(station, "ChairBack" .. index, Vector3.new(2, 3, 0.25), spot + Vector3.new(0, 3.4, 0.9), Make.WET_OAK, Enum.Material.WoodPlanks)
+		if index == 2 then
+			-- Pulled out, turned away from the table.
+			seat.CFrame = seat.CFrame * CFrame.Angles(0, math.rad(35), 0)
+			back.CFrame = back.CFrame * CFrame.Angles(0, math.rad(35), 0)
+		end
+	end
+
+	-- The chief's chair, facing the south window. Nobody sits in it.
+	local chiefSeat = Make.box(station, "ChiefChairSeat", Vector3.new(2.2, 0.3, 2.2), Vector3.new(30, FLOOR + 1.8, -14), Make.WET_OAK, Enum.Material.WoodPlanks)
+	local chiefBack = Make.box(station, "ChiefChairBack", Vector3.new(2.2, 3.2, 0.3), Vector3.new(30, FLOOR + 3.4, -14.9), Make.WET_OAK, Enum.Material.WoodPlanks)
+	chiefSeat.CFrame = CFrame.new(30, FLOOR + 1.8, -14) * CFrame.Angles(0, math.rad(180), 0)
+	chiefBack.CFrame = CFrame.new(30, FLOOR + 3.4, -13.2) * CFrame.Angles(0, math.rad(180), 0)
+
+	-- The hall lantern. Bright, free, and it is not on the generator circuit.
+	-- Turning it off is an escape tool in the encounter.
+	local lanternBody = Make.box(station, "HallLantern", Vector3.new(1.6, 2.2, 1.6), Vector3.new(12, FLOOR + 7.4, -24), Make.BRASS, Enum.Material.Metal)
+	Make.box(station, "LanternCage", Vector3.new(2, 0.3, 2), Vector3.new(12, FLOOR + 8.5, -24), Make.IRON, Enum.Material.Metal)
+	Make.box(station, "LanternHook", Vector3.new(0.2, 3, 0.2), Vector3.new(12, FLOOR + 9.6, -24), Make.IRON, Enum.Material.Metal)
+	local lanternLight = Make.light(lanternBody, "HallLanternLight", lanternBody.Position, Color3.fromRGB(255, 178, 96), 30, 1.6)
+	Make.prompt(lanternBody, {
+		tag = "ToggleHallLantern",
+		action = "Turn off",
+		object = "Hall Lantern",
+		distance = 8,
+	})
+
+	-- Documents on the table.
+	local stewardNote = Make.box(station, "StewardNote", Vector3.new(2.2, 3, 0.1), Vector3.new(23.5, FLOOR + 3.66, -19), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	stewardNote.CFrame = CFrame.new(23.5, FLOOR + 3.66, -19) * CFrame.Angles(0, math.rad(-18), 0)
+	Make.prompt(stewardNote, {
+		tag = "ReadDoc",
+		action = "Read",
+		object = "Steward's Note",
+		data = { DocId = "doc_hall_steward" },
+	})
+
+	-- Counter against the east side of the hall. Crouching behind it blocks
+	-- the Keeper's line of sight: this is the second way to hide.
+	-- It is tall on purpose: 9.5 studs of oak blocks the Keeper's eye line
+	-- to a crouched player, which makes it real cover and not decoration.
+	local counter = Make.box(station, "HallCounter", Vector3.new(2.5, 5.5, 10), Vector3.new(29, FLOOR + 2.75, -20), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.surface(counter, "WetWood")
+	Make.box(station, "CounterTop", Vector3.new(3, 0.3, 10.6), Vector3.new(29, FLOOR + 5.65, -20), Make.OAK, Enum.Material.WoodPlanks)
+
+	-- A coat on a hook by the front door. Still wet.
+	local coat = Make.box(station, "WetCoat", Vector3.new(2.4, 4, 0.6), Vector3.new(2.5, FLOOR + 5, -8.6), Color3.fromRGB(48, 54, 50), Enum.Material.Fabric)
+	coat.CanCollide = false
+
+	----------------------------------------------------------------- locker
+	-- The locker is the only true hiding place. It is open, and the player
+	-- can stand inside it and pull the door shut.
+	local locker = Instance.new("Folder")
+	locker.Name = "HallLocker"
+	locker.Parent = station
+
+	Make.box(locker, "LockerBack", Vector3.new(0.3, 8.5, 4.4), Vector3.new(33.6, FLOOR + 4.25, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	Make.box(locker, "LockerSideA", Vector3.new(3.2, 8.5, 0.3), Vector3.new(32, FLOOR + 4.25, -14.2), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	Make.box(locker, "LockerSideB", Vector3.new(3.2, 8.5, 0.3), Vector3.new(32, FLOOR + 4.25, -9.8), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	Make.box(locker, "LockerTop", Vector3.new(3.4, 0.3, 4.6), Vector3.new(32, FLOOR + 8.4, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+
+	local lockerDoor = Make.box(locker, "LockerDoor", Vector3.new(0.25, 8.2, 4.2), Vector3.new(30.6, FLOOR + 4.1, -12), Color3.fromRGB(70, 78, 70), Enum.Material.CorrodedMetal)
+	local lockerDoorClosed = CFrame.new(30.6, FLOOR + 4.1, -12)
+	local lockerDoorOpen = CFrame.new(30.6, FLOOR + 4.1, -14.1) * CFrame.Angles(0, math.rad(-95), 0)
+	lockerDoor.CFrame = lockerDoorOpen
+	lockerDoor.CanCollide = false
+
+	local lockerHidePoint = Make.box(locker, "HidePoint", Vector3.new(2, 0.2, 2), Vector3.new(32.8, FLOOR + 0.1, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	lockerHidePoint.Transparency = 1
+	lockerHidePoint.CanCollide = false
+	lockerHidePoint:SetAttribute("HideSpot", true)
+	Make.prompt(lockerHidePoint, {
+		tag = "Hide",
+		action = "Hide",
+		object = "Locker",
+		distance = 8,
+		data = { HideSpot = "locker" },
+	})
+
+	-- Sealed door: crew quarters. Chapter 2 opens it.
+	local crewDoor = Make.box(station, "CrewQuartersDoor", Vector3.new(0.3, 7, 4), Vector3.new(33.6, FLOOR + 3.5, -18), Make.IRON, Enum.Material.CorrodedMetal)
+	local crewDoorSign = Make.box(station, "CrewDoorSign", Vector3.new(0.2, 1.6, 4.4), Vector3.new(33.4, FLOOR + 7.6, -18), Make.PAINT, Enum.Material.WoodPlanks)
+	Make.display(crewDoorSign, "CREW QUARTERS - SEALED 1981", Enum.NormalId.Left, Color3.fromRGB(30, 30, 30))
+	Make.prompt(crewDoor, {
+		tag = "LockedDoor",
+		action = "Try",
+		object = "Crew Quarters",
+		data = { Message = "Sealed from the inside. The frame is screwed shut. (Chapter 2)" },
+	})
+
+	------------------------------------------------------------- machine room
+	local machine = Instance.new("Folder")
+	machine.Name = "MachineRoom"
+	machine.Parent = station
+
+	-- The generator: a heavy block with a flywheel and an exhaust stack.
+	local generator = Make.box(machine, "Generator", Vector3.new(6, 5, 9), Vector3.new(2, FLOOR + 2.5, -40), Color3.fromRGB(58, 66, 60), Enum.Material.CorrodedMetal)
+	generator:SetAttribute("Surface", "Metal")
+	Make.box(machine, "GeneratorTop", Vector3.new(6.4, 0.4, 9.4), Vector3.new(2, FLOOR + 5.2, -40), Make.IRON, Enum.Material.Metal)
+	Make.box(machine, "ExhaustStack", Vector3.new(1.2, 6, 1.2), Vector3.new(4.4, FLOOR + 8, -44), Make.RUST, Enum.Material.CorrodedMetal)
+	Make.box(machine, "FuelTank", Vector3.new(3, 2.4, 3), Vector3.new(-3, FLOOR + 1.2, -44), Color3.fromRGB(72, 74, 60), Enum.Material.CorrodedMetal)
+
+	local flywheel = Make.box(machine, "Flywheel", Vector3.new(4, 4, 1), Vector3.new(6, FLOOR + 3, -38), Make.IRON, Enum.Material.Metal)
+	flywheel.CFrame = CFrame.new(6, FLOOR + 3, -38) * CFrame.Angles(0, math.rad(90), 0)
+
+	local crankHandle = Make.box(machine, "CrankHandle", Vector3.new(0.4, 3.4, 0.4), Vector3.new(6.8, FLOOR + 3, -36.6), Make.RUST, Enum.Material.Metal)
+	Make.prompt(crankHandle, {
+		tag = "CrankGenerator",
+		action = "Crank engine",
+		object = "Generator",
+		hold = Config.Generator.CrankHold,
+		distance = 8,
+		data = { Crank = true },
+	})
+
+	-- Breaker panel on the west wall.
+	local panel = Make.box(machine, "BreakerPanel", Vector3.new(0.5, 5, 4), Vector3.new(-4.6, FLOOR + 4.5, -36), Color3.fromRGB(52, 58, 56), Enum.Material.Metal)
+	Make.box(machine, "PanelDoor", Vector3.new(0.2, 4.6, 3.6), Vector3.new(-4.4, FLOOR + 4.5, -36), Color3.fromRGB(62, 70, 66), Enum.Material.CorrodedMetal)
+	Make.prompt(panel, {
+		tag = "InspectBreaker",
+		action = "Inspect panel",
+		object = "Breaker Panel",
+		distance = 8,
+		data = { Inspect = true },
+	})
+
+	local fuseSocket = Make.box(machine, "FuseSocket", Vector3.new(0.4, 1.2, 1.2), Vector3.new(-4.2, FLOOR + 5.4, -36), Make.BRASS, Enum.Material.Metal)
+	local fusePrompt = Make.prompt(fuseSocket, {
+		tag = "InstallFuse",
+		action = "Fit fuse",
+		object = "Main Fuse Socket",
+		distance = 8,
+		data = { Fuse = true },
+	})
+	fusePrompt.Enabled = false
+
+	-- Fuel valve on the line to the tank.
+	Make.box(machine, "FuelLine", Vector3.new(8, 0.4, 0.4), Vector3.new(0, FLOOR + 6, -44), Make.RUST, Enum.Material.Metal)
+	local valve = Make.box(machine, "FuelValve", Vector3.new(0.4, 2.2, 2.2), Vector3.new(0, FLOOR + 6, -43.4), Make.RUST, Enum.Material.CorrodedMetal)
+	valve.Shape = Enum.PartType.Cylinder
+	local valvePrompt = Make.prompt(valve, {
+		tag = "PrimeFuel",
+		action = "Open valve",
+		object = "Fuel Valve",
+		hold = Config.Generator.ValveHold,
+		distance = 8,
+		data = { Valve = true },
+	})
+	valvePrompt.Enabled = false
+
+	-- Machinery card clipped inside the breaker panel.
+	local card = Make.box(machine, "MachineryCard", Vector3.new(2, 2.6, 0.1), Vector3.new(-4.1, FLOOR + 4.2, -34.4), Color3.fromRGB(200, 192, 170), Enum.Material.SmoothPlastic)
+	Make.prompt(card, {
+		tag = "ReadDoc",
+		action = "Read",
+		object = "Machinery Card",
+		data = { DocId = "doc_machinery_card" },
+	})
+
+	-- Pipe run along the north wall, for silhouette.
+	Make.box(machine, "PipeRun", Vector3.new(17, 0.6, 0.6), Vector3.new(5, FLOOR + 7.8, -47), Make.RUST, Enum.Material.Metal)
+	for i = 0, 3 do
+		Make.box(machine, "PipeBracket", Vector3.new(0.3, 1.2, 0.3), Vector3.new(-2 + i * 5, FLOOR + 7, -47), Make.IRON, Enum.Material.Metal)
+	end
+
+	-- Locked stair door to the lantern room. Chapter 3.
+	local stairDoor = Make.box(machine, "LanternStairDoor", Vector3.new(4, 7, 0.3), Vector3.new(8, FLOOR + 3.5, -47.4), Make.IRON, Enum.Material.CorrodedMetal)
+	local stairSign = Make.box(machine, "StairSign", Vector3.new(4, 1.2, 0.2), Vector3.new(8, FLOOR + 7.8, -47.3), Make.PAINT, Enum.Material.WoodPlanks)
+	Make.display(stairSign, "LANTERN - NO ENTRY", Enum.NormalId.Back, Color3.fromRGB(30, 30, 30))
+	Make.prompt(stairDoor, {
+		tag = "LockedDoor",
+		action = "Try",
+		object = "Lantern Stair",
+		data = { Message = "Padlocked, and the hasp is welded. The lantern room is Chapter 3." },
+	})
+
+	---------------------------------------------------------------- radio room
+	local radio = Instance.new("Folder")
+	radio.Name = "RadioRoom"
+	radio.Parent = station
+
+	local console = Make.box(radio, "RadioConsole", Vector3.new(8, 4.4, 3), Vector3.new(24, FLOOR + 2.2, -46), Color3.fromRGB(64, 66, 58), Enum.Material.Metal)
+	Make.box(radio, "ConsoleTop", Vector3.new(8.4, 0.3, 3.4), Vector3.new(24, FLOOR + 4.5, -46), Make.WET_OAK, Enum.Material.WoodPlanks)
+
+	local displayPart = Make.box(radio, "RadioDisplay", Vector3.new(4, 1.6, 0.2), Vector3.new(24, FLOOR + 3.6, -44.4), Color3.fromRGB(24, 28, 28), Enum.Material.SmoothPlastic)
+	local readout = Make.display(displayPart, "SET  -  OFF\n87.0 MHz", Enum.NormalId.Back, Color3.fromRGB(255, 120, 70))
+
+	local powerSwitch = Make.box(radio, "RadioSwitch", Vector3.new(1, 1, 0.6), Vector3.new(27, FLOOR + 4.7, -45.4), Make.IRON, Enum.Material.Metal)
+	local powerPrompt = Make.prompt(powerSwitch, {
+		tag = "RadioPower",
+		action = "Switch on",
+		object = "Radio Set",
+		distance = 8,
+		data = { Power = true },
+	})
+	powerPrompt.Enabled = false -- needs the generator
+
+	-- A disc facing the room: cylinder axis along X, turned to point along Z.
+	local dial = Make.box(radio, "RadioDial", Vector3.new(0.4, 2, 2), Vector3.new(20.5, FLOOR + 4.8, -45.6), Make.BRASS, Enum.Material.Metal)
+	dial.Shape = Enum.PartType.Cylinder
+	dial.CFrame = CFrame.new(20.5, FLOOR + 4.8, -45.6) * CFrame.Angles(0, math.rad(90), 0)
+	local dialPrompt = Make.prompt(dial, {
+		tag = "RadioTune",
+		action = "Turn dial",
+		object = "Tuning Dial",
+		hold = 0.6,
+		distance = 8,
+		data = { Tune = true },
+	})
+	dialPrompt.Enabled = false
+
+	local speaker = Make.box(radio, "RadioSpeaker", Vector3.new(2.4, 2.4, 0.6), Vector3.new(29, FLOOR + 4.4, -45.6), Color3.fromRGB(48, 46, 42), Enum.Material.Fabric)
+	speaker.CanCollide = false
+
+	-- Desk with the two radio room documents.
+	local desk = Make.box(radio, "RadioDesk", Vector3.new(5, 0.4, 3), Vector3.new(18, FLOOR + 3, -40), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.surface(desk, "WetWood")
+	for _, offset in ipairs({ Vector3.new(-2.2, 0, -1.2), Vector3.new(2.2, 0, -1.2), Vector3.new(-2.2, 0, 1.2), Vector3.new(2.2, 0, 1.2) }) do
+		Make.box(radio, "DeskLeg", Vector3.new(0.3, 2.8, 0.3), desk.Position + offset + Vector3.new(0, -1.5, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
+	end
+
+	local logPage = Make.box(radio, "LogPage", Vector3.new(2.4, 3, 0.1), Vector3.new(18, FLOOR + 3.26, -40), Color3.fromRGB(198, 190, 168), Enum.Material.SmoothPlastic)
+	logPage.CFrame = CFrame.new(18, FLOOR + 3.26, -40) * CFrame.Angles(0, math.rad(12), 0)
+	Make.prompt(logPage, {
+		tag = "ReadDoc",
+		action = "Read",
+		object = "Torn Log Page",
+		data = { DocId = "doc_log_page" },
+	})
+
+	local doctorNote = Make.box(radio, "DoctorNote", Vector3.new(2.2, 2.8, 0.1), Vector3.new(20.6, FLOOR + 3.26, -40.6), Color3.fromRGB(206, 200, 180), Enum.Material.SmoothPlastic)
+	doctorNote.CFrame = CFrame.new(20.6, FLOOR + 3.26, -40.6) * CFrame.Angles(0, math.rad(-24), 0)
+	Make.prompt(doctorNote, {
+		tag = "ReadDoc",
+		action = "Read",
+		object = "Physician's Note",
+		data = { DocId = "doc_doctor_note" },
+	})
+
+	local stool = Make.box(radio, "Stool", Vector3.new(1.6, 0.4, 1.6), Vector3.new(23, FLOOR + 2.4, -42.4), Make.WET_OAK, Enum.Material.WoodPlanks)
+	Make.box(radio, "StoolLeg", Vector3.new(0.3, 2.2, 0.3), stool.Position + Vector3.new(0, -1.2, 0), Make.WET_OAK, Enum.Material.WoodPlanks)
+
+	-- Cable running from the set up through the ceiling toward the aerial.
+	Make.box(radio, "RadioCable", Vector3.new(0.15, 8, 0.15), Vector3.new(29.6, FLOOR + 8, -47), Make.IRON, Enum.Material.Metal)
+
+	-- Aerial mast outside the radio room, visible through the north window gap.
+	Make.box(station, "AerialMast", Vector3.new(0.6, 30, 0.6), Vector3.new(30, FLOOR + 15, -52), Make.RUST, Enum.Material.CorrodedMetal)
+
+	refs.HallLights = hallLights
+	refs.MachineLight = machineLight
+	refs.RadioLight = radioLight
+	refs.HallLantern = lanternBody
+	refs.HallLanternLight = lanternLight
+	refs.HallLanternPrompt = lanternBody:FindFirstChildOfClass("ProximityPrompt")
+
+	refs.Generator = generator
+	refs.CrankPrompt = crankHandle:FindFirstChildOfClass("ProximityPrompt")
+	refs.CrankHandle = crankHandle
+	refs.BreakerPrompt = panel:FindFirstChildOfClass("ProximityPrompt")
+	refs.FusePrompt = fusePrompt
+	refs.ValvePrompt = valvePrompt
+	refs.Valve = valve
+
+	refs.RadioPowerPrompt = powerPrompt
+	refs.RadioDialPrompt = dialPrompt
+	refs.RadioReadout = readout
+	refs.RadioDial = dial
+	refs.RadioSpeaker = speaker
+
+	refs.HallCounter = counter
+	refs.LockerDoor = lockerDoor
+	refs.LockerDoorClosed = lockerDoorClosed
+	refs.LockerDoorOpen = lockerDoorOpen
+	refs.HideSpots = {
+		locker = {
+			Label = "Hall Locker",
+			Position = Vector3.new(32.8, FLOOR + 3, -12),
+			Exit = Vector3.new(29.5, FLOOR + 2, -12),
+		},
+	}
+
+	-- Where a player wakes up after the Keeper catches them.
+	refs.HallCheckpoint = CFrame.new(7, FLOOR + 3.5, -11)
+	refs.StationHallFolder = station
+
+	-- The Keeper's walk through the hall, in order.
+	refs.KeeperPath = {
+		Vector3.new(4.5, FLOOR, -33),
+		Vector3.new(8, FLOOR, -28),
+		Vector3.new(14, FLOOR, -24),
+		Vector3.new(20, FLOOR, -20),
+		Vector3.new(24, FLOOR, -15),
+		Vector3.new(16, FLOOR, -11),
+		Vector3.new(7, FLOOR, -10),
+		Vector3.new(4.5, FLOOR, -20),
+		Vector3.new(4.5, FLOOR, -33),
+	}
+	refs.KeeperSpawn = CFrame.new(4.5, FLOOR, -33)
+end
+
+return Station
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="SoundService" referent="30">
+    <Properties>
+      <string name="Name">SoundService</string>
+      <token name="AmbientReverb">13</token>
+    </Properties>
+  </Item>
+  <Item class="StarterPlayer" referent="31">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+      <float name="CameraMaxZoomDistance">0.5</float>
+      <float name="CameraMinZoomDistance">0.5</float>
+      <token name="CameraMode">1</token>
+      <float name="CharacterJumpHeight">3</float>
+      <bool name="CharacterUseJumpPower">false</bool>
+      <float name="CharacterWalkSpeed">7</float>
+      <bool name="EnableMouseLockOption">false</bool>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="32">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="33">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="ModuleScript" referent="34">
+          <Properties>
+            <string name="Name">Hud</string>
+            <string name="Source"><![CDATA[--[[
+	Hud.luau
+
+	Small, quiet interface. Everything is built from code, with no images.
+
+	  bottom left  - stamina bar, only when it matters
+	  bottom centre- subtitles for radio bursts and machine voices
+	  top left     - the chapter objective
+	  top right    - the control hints, then they fade
+	  full screen  - hidden overlay, caught flash, Keeper vignette
+]]
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local player = Players.LocalPlayer
+local Hud = {}
+
+local gui
+local staminaFill
+local staminaHolder
+local subtitleLabel
+local subtitleHolder
+local objectiveLabel
+local toastLabel
+local hiddenOverlay
+local caughtOverlay
+local keeperOverlay
+local hintsLabel
+
+local subtitleToken = 0
+local toastToken = 0
+
+-- ---------------------------------------------------------------- objectives
+local OBJECTIVES = {
+	[1] = "Find the station log. Start with the boathouse.",
+	[2] = "The fuse is in hand. Cross the gully to the station.",
+	[3] = "Restore the generator in the machine room.",
+	[4] = "The radio set is live. Switch it on and tune it.",
+	[5] = "Tune the radio to 91.5 and listen.",
+	[6] = "Chapter 1 complete.",
+}
+
+local function makeLabel(parent, name, size, position, textSize, color, alignment)
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Size = size
+	label.Position = position
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.SourceSans
+	label.TextSize = textSize
+	label.TextColor3 = color or Color3.fromRGB(220, 224, 220)
+	label.TextXAlignment = alignment or Enum.TextXAlignment.Left
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	label.TextWrapped = true
+	label.Text = ""
+	label.Parent = parent
+	return label
+end
+
+local function updateObjective()
+	local stage = (ReplicatedStorage:FindFirstChild("State") and ReplicatedStorage.State:GetAttribute("Stage")) or 1
+	objectiveLabel.Text = OBJECTIVES[stage] or OBJECTIVES[1]
+end
+
+--------------------------------------------------------------------- build
+
+local function build()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "BeaconHUD"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- Objective.
+	objectiveLabel = makeLabel(gui, "Objective", UDim2.new(0, 420, 0, 44), UDim2.new(0, 26, 0, 22), 16, Color3.fromRGB(196, 208, 210))
+	objectiveLabel.Text = ""
+
+	-- Control hints, top right, faded after a while.
+	hintsLabel = makeLabel(
+		gui,
+		"Hints",
+		UDim2.new(0, 260, 0, 80),
+		UDim2.new(1, -286, 0, 22),
+		14,
+		Color3.fromRGB(140, 152, 152),
+		Enum.TextXAlignment.Right
+	)
+	hintsLabel.Text = "SHIFT  sprint\nC  crouch\nF  torch\nJ  journal"
+	task.delay(20, function()
+		TweenService:Create(hintsLabel, TweenInfo.new(2), { TextTransparency = 1 }):Play()
+	end)
+
+	-- Stamina bar.
+	staminaHolder = Instance.new("Frame")
+	staminaHolder.Name = "Stamina"
+	staminaHolder.Size = UDim2.new(0, 200, 0, 5)
+	staminaHolder.Position = UDim2.new(0, 26, 1, -40)
+	staminaHolder.BackgroundColor3 = Color3.fromRGB(18, 20, 22)
+	staminaHolder.BackgroundTransparency = 0.4
+	staminaHolder.BorderSizePixel = 0
+	staminaHolder.Parent = gui
+
+	staminaFill = Instance.new("Frame")
+	staminaFill.Name = "Fill"
+	staminaFill.Size = UDim2.fromScale(1, 1)
+	staminaFill.BackgroundColor3 = Color3.fromRGB(168, 182, 176)
+	staminaFill.BorderSizePixel = 0
+	staminaFill.Parent = staminaHolder
+
+	-- Subtitles.
+	subtitleHolder = Instance.new("Frame")
+	subtitleHolder.Name = "Subtitles"
+	subtitleHolder.Size = UDim2.new(0, 720, 0, 70)
+	subtitleHolder.Position = UDim2.new(0.5, -360, 1, -140)
+	subtitleHolder.BackgroundTransparency = 1
+	subtitleHolder.Parent = gui
+
+	subtitleLabel = makeLabel(subtitleHolder, "Line", UDim2.fromScale(1, 1), UDim2.fromScale(0, 0), 18, Color3.fromRGB(230, 228, 214), Enum.TextXAlignment.Center)
+	subtitleLabel.Text = ""
+
+	-- Toast.
+	toastLabel = makeLabel(gui, "Toast", UDim2.new(0, 520, 0, 26), UDim2.new(0.5, -260, 0, 96), 16, Color3.fromRGB(214, 198, 160), Enum.TextXAlignment.Center)
+	toastLabel.TextTransparency = 1
+
+	-- Keeper vignette: a dark red edge while it is hunting.
+	keeperOverlay = Instance.new("Frame")
+	keeperOverlay.Name = "Keeper"
+	keeperOverlay.Size = UDim2.fromScale(1, 1)
+	keeperOverlay.BackgroundColor3 = Color3.fromRGB(46, 10, 10)
+	keeperOverlay.BackgroundTransparency = 1
+	keeperOverlay.BorderSizePixel = 0
+	keeperOverlay.Visible = false
+	keeperOverlay.ZIndex = 2
+	keeperOverlay.Parent = gui
+
+	-- Hidden overlay: you are inside the locker.
+	hiddenOverlay = Instance.new("Frame")
+	hiddenOverlay.Name = "Hidden"
+	hiddenOverlay.Size = UDim2.fromScale(1, 1)
+	hiddenOverlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	hiddenOverlay.BackgroundTransparency = 0.25
+	hiddenOverlay.BorderSizePixel = 0
+	hiddenOverlay.Visible = false
+	hiddenOverlay.ZIndex = 3
+	hiddenOverlay.Parent = gui
+
+	local hiddenText = makeLabel(hiddenOverlay, "Text", UDim2.new(1, 0, 0, 28), UDim2.new(0, 0, 0.5, -14), 18, Color3.fromRGB(150, 158, 150), Enum.TextXAlignment.Center)
+	hiddenText.Text = "HIDDEN  -  cut your light. stay still."
+	hiddenText.ZIndex = 4
+
+	-- Caught flash.
+	caughtOverlay = Instance.new("Frame")
+	caughtOverlay.Name = "Caught"
+	caughtOverlay.Size = UDim2.fromScale(1, 1)
+	caughtOverlay.BackgroundColor3 = Color3.fromRGB(255, 250, 240)
+	caughtOverlay.BackgroundTransparency = 1
+	caughtOverlay.BorderSizePixel = 0
+	caughtOverlay.ZIndex = 5
+	caughtOverlay.Parent = gui
+end
+
+------------------------------------------------------------------- public
+
+function Hud.setStamina(ratio)
+	if not staminaFill then
+		return
+	end
+	ratio = math.clamp(ratio, 0, 1)
+	staminaFill.Size = UDim2.fromScale(ratio, 1)
+	staminaFill.BackgroundColor3 = ratio < 0.25 and Color3.fromRGB(150, 92, 74) or Color3.fromRGB(168, 182, 176)
+	staminaHolder.BackgroundTransparency = ratio >= 0.99 and 0.8 or 0.4
+end
+
+function Hud.setCrouched(isCrouched)
+	if not objectiveLabel then
+		return
+	end
+	-- The only persistent hint that crouch is on.
+	objectiveLabel.TextColor3 = isCrouched and Color3.fromRGB(150, 160, 152) or Color3.fromRGB(196, 208, 210)
+end
+
+function Hud.subtitle(who, text, duration)
+	if not subtitleLabel then
+		return
+	end
+	subtitleToken += 1
+	local token = subtitleToken
+	subtitleLabel.Text = who and (who .. ":  " .. text) or text
+	subtitleLabel.TextTransparency = 0
+
+	task.delay(duration or 3.5, function()
+		if token ~= subtitleToken then
+			return
+		end
+		TweenService:Create(subtitleLabel, TweenInfo.new(0.6), { TextTransparency = 1 }):Play()
+	end)
+end
+
+function Hud.notify(text)
+	if not toastLabel then
+		return
+	end
+	toastToken += 1
+	local token = toastToken
+	toastLabel.Text = text
+	toastLabel.TextTransparency = 0
+	task.delay(4, function()
+		if token ~= toastToken then
+			return
+		end
+		TweenService:Create(toastLabel, TweenInfo.new(1.2), { TextTransparency = 1 }):Play()
+	end)
+end
+
+function Hud.setHidden(isHidden)
+	if not hiddenOverlay then
+		return
+	end
+	hiddenOverlay.Visible = isHidden == true
+end
+
+function Hud.setEncounter(state)
+	if not caughtOverlay then
+		return
+	end
+
+	if state == "Hunt" then
+		keeperOverlay.Visible = true
+		keeperOverlay.BackgroundTransparency = 0.72
+	elseif state == "Done" or state == "Idle" then
+		keeperOverlay.Visible = false
+	elseif state == "Caught" then
+		keeperOverlay.Visible = false
+		caughtOverlay.BackgroundTransparency = 0
+		TweenService:Create(caughtOverlay, TweenInfo.new(1.6), { BackgroundTransparency = 1 }):Play()
+	end
+end
+
+--------------------------------------------------------------------- start
+
+function Hud.init()
+	build()
+
+	-- State attributes drive the objective line.
+	local state = ReplicatedStorage:WaitForChild("State")
+	updateObjective()
+	state:GetAttributeChangedSignal("Stage"):Connect(updateObjective)
+
+	-- Subtitle and toast events from the server.
+	Net.client("Subtitle").OnClientEvent:Connect(function(payload)
+		Hud.subtitle(payload.Who, payload.Text, payload.Wait)
+	end)
+	Net.client("Notify").OnClientEvent:Connect(Hud.notify)
+	Net.client("Encounter").OnClientEvent:Connect(function(payload)
+		Hud.setEncounter(payload.State)
+	end)
+
+	player:GetAttributeChangedSignal("Hidden"):Connect(function()
+		Hud.setHidden(player:GetAttribute("Hidden") == true)
+	end)
+	Hud.setHidden(false)
+	Hud.setStamina(1)
+end
+
+return Hud
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="35">
+          <Properties>
+            <string name="Name">JournalUI</string>
+            <string name="Source"><![CDATA[--[[
+	JournalUI.luau
+
+	The shared journal. J or Tab opens it.
+
+	Left: every document and every radio burst in the chapter, in order.
+	Right: the text of the one you picked.
+
+	The list is the same for the whole group, because the server keeps the
+	found ids in one place. Locked entries stay as dashes until somebody
+	finds them.
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local Documents = require(ReplicatedStorage.Shared.Documents)
+local RadioBursts = require(ReplicatedStorage.Shared.RadioBursts)
+local SoundConfig = require(ReplicatedStorage.Shared.SoundConfig)
+
+local JournalUI = {}
+
+local player = Players.LocalPlayer
+
+local gui
+local panel
+local list
+local countLabel
+local titleLabel
+local authorLabel
+local bodyLabel
+local bodyScroll
+
+local isOpen = false
+local selectedKind
+local selectedId
+
+local ACCENT = Color3.fromRGB(150, 104, 70)
+local PAPER = Color3.fromRGB(214, 208, 190)
+
+local function isFound(kind, id)
+	local stateFolder = ReplicatedStorage:FindFirstChild("State")
+	if not stateFolder then
+		return false
+	end
+	local raw = stateFolder:GetAttribute(kind == "doc" and "DocsCollected" or "BurstsHeard")
+	if type(raw) ~= "string" or raw == "" then
+		return false
+	end
+	for piece in string.gmatch(raw, "[^,]+") do
+		if piece == id then
+			return true
+		end
+	end
+	return false
+end
+
+local function countFound(kind)
+	local total = 0
+	local listSource = kind == "doc" and Documents.List or RadioBursts.List
+	for _, entry in ipairs(listSource) do
+		if isFound(kind, entry.Id) then
+			total += 1
+		end
+	end
+	return total, #listSource
+end
+
+local function burstBody(burst)
+	local lines = {}
+	for _, line in ipairs(burst.Lines) do
+		table.insert(lines, ("%s:  %s"):format(line.Who, line.Text))
+	end
+	return table.concat(lines, "\n\n")
+end
+
+------------------------------------------------------------------ selection
+
+local function showEntry(kind, id)
+	selectedKind = kind
+	selectedId = id
+
+	if kind == "doc" then
+		local doc = Documents.ById[id]
+		if not doc then
+			return
+		end
+		titleLabel.Text = isFound(kind, id) and doc.Title or "Not found"
+		authorLabel.Text = isFound(kind, id) and doc.Author or ""
+		bodyLabel.Text = isFound(kind, id) and doc.Body or "You have not found this page yet."
+	else
+		local burst = RadioBursts.ById[id]
+		if not burst then
+			return
+		end
+		titleLabel.Text = isFound(kind, id) and burst.Title or "Not found"
+		authorLabel.Text = isFound(kind, id) and (burst.FoundAt or "") or ""
+		bodyLabel.Text = isFound(kind, id) and burstBody(burst) or "You have not heard this burst yet."
+	end
+
+	bodyScroll.CanvasPosition = Vector2.zero
+end
+
+--------------------------------------------------------------------- drawing
+
+local function refreshList()
+	for _, child in ipairs(list:GetChildren()) do
+		if child:IsA("TextButton") or child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	local docsFound, docsTotal = countFound("doc")
+	local burstsFound, burstsTotal = countFound("burst")
+	countLabel.Text = ("DOCUMENTS %d/%d    BURSTS %d/%d"):format(docsFound, docsTotal, burstsFound, burstsTotal)
+
+	local y = 0
+	local function addRow(kind, id, title)
+		local found = isFound(kind, id)
+		local row = Instance.new("TextButton")
+		row.Name = kind .. "_" .. id
+		row.Size = UDim2.new(1, -8, 0, 30)
+		row.Position = UDim2.new(0, 4, 0, y)
+		row.BackgroundColor3 = (kind == selectedKind and id == selectedId) and Color3.fromRGB(38, 40, 40) or Color3.fromRGB(20, 22, 22)
+		row.BackgroundTransparency = 0.15
+		row.BorderSizePixel = 0
+		row.AutoButtonColor = true
+		row.Font = Enum.Font.SourceSans
+		row.TextSize = 14
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextColor3 = found and PAPER or Color3.fromRGB(92, 96, 94)
+		row.Text = found and ("  " .. title) or "  - - -"
+		row.Parent = list
+		row.MouseButton1Click:Connect(function()
+			showEntry(kind, id)
+			refreshList()
+		end)
+		y += 32
+	end
+
+	for _, doc in ipairs(Documents.List) do
+		addRow("doc", doc.Id, doc.Title)
+	end
+	for _, burst in ipairs(RadioBursts.List) do
+		addRow("burst", burst.Id, burst.Title)
+	end
+
+	-- A thin rule between the two groups, for readability.
+	local rule = Instance.new("Frame")
+	rule.Name = "Rule"
+	rule.Size = UDim2.new(1, -16, 0, 1)
+	rule.Position = UDim2.new(0, 8, 0, #Documents.List * 32 + 4)
+	rule.BackgroundColor3 = ACCENT
+	rule.BackgroundTransparency = 0.55
+	rule.BorderSizePixel = 0
+	rule.Parent = list
+
+	list.CanvasSize = UDim2.new(0, 0, 0, y + 10)
+end
+
+------------------------------------------------------------------ open/close
+
+local function setOpen(open)
+	isOpen = open
+	panel.Visible = open
+	if open then
+		refreshList()
+		if selectedKind and selectedId then
+			showEntry(selectedKind, selectedId)
+		elseif Documents.List[1] then
+			showEntry("doc", Documents.List[1].Id)
+		end
+		local slot = SoundConfig.ByKey.JournalOpen
+		if slot then
+			-- The journal sound is optional. Empty SoundId means silence.
+			local sound = Instance.new("Sound")
+			sound.SoundId = slot.SoundId
+			sound.Volume = slot.Volume or 0.4
+			if slot.SoundId ~= "" then
+				sound.Parent = player:WaitForChild("PlayerGui")
+				sound:Play()
+				task.delay(2, function()
+					sound:Destroy()
+				end)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------- build
+
+local function makeLabel(parent, name, size, position, textSize, color)
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Size = size
+	label.Position = position
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.SourceSans
+	label.TextSize = textSize
+	label.TextColor3 = color or PAPER
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	label.TextWrapped = true
+	label.Text = ""
+	label.Parent = parent
+	return label
+end
+
+local function build()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "BeaconJournal"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 5
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.Size = UDim2.new(0.78, 0, 0.8, 0)
+	panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.BackgroundColor3 = Color3.fromRGB(13, 16, 17)
+	panel.BackgroundTransparency = 0.04
+	panel.BorderSizePixel = 0
+	panel.Visible = false
+	panel.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 3)
+	corner.Parent = panel
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(60, 64, 62)
+	stroke.Thickness = 1
+	stroke.Transparency = 0.4
+	stroke.Parent = panel
+
+	titleLabel = makeLabel(panel, "EntryTitle", UDim2.new(0.6, 0, 0, 26), UDim2.new(0.36, 16, 0, 20), 20, PAPER)
+	countLabel = makeLabel(panel, "Counts", UDim2.new(0.32, 0, 0, 20), UDim2.new(0, 18, 0, 24), 12, Color3.fromRGB(140, 146, 142))
+
+	local close = Instance.new("TextButton")
+	close.Name = "Close"
+	close.Size = UDim2.new(0, 28, 0, 28)
+	close.Position = UDim2.new(1, -40, 0, 14)
+	close.BackgroundTransparency = 1
+	close.Text = "X"
+	close.Font = Enum.Font.SourceSans
+	close.TextSize = 20
+	close.TextColor3 = Color3.fromRGB(150, 150, 146)
+	close.Parent = panel
+	close.MouseButton1Click:Connect(function()
+		setOpen(false)
+	end)
+
+	local divider = Instance.new("Frame")
+	divider.Name = "Divider"
+	divider.Size = UDim2.new(1, -32, 0, 1)
+	divider.Position = UDim2.new(0, 16, 0, 56)
+	divider.BackgroundColor3 = ACCENT
+	divider.BackgroundTransparency = 0.35
+	divider.BorderSizePixel = 0
+	divider.Parent = panel
+
+	list = Instance.new("ScrollingFrame")
+	list.Name = "List"
+	list.Size = UDim2.new(0.33, -24, 1, -80)
+	list.Position = UDim2.new(0, 16, 0, 68)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 4
+	list.ScrollBarImageColor3 = ACCENT
+	list.CanvasSize = UDim2.new(0, 0, 0, 0)
+	list.Parent = panel
+
+	local textPanel = Instance.new("Frame")
+	textPanel.Name = "TextPanel"
+	textPanel.Size = UDim2.new(0.67, -24, 1, -80)
+	textPanel.Position = UDim2.new(0.33, 8, 0, 68)
+	textPanel.BackgroundColor3 = Color3.fromRGB(19, 22, 22)
+	textPanel.BackgroundTransparency = 0.35
+	textPanel.BorderSizePixel = 0
+	textPanel.Parent = panel
+
+	authorLabel = makeLabel(textPanel, "Author", UDim2.new(1, -32, 0, 20), UDim2.new(0, 16, 0, 52), 13, Color3.fromRGB(146, 130, 106))
+
+	bodyScroll = Instance.new("ScrollingFrame")
+	bodyScroll.Name = "BodyScroll"
+	bodyScroll.Size = UDim2.new(1, -32, 1, -82)
+	bodyScroll.Position = UDim2.new(0, 16, 0, 78)
+	bodyScroll.BackgroundTransparency = 1
+	bodyScroll.BorderSizePixel = 0
+	bodyScroll.ScrollBarThickness = 4
+	bodyScroll.ScrollBarImageColor3 = ACCENT
+	bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	bodyScroll.Parent = textPanel
+
+	bodyLabel = Instance.new("TextLabel")
+	bodyLabel.Name = "Body"
+	bodyLabel.Size = UDim2.new(1, -8, 0, 0)
+	bodyLabel.BackgroundTransparency = 1
+	bodyLabel.Font = Enum.Font.SourceSans
+	bodyLabel.TextSize = 16
+	bodyLabel.TextColor3 = Color3.fromRGB(206, 202, 188)
+	bodyLabel.TextXAlignment = Enum.TextXAlignment.Left
+	bodyLabel.TextYAlignment = Enum.TextYAlignment.Top
+	bodyLabel.TextWrapped = true
+	bodyLabel.AutomaticSize = Enum.AutomaticSize.Y
+	bodyLabel.Text = ""
+	bodyLabel.Parent = bodyScroll
+
+	bodyLabel:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		bodyScroll.CanvasSize = UDim2.new(0, 0, 0, bodyLabel.AbsoluteSize.Y + 12)
+	end)
+
+	-- Title label sits above the text panel, so keep it on top.
+	titleLabel.ZIndex = 2
+end
+
+--------------------------------------------------------------------- start
+
+function JournalUI.init()
+	build()
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.J or input.KeyCode == Enum.KeyCode.Tab then
+			setOpen(not isOpen)
+		elseif input.KeyCode == Enum.KeyCode.Escape and isOpen then
+			setOpen(false)
+		end
+	end)
+
+	Net.client("OpenEntry").OnClientEvent:Connect(function(kind, id)
+		selectedKind = kind
+		selectedId = id
+		setOpen(true)
+		refreshList()
+		showEntry(kind, id)
+	end)
+
+	-- Keep the counters live while the journal is open.
+	local stateFolder = ReplicatedStorage:WaitForChild("State")
+	stateFolder:GetAttributeChangedSignal("DocsCollected"):Connect(function()
+		if isOpen then
+			refreshList()
+		end
+	end)
+	stateFolder:GetAttributeChangedSignal("BurstsHeard"):Connect(function()
+		if isOpen then
+			refreshList()
+		end
+	end)
+end
+
+function JournalUI.isOpen()
+	return isOpen
+end
+
+return JournalUI
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="36">
+          <Properties>
+            <string name="Name">Main</string>
+            <string name="Source"><![CDATA[--[[
+	Main.client.luau
+
+	The only LocalScript. It starts the four client modules:
+
+	  Hud            - stamina, subtitles, toasts, hidden and caught screens
+	  JournalUI      - the shared journal (J or Tab)
+	  SoundController- ambient beds, footsteps, world sounds
+	  Movement       - first person, sprint, stamina, crouch, flashlight
+
+	The client never decides anything the group shares. It reads state
+	attributes from the server and sends requests.
+]]
+
+local Players = game:GetService("Players")
+
+local Hud = require(script.Parent.Hud)
+local JournalUI = require(script.Parent.JournalUI)
+local SoundController = require(script.Parent.SoundController)
+local Movement = require(script.Parent.Movement)
+
+local player = Players.LocalPlayer
+
+-- First person, always. The Rojo project already sets this in StarterPlayer;
+-- this line is a second lock in case the place was edited by hand.
+player.CameraMode = Enum.CameraMode.LockFirstPerson
+
+Hud.init()
+SoundController.init()
+JournalUI.init()
+Movement.init()
+
+print("[BEACON NINE] Client ready. Shift sprint / C crouch / F torch / J journal.")
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="37">
+          <Properties>
+            <string name="Name">Movement</string>
+            <string name="Source"><![CDATA[--[[
+	Movement.luau
+
+	First person. Slow walk. Short sprint with stamina. Crouch.
+
+	The server owns walk speed, so the client only reports a posture:
+	"Walk", "Sprint" or "Crouch". The client predicts stamina so the bar feels
+	snappy, but the server decides everything that matters (light, hiding).
+
+	Footsteps are client side. Every step raycasts down, reads the part's
+	"Surface" attribute, and plays the matching sound slot. If the slot has no
+	SoundId, nothing happens.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local Hud = require(script.Parent.Hud)
+local SoundController = require(script.Parent.SoundController)
+
+local player = Players.LocalPlayer
+local Movement = {}
+
+local stamina = Config.Movement.StaminaMax
+local sprintHeld = false
+local crouched = false
+local posture = "Walk"
+local lastSprintAt = 0
+
+local function getHumanoid()
+	local character = player.Character
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function getRoot()
+	local character = player.Character
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+local function reportPosture()
+	local remote = Net.client("SetPosture")
+	if remote then
+		remote:FireServer(posture)
+	end
+end
+
+local function toggleCrouch()
+	crouched = not crouched
+	Hud.setCrouched(crouched)
+end
+
+local function toggleFlashlight()
+	local remote = Net.client("SetFlashlight")
+	if not remote then
+		return
+	end
+	remote:FireServer(player:GetAttribute("LightOn") ~= true)
+end
+
+----------------------------------------------------------------- footsteps
+
+local function surfaceUnderFeet()
+	local character = player.Character
+	local root = getRoot()
+	if not character or not root then
+		return nil
+	end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local result = workspace:Raycast(root.Position, Vector3.new(0, -7, 0), params)
+	if result and result.Instance then
+		return result.Instance:GetAttribute("Surface")
+	end
+	return nil
+end
+
+local function footstepLoop()
+	while true do
+		local humanoid = getHumanoid()
+		local root = getRoot()
+		if humanoid and root then
+			local moving = root.AssemblyLinearVelocity.Magnitude > 1.5
+			local grounded = humanoid.FloorMaterial ~= Enum.Material.Air
+			if moving and grounded then
+				SoundController.playFootstep(surfaceUnderFeet())
+			end
+		end
+
+		-- Heavier feet: slow steps when walking, slower when crouching.
+		if crouched then
+			task.wait(0.62)
+		elseif posture == "Sprint" then
+			task.wait(0.32)
+		else
+			task.wait(0.46)
+		end
+	end
+end
+
+--------------------------------------------------------------------- update
+
+local function update(dt)
+	local humanoid = getHumanoid()
+	local root = getRoot()
+	if not humanoid or not root then
+		return
+	end
+
+	local moving = root.AssemblyLinearVelocity.Magnitude > 1.0
+	local wantsSprint = sprintHeld and not crouched and moving and stamina > 0
+
+	if wantsSprint then
+		stamina = math.max(0, stamina - Config.Movement.SprintCostPerSecond * dt)
+		lastSprintAt = tick()
+	elseif tick() - lastSprintAt > Config.Movement.StaminaRegenDelay then
+		stamina = math.min(Config.Movement.StaminaMax, stamina + Config.Movement.StaminaRegenPerSecond * dt)
+	end
+
+	local newPosture = "Walk"
+	if crouched then
+		newPosture = "Crouch"
+	elseif wantsSprint and stamina > 0 then
+		newPosture = "Sprint"
+	end
+
+	if newPosture ~= posture then
+		posture = newPosture
+		reportPosture()
+	end
+
+	-- Crouch lowers the camera, not the body, so the eye line drops smoothly.
+	local wantedOffset = crouched and Config.Movement.CrouchCameraOffset or Vector3.zero
+	humanoid.CameraOffset = humanoid.CameraOffset:Lerp(wantedOffset, math.min(1, dt * 10))
+
+	Hud.setStamina(stamina / Config.Movement.StaminaMax)
+end
+
+function Movement.init()
+	-- Camera: first person, and no zoom.
+	player.CameraMode = Enum.CameraMode.LockFirstPerson
+	player.CameraMinZoomDistance = 0.5
+	player.CameraMaxZoomDistance = 0.5
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			sprintHeld = true
+		elseif input.KeyCode == Enum.KeyCode.C or input.KeyCode == Enum.KeyCode.LeftControl then
+			toggleCrouch()
+		elseif input.KeyCode == Enum.KeyCode.F then
+			toggleFlashlight()
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift then
+			sprintHeld = false
+		end
+	end)
+
+	-- If the server hides the player, stand up: you cannot crouch in a locker.
+	player:GetAttributeChangedSignal("Hidden"):Connect(function()
+		if player:GetAttribute("Hidden") == true then
+			crouched = false
+			Hud.setCrouched(false)
+		end
+	end)
+
+	-- Make sure the server knows the starting posture.
+	task.delay(1, reportPosture)
+
+	RunService.RenderStepped:Connect(update)
+	task.spawn(footstepLoop)
+end
+
+return Movement
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="38">
+          <Properties>
+            <string name="Name">SoundController</string>
+            <string name="Source"><![CDATA[--[[
+	SoundController.luau
+
+	The client owns all audio. This module:
+
+	  - starts the two ambient beds (wind, sea)
+	  - plays the foghorn every 40 to 70 seconds
+	  - plays footsteps, chosen by the surface under the player
+	  - plays world sounds the server asks for, at a position in the world
+
+	Every slot comes from Shared.SoundConfig. In this build every SoundId is
+	empty, so this module creates no Sound objects at all. Fill a SoundId in
+	and the same code starts working, with no other change.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local SoundConfig = require(ReplicatedStorage.Shared.SoundConfig)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local player = Players.LocalPlayer
+local SoundController = {}
+
+local looping = {} -- slotKey -> Sound, for sounds that must not stack
+
+local function slotFor(key)
+	return SoundConfig.ByKey[key]
+end
+
+--- Build and play a sound. Returns the Sound, or nil when the slot is empty.
+local function emit(slot, position)
+	if not slot or slot.SoundId == "" then
+		return nil
+	end
+
+	local sound = Instance.new("Sound")
+	sound.Name = slot.Key
+	sound.SoundId = slot.SoundId
+	sound.Volume = slot.Volume or 0.5
+	sound.Looped = slot.Looped == true
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMinDistance = 6
+	sound.RollOffMaxDistance = 150
+
+	local emitter
+	if position then
+		emitter = Instance.new("Part")
+		emitter.Name = "SoundEmitter"
+		emitter.Anchored = true
+		emitter.CanCollide = false
+		emitter.CanTouch = false
+		emitter.CanQuery = false
+		emitter.Transparency = 1
+		emitter.Size = Vector3.new(1, 1, 1)
+		emitter.Position = position
+		emitter.Parent = workspace
+		sound.Parent = emitter
+	else
+		sound.Parent = SoundService
+	end
+
+	sound:Play()
+
+	if not sound.Looped then
+		task.delay(12, function()
+			if emitter then
+				emitter:Destroy()
+			else
+				sound:Destroy()
+			end
+		end)
+	end
+
+	return sound
+end
+
+--------------------------------------------------------------------- public
+
+--- Play a slot by key. position is optional; without it the sound is 2D.
+function SoundController.play(key, position)
+	local slot = slotFor(key)
+	if not slot then
+		return
+	end
+
+	-- Looping world sounds are created once and reused.
+	if slot.Looped and position then
+		local existing = looping[slot.Key]
+		if existing and existing.IsPlaying then
+			return
+		end
+		looping[slot.Key] = emit(slot, position)
+		return
+	end
+
+	emit(slot, position)
+end
+
+--- Play the right footstep slot for a surface.
+function SoundController.playFootstep(surface)
+	if not surface then
+		return
+	end
+	local variants = SoundConfig.FootstepsBySurface[surface]
+	if not variants or #variants == 0 then
+		return
+	end
+
+	local slot = variants[math.random(1, #variants)]
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	emit(slot, root.Position - Vector3.new(0, 2.6, 0))
+end
+
+--- Start the constant beds and the foghorn clock.
+local function startAmbient()
+	local wind = slotFor("AmbientWind")
+	local sea = slotFor("AmbientSea")
+
+	looping.AmbientWind = emit(wind, nil)
+	looping.AmbientSea = emit(sea, nil)
+
+	task.spawn(function()
+		-- The foghorn is the chapter's clock. It also marks the Keeper's mood.
+		while true do
+			task.wait(math.random(40, 70))
+			SoundController.play("Foghorn")
+		end
+	end)
+end
+
+function SoundController.init()
+	startAmbient()
+
+	Net.client("PlaySound").OnClientEvent:Connect(function(payload)
+		if type(payload) ~= "table" or type(payload.Key) ~= "string" then
+			return
+		end
+		SoundController.play(payload.Key, payload.Position)
+	end)
+end
+
+return SoundController
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="39">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <bool name="FilteringEnabled">true</bool>
+      <float name="Gravity">196.2</float>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>

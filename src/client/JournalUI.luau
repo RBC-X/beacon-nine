@@ -1,0 +1,364 @@
+--[[
+	JournalUI.luau
+
+	The shared journal. J or Tab opens it.
+
+	Left: every document and every radio burst in the chapter, in order.
+	Right: the text of the one you picked.
+
+	The list is the same for the whole group, because the server keeps the
+	found ids in one place. Locked entries stay as dashes until somebody
+	finds them.
+]]
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Net = require(ReplicatedStorage.Shared.Net)
+local Documents = require(ReplicatedStorage.Shared.Documents)
+local RadioBursts = require(ReplicatedStorage.Shared.RadioBursts)
+local SoundConfig = require(ReplicatedStorage.Shared.SoundConfig)
+
+local JournalUI = {}
+
+local player = Players.LocalPlayer
+
+local gui
+local panel
+local list
+local countLabel
+local titleLabel
+local authorLabel
+local bodyLabel
+local bodyScroll
+
+local isOpen = false
+local selectedKind
+local selectedId
+
+local ACCENT = Color3.fromRGB(150, 104, 70)
+local PAPER = Color3.fromRGB(214, 208, 190)
+
+local function isFound(kind, id)
+	local stateFolder = ReplicatedStorage:FindFirstChild("State")
+	if not stateFolder then
+		return false
+	end
+	local raw = stateFolder:GetAttribute(kind == "doc" and "DocsCollected" or "BurstsHeard")
+	if type(raw) ~= "string" or raw == "" then
+		return false
+	end
+	for piece in string.gmatch(raw, "[^,]+") do
+		if piece == id then
+			return true
+		end
+	end
+	return false
+end
+
+local function countFound(kind)
+	local total = 0
+	local listSource = kind == "doc" and Documents.List or RadioBursts.List
+	for _, entry in ipairs(listSource) do
+		if isFound(kind, entry.Id) then
+			total += 1
+		end
+	end
+	return total, #listSource
+end
+
+local function burstBody(burst)
+	local lines = {}
+	for _, line in ipairs(burst.Lines) do
+		table.insert(lines, ("%s:  %s"):format(line.Who, line.Text))
+	end
+	return table.concat(lines, "\n\n")
+end
+
+------------------------------------------------------------------ selection
+
+local function showEntry(kind, id)
+	selectedKind = kind
+	selectedId = id
+
+	if kind == "doc" then
+		local doc = Documents.ById[id]
+		if not doc then
+			return
+		end
+		titleLabel.Text = isFound(kind, id) and doc.Title or "Not found"
+		authorLabel.Text = isFound(kind, id) and doc.Author or ""
+		bodyLabel.Text = isFound(kind, id) and doc.Body or "You have not found this page yet."
+	else
+		local burst = RadioBursts.ById[id]
+		if not burst then
+			return
+		end
+		titleLabel.Text = isFound(kind, id) and burst.Title or "Not found"
+		authorLabel.Text = isFound(kind, id) and (burst.FoundAt or "") or ""
+		bodyLabel.Text = isFound(kind, id) and burstBody(burst) or "You have not heard this burst yet."
+	end
+
+	bodyScroll.CanvasPosition = Vector2.zero
+end
+
+--------------------------------------------------------------------- drawing
+
+local function refreshList()
+	for _, child in ipairs(list:GetChildren()) do
+		if child:IsA("TextButton") or child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+
+	local docsFound, docsTotal = countFound("doc")
+	local burstsFound, burstsTotal = countFound("burst")
+	countLabel.Text = ("DOCUMENTS %d/%d    BURSTS %d/%d"):format(docsFound, docsTotal, burstsFound, burstsTotal)
+
+	local y = 0
+	local function addRow(kind, id, title)
+		local found = isFound(kind, id)
+		local row = Instance.new("TextButton")
+		row.Name = kind .. "_" .. id
+		row.Size = UDim2.new(1, -8, 0, 30)
+		row.Position = UDim2.new(0, 4, 0, y)
+		row.BackgroundColor3 = (kind == selectedKind and id == selectedId) and Color3.fromRGB(38, 40, 40) or Color3.fromRGB(20, 22, 22)
+		row.BackgroundTransparency = 0.15
+		row.BorderSizePixel = 0
+		row.AutoButtonColor = true
+		row.Font = Enum.Font.SourceSans
+		row.TextSize = 14
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextColor3 = found and PAPER or Color3.fromRGB(92, 96, 94)
+		row.Text = found and ("  " .. title) or "  - - -"
+		row.Parent = list
+		row.MouseButton1Click:Connect(function()
+			showEntry(kind, id)
+			refreshList()
+		end)
+		y += 32
+	end
+
+	for _, doc in ipairs(Documents.List) do
+		addRow("doc", doc.Id, doc.Title)
+	end
+	for _, burst in ipairs(RadioBursts.List) do
+		addRow("burst", burst.Id, burst.Title)
+	end
+
+	-- A thin rule between the two groups, for readability.
+	local rule = Instance.new("Frame")
+	rule.Name = "Rule"
+	rule.Size = UDim2.new(1, -16, 0, 1)
+	rule.Position = UDim2.new(0, 8, 0, #Documents.List * 32 + 4)
+	rule.BackgroundColor3 = ACCENT
+	rule.BackgroundTransparency = 0.55
+	rule.BorderSizePixel = 0
+	rule.Parent = list
+
+	list.CanvasSize = UDim2.new(0, 0, 0, y + 10)
+end
+
+------------------------------------------------------------------ open/close
+
+local function setOpen(open)
+	isOpen = open
+	panel.Visible = open
+	if open then
+		refreshList()
+		if selectedKind and selectedId then
+			showEntry(selectedKind, selectedId)
+		elseif Documents.List[1] then
+			showEntry("doc", Documents.List[1].Id)
+		end
+		local slot = SoundConfig.ByKey.JournalOpen
+		if slot then
+			-- The journal sound is optional. Empty SoundId means silence.
+			local sound = Instance.new("Sound")
+			sound.SoundId = slot.SoundId
+			sound.Volume = slot.Volume or 0.4
+			if slot.SoundId ~= "" then
+				sound.Parent = player:WaitForChild("PlayerGui")
+				sound:Play()
+				task.delay(2, function()
+					sound:Destroy()
+				end)
+			end
+		end
+	end
+end
+
+---------------------------------------------------------------------- build
+
+local function makeLabel(parent, name, size, position, textSize, color)
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Size = size
+	label.Position = position
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.SourceSans
+	label.TextSize = textSize
+	label.TextColor3 = color or PAPER
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextYAlignment = Enum.TextYAlignment.Top
+	label.TextWrapped = true
+	label.Text = ""
+	label.Parent = parent
+	return label
+end
+
+local function build()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "BeaconJournal"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 5
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.Size = UDim2.new(0.78, 0, 0.8, 0)
+	panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.BackgroundColor3 = Color3.fromRGB(13, 16, 17)
+	panel.BackgroundTransparency = 0.04
+	panel.BorderSizePixel = 0
+	panel.Visible = false
+	panel.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 3)
+	corner.Parent = panel
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(60, 64, 62)
+	stroke.Thickness = 1
+	stroke.Transparency = 0.4
+	stroke.Parent = panel
+
+	titleLabel = makeLabel(panel, "EntryTitle", UDim2.new(0.6, 0, 0, 26), UDim2.new(0.36, 16, 0, 20), 20, PAPER)
+	countLabel = makeLabel(panel, "Counts", UDim2.new(0.32, 0, 0, 20), UDim2.new(0, 18, 0, 24), 12, Color3.fromRGB(140, 146, 142))
+
+	local close = Instance.new("TextButton")
+	close.Name = "Close"
+	close.Size = UDim2.new(0, 28, 0, 28)
+	close.Position = UDim2.new(1, -40, 0, 14)
+	close.BackgroundTransparency = 1
+	close.Text = "X"
+	close.Font = Enum.Font.SourceSans
+	close.TextSize = 20
+	close.TextColor3 = Color3.fromRGB(150, 150, 146)
+	close.Parent = panel
+	close.MouseButton1Click:Connect(function()
+		setOpen(false)
+	end)
+
+	local divider = Instance.new("Frame")
+	divider.Name = "Divider"
+	divider.Size = UDim2.new(1, -32, 0, 1)
+	divider.Position = UDim2.new(0, 16, 0, 56)
+	divider.BackgroundColor3 = ACCENT
+	divider.BackgroundTransparency = 0.35
+	divider.BorderSizePixel = 0
+	divider.Parent = panel
+
+	list = Instance.new("ScrollingFrame")
+	list.Name = "List"
+	list.Size = UDim2.new(0.33, -24, 1, -80)
+	list.Position = UDim2.new(0, 16, 0, 68)
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.ScrollBarThickness = 4
+	list.ScrollBarImageColor3 = ACCENT
+	list.CanvasSize = UDim2.new(0, 0, 0, 0)
+	list.Parent = panel
+
+	local textPanel = Instance.new("Frame")
+	textPanel.Name = "TextPanel"
+	textPanel.Size = UDim2.new(0.67, -24, 1, -80)
+	textPanel.Position = UDim2.new(0.33, 8, 0, 68)
+	textPanel.BackgroundColor3 = Color3.fromRGB(19, 22, 22)
+	textPanel.BackgroundTransparency = 0.35
+	textPanel.BorderSizePixel = 0
+	textPanel.Parent = panel
+
+	authorLabel = makeLabel(textPanel, "Author", UDim2.new(1, -32, 0, 20), UDim2.new(0, 16, 0, 52), 13, Color3.fromRGB(146, 130, 106))
+
+	bodyScroll = Instance.new("ScrollingFrame")
+	bodyScroll.Name = "BodyScroll"
+	bodyScroll.Size = UDim2.new(1, -32, 1, -82)
+	bodyScroll.Position = UDim2.new(0, 16, 0, 78)
+	bodyScroll.BackgroundTransparency = 1
+	bodyScroll.BorderSizePixel = 0
+	bodyScroll.ScrollBarThickness = 4
+	bodyScroll.ScrollBarImageColor3 = ACCENT
+	bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	bodyScroll.Parent = textPanel
+
+	bodyLabel = Instance.new("TextLabel")
+	bodyLabel.Name = "Body"
+	bodyLabel.Size = UDim2.new(1, -8, 0, 0)
+	bodyLabel.BackgroundTransparency = 1
+	bodyLabel.Font = Enum.Font.SourceSans
+	bodyLabel.TextSize = 16
+	bodyLabel.TextColor3 = Color3.fromRGB(206, 202, 188)
+	bodyLabel.TextXAlignment = Enum.TextXAlignment.Left
+	bodyLabel.TextYAlignment = Enum.TextYAlignment.Top
+	bodyLabel.TextWrapped = true
+	bodyLabel.AutomaticSize = Enum.AutomaticSize.Y
+	bodyLabel.Text = ""
+	bodyLabel.Parent = bodyScroll
+
+	bodyLabel:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		bodyScroll.CanvasSize = UDim2.new(0, 0, 0, bodyLabel.AbsoluteSize.Y + 12)
+	end)
+
+	-- Title label sits above the text panel, so keep it on top.
+	titleLabel.ZIndex = 2
+end
+
+--------------------------------------------------------------------- start
+
+function JournalUI.init()
+	build()
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.J or input.KeyCode == Enum.KeyCode.Tab then
+			setOpen(not isOpen)
+		elseif input.KeyCode == Enum.KeyCode.Escape and isOpen then
+			setOpen(false)
+		end
+	end)
+
+	Net.client("OpenEntry").OnClientEvent:Connect(function(kind, id)
+		selectedKind = kind
+		selectedId = id
+		setOpen(true)
+		refreshList()
+		showEntry(kind, id)
+	end)
+
+	-- Keep the counters live while the journal is open.
+	local stateFolder = ReplicatedStorage:WaitForChild("State")
+	stateFolder:GetAttributeChangedSignal("DocsCollected"):Connect(function()
+		if isOpen then
+			refreshList()
+		end
+	end)
+	stateFolder:GetAttributeChangedSignal("BurstsHeard"):Connect(function()
+		if isOpen then
+			refreshList()
+		end
+	end)
+end
+
+function JournalUI.isOpen()
+	return isOpen
+end
+
+return JournalUI

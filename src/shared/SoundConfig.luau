@@ -1,0 +1,377 @@
+--[[
+	SoundConfig.luau
+
+	Every sound the game can play is listed here.
+	Every SoundId is empty on purpose: this build ships with no audio assets.
+
+	To add a sound later:
+	 1. Upload it to Roblox (or pick a free Creator Store sound).
+	 2. Copy its asset id, e.g. "rbxassetid://1234567890".
+	 3. Paste it into the SoundId of the slot below. Nothing else changes.
+
+	Categories:
+	  "Ambient"  - always-on beds, played on the client, no position
+	  "Footstep" - played on the client under the player, per surface
+	  "World"    - placed in the world, heard with distance falloff
+	  "Voice"    - radio-filtered lines, played with subtitles
+	  "Creature" - the Keeper
+]]
+
+local SoundConfig = {}
+
+SoundConfig.Slots = {
+	-- ------------------------------------------------------------- ambient
+	{
+		Key = "AmbientWind",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.55,
+		Looped = true,
+		Purpose = "Constant wind bed. Plays for the whole chapter, under everything.",
+	},
+	{
+		Key = "AmbientSea",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.35,
+		Looped = true,
+		Purpose = "Low sea wash on the rocks. Loudest at the dock and the boathouse.",
+	},
+	{
+		Key = "Foghorn",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.8,
+		Looped = false,
+		Purpose = "The island foghorn, every 40 to 70 seconds. The cue that the Keeper has moved.",
+	},
+	{
+		Key = "StationHum",
+		Category = "Ambient",
+		SoundId = "",
+		Volume = 0.25,
+		Looped = true,
+		Purpose = "Mains hum inside the station once the generator runs.",
+	},
+
+	-- ------------------------------------------------------------ footsteps
+	{
+		Key = "FootstepWetWood1",
+		Category = "Footstep",
+		Surface = "WetWood",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on wet Dock and boathouse planks (variant 1).",
+	},
+	{
+		Key = "FootstepWetWood2",
+		Category = "Footstep",
+		Surface = "WetWood",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on wet planks (variant 2).",
+	},
+	{
+		Key = "FootstepWetWood3",
+		Category = "Footstep",
+		Surface = "WetWood",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on wet planks (variant 3, a hollow board).",
+	},
+	{
+		Key = "FootstepGravel1",
+		Category = "Footstep",
+		Surface = "Gravel",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on the gravel path and the ledge rock (variant 1).",
+	},
+	{
+		Key = "FootstepGravel2",
+		Category = "Footstep",
+		Surface = "Gravel",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boot on gravel (variant 2).",
+	},
+	{
+		Key = "FootstepMetal1",
+		Category = "Footstep",
+		Surface = "Metal",
+		SoundId = "",
+		Volume = 0.55,
+		Purpose = "Boot on the machine room and bridge metal grate (variant 1).",
+	},
+	{
+		Key = "FootstepMetal2",
+		Category = "Footstep",
+		Surface = "Metal",
+		SoundId = "",
+		Volume = 0.55,
+		Purpose = "Boot on metal grate (variant 2).",
+	},
+	{
+		Key = "FootstepWater1",
+		Category = "Footstep",
+		Surface = "Water",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "Boot through standing water in the boathouse and the gully.",
+	},
+
+	-- --------------------------------------------------------------- world
+	{
+		Key = "PickupPaper",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Picking up a document. Dry paper, small sound.",
+	},
+	{
+		Key = "JournalOpen",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Opening the journal.",
+	},
+	{
+		Key = "PromptDenied",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "A machine refuses: missing part, no power, locked door.",
+	},
+	{
+		Key = "PumpStroke",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.65,
+		Purpose = "One stroke of the boathouse hand pump. Loud: the Keeper hears it.",
+	},
+	{
+		Key = "WaterDrain",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Water running out of the boathouse drain pipe.",
+	},
+	{
+		Key = "WinchCrank",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "One turn of the footbridge winch drum.",
+	},
+	{
+		Key = "WinchSlip",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "The winch drum slipping back when nobody holds it.",
+	},
+	{
+		Key = "BridgeLatch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "The footbridge pin dropping into its socket.",
+	},
+	{
+		Key = "BeamDrag",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.8,
+		Purpose = "Dragging the fallen beam off the ledge path. Very loud.",
+	},
+	{
+		Key = "DoorMetal",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "Heavy station door, hinges dry from forty years of salt.",
+	},
+	{
+		Key = "FuseInstall",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "Ceramic fuse seated in the breaker panel.",
+	},
+	{
+		Key = "ValveTurn",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.55,
+		Purpose = "Fuel valve opening, then fuel running into the line.",
+	},
+	{
+		Key = "GeneratorCrank",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.75,
+		Purpose = "Hand crank turning the generator over. Slow and heavy.",
+	},
+	{
+		Key = "GeneratorCatch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.9,
+		Purpose = "The engine catching and settling into a run.",
+	},
+	{
+		Key = "GeneratorHum",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Looped = true,
+		Purpose = "Looping diesel hum, parented to the generator once it runs.",
+	},
+	{
+		Key = "RelayClick",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Relay bank closing. Plays when station power comes up.",
+	},
+	{
+		Key = "LightsFlicker",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.6,
+		Purpose = "Filament buzz and the clunk of the hall lights dying.",
+	},
+	{
+		Key = "HallLanternSwitch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "The hall lantern's brass switch. Cutting the light is an escape tool.",
+	},
+	{
+		Key = "LockerDoor",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "The hall locker door, opening or closing from the inside.",
+	},
+	{
+		Key = "RadioSwitch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Radio room set switched on. Valves warming.",
+	},
+	{
+		Key = "RadioTune",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Tuning dial moving one step.",
+	},
+	{
+		Key = "RadioStatic",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.35,
+		Looped = true,
+		Purpose = "Carrier hiss under every radio burst.",
+	},
+	{
+		Key = "TapePlayer",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.5,
+		Purpose = "Boathouse tape machine: motor, then the spool turning.",
+	},
+	{
+		Key = "Heartbeat",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.4,
+		Purpose = "Player's own heartbeat while the Keeper is hunting.",
+	},
+
+	-- --------------------------------------------------------------- voice
+	{
+		Key = "VoiceBurst1Mette",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.8,
+		Purpose = "Radio burst 1, Mette Vollan's voice on the boathouse tape.",
+	},
+	{
+		Key = "VoiceBurst1Copy",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "Radio burst 1, the same line repeated late, in Mette's voice, by the Keeper.",
+	},
+	{
+		Key = "VoiceBurst2Ivar",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.8,
+		Purpose = "Radio burst 2, Ivar Thrane giving the order to keep the light off.",
+	},
+	{
+		Key = "VoiceBurst3Copy",
+		Category = "Voice",
+		SoundId = "",
+		Volume = 0.75,
+		Purpose = "Radio burst 3, the Keeper copying the crew on the tuned frequency.",
+	},
+
+	-- ------------------------------------------------------------ creature
+	{
+		Key = "KeeperBreath",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "The Keeper's breath, close and slow. Plays before it is visible.",
+	},
+	{
+		Key = "KeeperStep",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.75,
+		Purpose = "One step of the Keeper. Wet and much too heavy.",
+	},
+	{
+		Key = "KeeperNotice",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.9,
+		Purpose = "The moment it decides to come for you. One sharp intake.",
+	},
+	{
+		Key = "KeeperCatch",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 1.0,
+		Purpose = "Caught. The screen goes white. You wake at the checkpoint.",
+	},
+	{
+		Key = "KeeperLeave",
+		Category = "Creature",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "The Keeper walking back into the fog. Fades out with distance.",
+	},
+}
+
+-- Quick lookup by key, built once.
+SoundConfig.ByKey = {}
+-- Footstep slots grouped by surface name, built once.
+SoundConfig.FootstepsBySurface = {}
+
+for _, slot in ipairs(SoundConfig.Slots) do
+	SoundConfig.ByKey[slot.Key] = slot
+	if slot.Category == "Footstep" then
+		local surface = slot.Surface or "WetWood"
+		SoundConfig.FootstepsBySurface[surface] = SoundConfig.FootstepsBySurface[surface] or {}
+		table.insert(SoundConfig.FootstepsBySurface[surface], slot)
+	end
+end
+
+return SoundConfig
