@@ -1,0 +1,17 @@
+, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="Metal", parent=lamp)
+for i in range(3):
+    a = math.radians(i * 120)
+    m.part(f"BurnerStay {i}", (0.06, 0.5, 0.06),
+           CF.at(0.3 * math.cos(a), 3.55, 0.3 * math.sin(a)), color=BRASS_D,
+           material="Metal", parent=lamp)
+# soot smear inside the chimney, gives the unlit lens a used look
+m.cyl("SootRing", 0.28, 0.1, (0, 4.31, 0), axis=(0, 1, 0), up=(0, 0, 1), color=SOOT,
+      material="SmoothPlastic", transparency=0.2, parent=lamp)
+
+# dust and corrosion patches on the base
+for i, (x, z) in enumerate(((1.95, 1.75), (-2.1, 1.1), (-1.2, -2.2))):
+    m.part(f"CorrosionPatch {i}", (0.62, 0.03, 0.44), CF.at(x, 0.935, z).rotated(y=i * 37),
+           color=(96, 62, 40), material="CorrodedMetal", parent=base)
+
+R.save_model(m, "tools/src/fresnel_lens.rbxmx")

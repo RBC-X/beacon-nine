@@ -1,0 +1,126 @@
+"""The five small set-dressing props for Beacon Nine, Chapter 1.
+
+wooden crate, oil drum, coiled rope, coal bucket, unlit storm lantern.
+Each is its own Model file in tools/src/*.rbxmx (converted to .rbxm later).
+
+Real, worn, 1981: dirty timber, faded paint, rust, galvanised steel, dull brass.
+No textures, no asset ids, no lights.
+"""
+
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rbxlib as R  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "tools", "src")
+
+
+# ---------------------------------------------------------------- palette
+WOOD = [(74, 62, 50), (89, 75, 59), (66, 56, 46), (97, 84, 67), (80, 79, 72)]
+WOOD_DARK = (52, 44, 36)
+WOOD_GREY = (86, 84, 78)
+NAIL = (58, 56, 54)
+RUST = (112, 62, 38)
+RUST_DARK = (82, 46, 28)
+RUST_LIGHT = (134, 80, 48)
+DRUM = (54, 66, 74)
+DRUM_DARK = (45, 55, 63)
+DRUM_LIGHT = (66, 79, 88)
+GALV = (146, 150, 148)
+GALV_DARK = (120, 124, 122)
+GALV_LIGHT = (166, 170, 168)
+ROPE = [(170, 159, 130), (150, 139, 112), (182, 171, 143)]
+ROPE_DIRT = (128, 117, 93)
+COAL = [(24, 24, 26), (34, 33, 34), (44, 42, 43), (30, 29, 30)]
+BRASS = (128, 104, 60)
+BRASS_DARK = (96, 78, 46)
+TIN = (108, 106, 98)
+GLASS_AMBER = (198, 182, 148)
+
+
+# ---------------------------------------------------------------- helpers
+def vcyl(m, name, radius, length, center, color, material, parent=None,
+         collide=True):
+    """Vertical cylinder.
+
+    rbxlib.cf_axis returns a zero matrix when the axis is parallel to `up`, so
+    hcyl switches `up` to (0, 0, 1) for vertical parts.
+    """
+    return hcyl(m, name, radius, length, center, (0, 1, 0), color, material,
+                parent=parent, collide=collide)
+
+
+def hcyl(m, name, radius, length, center, axis, color, material,
+         up=(0, 1, 0), parent=None, collide=True):
+    """Any-orientation cylinder, built through part() so collide can be set."""
+    ax = tuple(float(v) for v in axis)
+    ln = math.sqrt(sum(v * v for v in ax)) or 1.0
+    if abs(ax[1] / ln) > 0.99:
+        up = (0, 0, 1)
+    return m.part(name, (length, radius * 2, radius * 2),
+                  cf=R.cf_axis(center, ax, up), color=color, material=material,
+                  shape="Cylinder", parent=parent, collide=collide)
+
+
+def seg_cyl(m, name, a, b, radius, color, material, parent=None, collide=True):
+    """A cylinder from point a to point b."""
+    ax = (b[0] - a[0], b[1] - a[1], b[2] - a[2])
+    length = math.sqrt(sum(v * v for v in ax))
+    mid = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2)
+    return hcyl(m, name, radius, length, mid, ax, color, material,
+                parent=parent, collide=collide)
+
+
+def tube(m, prefix, pts, radius, color, material, parent=None):
+    for i in range(len(pts) - 1):
+        seg_cyl(m, f"{prefix}_{i:02d}", pts[i], pts[i + 1], radius, color,
+                material, parent=parent)
+
+
+def bezier(p0, p1, ctrl, n):
+    """Quadratic bezier polyline from p0 to p1 through control point ctrl."""
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        pts.append(tuple(u * u * p0[k] + 2 * u * t * ctrl[k] + t * t * p1[k]
+                         for k in range(3)))
+    return pts
+
+
+def ring_segments(m, prefix, radius_y, ring_radius, count, seg_radius, colors,
+                  material, phase=0.0, collide=True):
+    """One horizontal ring of rope made from tangent cylinder segments."""
+    step = 2 * math.pi / count
+    seg_len = 2 * ring_radius * math.sin(step / 2) * 1.25
+    for i in range(count):
+        a = phase + i * step
+        pos = (ring_radius * math.cos(a), radius_y, ring_radius * math.sin(a))
+        tangent = (-math.sin(a), 0.0, math.cos(a))
+        jitter = 1.0 + 0.02 * math.sin(i * 2.7)
+        hcyl(m, f"{prefix}_{i:02d}", seg_radius * jitter, seg_len, pos, tangent,
+             colors[i % len(colors)], material, collide=collide)
+
+
+# ---------------------------------------------------------------- 1. crate
+def build_crate():
+    m = R.Model("WoodenCrate")
+    L, H, D = 2.0, 1.6, 2.0
+    post = 0.16
+    frame = m.group("Frame")
+
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            m.part(f"Post_{'L' if sx < 0 else 'R'}{'B' if sz < 0 else 'F'}",
+                   (post, H, post),
+                   R.CF.at(sx * (L / 2 - post / 2), H / 2, sz * (D / 2 - post / 2)),
+                   color=WOOD_DARK, material="Wood", parent=frame)
+
+    # face planks: 5 per side with visible gaps, both fronts and both sides
+    planks = m.group("Planks")
+    inner = L - 2 * post
+    ph, gap = 0.27, 0.03
+    for i 
