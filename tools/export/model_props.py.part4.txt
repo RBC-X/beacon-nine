@@ -1,0 +1,100 @@
+ 0.0),
+                     (side * 0.45, 1.30, 0.0), 6)
+        for i in range(len(pts) - 1):
+            seg_cyl(m, f"Bail_{'L' if side < 0 else 'R'}_{i}", pts[i], pts[i + 1],
+                    0.028, GALV_LIGHT if i % 2 == 0 else GALV, "Metal",
+                    parent=bail, collide=False)
+        m.cyl(f"BailLug_{'L' if side < 0 else 'R'}", 0.045, 0.06,
+              center=(side * 0.585, 0.95, 0), axis=(1, 0, 0),
+              color=GALV_DARK, material="Metal", parent=bail)
+
+    R.save_model(m, os.path.join(OUT, "coal_bucket.rbxmx"))
+
+
+# ---------------------------------------------------------------- 5. lantern
+def build_lantern():
+    m = R.Model("Lantern")
+    base = m.group("Base")
+    vcyl(m, "TankBase", 0.44, 0.06, (0, 0.03, 0), BRASS_DARK, "CorrodedMetal", base)
+    vcyl(m, "Tank", 0.415, 0.38, (0, 0.25, 0), BRASS_DARK, "Metal", base)
+    vcyl(m, "TankShoulder", 0.36, 0.06, (0, 0.46, 0), BRASS, "Metal", base)
+    vcyl(m, "FillerCap", 0.085, 0.07, (0.22, 0.46, 0.07), BRASS, "Metal", base)
+    m.cyl("WickKnob", 0.05, 0.08, center=(0.40, 0.30, 0), axis=(1, 0, 0),
+          color=BRASS_DARK, material="Metal", parent=base)
+    vcyl(m, "Burner", 0.30, 0.10, (0, 0.55, 0), TIN, "Metal", base)
+
+    # glass globe, dim amber, unlit
+    glass = m.group("Glass")
+    globe = R.CF.at(0, 0.95, 0)
+    m.part("Globe", (0.72, 0.54, 0.54),
+           R.CF(globe.p, ((0, 0, 1), (1, 0, 0), (0, 1, 0))),
+           color=GLASS_AMBER, material="Glass", shape="Cylinder",
+           transparency=0.55, reflectance=0.05, parent=glass)
+    neck = R.CF.at(0, 1.33, 0)
+    m.part("GlobeNeck", (0.07, 0.32, 0.32),
+           R.CF(neck.p, ((0, 0, 1), (1, 0, 0), (0, 1, 0))),
+           color=GLASS_AMBER, material="Glass", shape="Cylinder",
+           transparency=0.55, parent=glass)
+
+    # wire cage: four uprights and two hoops
+    cage = m.group("Cage")
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4
+        vcyl(m, f"CageRod_{i}", 0.018, 0.80,
+             (0.305 * math.cos(a), 0.95, 0.305 * math.sin(a)), TIN, "Metal", cage,
+             collide=False)
+    vcyl(m, "CageHoopLow", 0.315, 0.035, (0, 0.60, 0), TIN, "Metal", cage,
+         collide=False)
+    vcyl(m, "CageHoopHigh", 0.31, 0.035, (0, 1.31, 0), TIN, "Metal", cage,
+         collide=False)
+
+    # vented cap and finial
+    cap = m.group("Cap")
+    vcyl(m, "CapSkirt", 0.32, 0.08, (0, 1.37, 0), BRASS_DARK, "Metal", cap)
+    vcyl(m, "CapBody", 0.23, 0.12, (0, 1.47, 0), BRASS_DARK, "Metal", cap)
+    vcyl(m, "CapTop", 0.13, 0.05, (0, 1.55, 0), BRASS, "Metal", cap)
+    m.ball("Finial", 0.05, center=(0, 1.60, 0), color=BRASS,
+           material="Metal", parent=cap)
+    for i in range(4):
+        a = i * math.pi / 2
+        m.part(f"Vent_{i}", (0.06, 0.05, 0.02),
+               R.CF.at(0.21 * math.cos(a), 1.47, 0.21 * math.sin(a)).rotated(y=-(math.degrees(a) + 90)),
+               color=TIN, material="Metal", parent=cap, collide=False)
+
+    # rust bloom on the tank and cap
+    for i, (ang, y, h) in enumerate(((20, 0.14, 0.10), (150, 0.22, 0.14),
+                                     (265, 0.12, 0.08), (60, 1.47, 0.04))):
+        a = math.radians(ang)
+        r = 0.417 if y < 0.5 else 0.23
+        m.part(f"Rust_{i}", (0.09, h, 0.01),
+               R.CF.at(r * math.cos(a), y, r * math.sin(a)).rotated(y=-(ang + 90)),
+               color=RUST if i % 2 else RUST_DARK, material="CorrodedMetal",
+               collide=False)
+
+    # carrying bail: mounts on the tank shoulder, arch over the cap
+    bail = m.group("Bail")
+    pts = []
+    for i in range(13):
+        t = math.pi * i / 12
+        pts.append((0.40 * math.cos(t), 0.42 + 1.44 * math.sin(t), 0.0))
+    for i in range(len(pts) - 1):
+        seg_cyl(m, f"Bail_{i:02d}", pts[i], pts[i + 1], 0.020,
+                BRASS_DARK if i % 3 else TIN, "Metal", parent=bail,
+                collide=False)
+    for side in (-1, 1):
+        m.part(f"BailMount_{'L' if side < 0 else 'R'}", (0.06, 0.11, 0.13),
+               R.CF.at(side * 0.40, 0.42, 0), color=BRASS_DARK,
+               material="Metal", parent=bail)
+        m.cyl(f"BailPin_{'L' if side < 0 else 'R'}", 0.028, 0.10,
+              center=(side * 0.43, 0.42, 0), axis=(1, 0, 0), color=TIN,
+              material="Metal", parent=bail)
+
+    R.save_model(m, os.path.join(OUT, "lantern.rbxmx"))
+
+
+if __name__ == "__main__":
+    build_crate()
+    build_drum()
+    build_rope()
+    build_bucket()
+    build_lantern()

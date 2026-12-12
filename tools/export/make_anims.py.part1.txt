@@ -1,0 +1,157 @@
+"""Build The Keeper's two R15 animations.
+
+Sign conventions used below (Roblox R15, character faces -Z, joints start at
+rest with their local axes aligned to the world):
+
+  hip x   positive = thigh swings forward (-Z), negative = behind
+  knee x  negative = shin folds back (the only way a knee bends)
+  ankle x negative = toe points down, positive = toe lifts
+  shoulder x positive = arm swings forward, z lifts the arm out sideways
+  waist x negative = torso leans forward, z = side sway, y = twist
+  neck x  negative = head hangs forward
+  Root    may also carry translation for a low, bobbing hip
+
+The pose tables are (x, y, z) in degrees, or (x, y, z, tx, ty, tz) for Root.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import rbxlib as R  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ANIM_DIR = os.path.join(ROOT, "assets", "anims")
+
+
+def cf(value):
+    if len(value) == 6:
+        x, y, z, tx, ty, tz = value
+        return R.CF.angles(x, y, z).move(tx, ty, tz)
+    x, y, z = value
+    return R.CF.angles(x, y, z)
+
+
+def mirror(poses):
+    """Swap left and right, flip the sideways components."""
+    out = {}
+    for joint, value in poses.items():
+        if joint.startswith("Left"):
+            name = "Right" + joint[4:]
+        elif joint.startswith("Right"):
+            name = "Left" + joint[5:]
+        else:
+            name = joint
+        if len(value) == 6:
+            x, y, z, tx, ty, tz = value
+            out[name] = (x, -y, -z, -tx, ty, tz)
+        else:
+            x, y, z = value
+            out[name] = (x, -y, -z)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# KeeperWalk - 3.2 s cycle, two dragging strides
+# ---------------------------------------------------------------------------
+WALK_START = {
+    "Root": (-1, 0, 0, 0.0, -0.26, 0.0),
+    "Waist": (-13, 3, 2.5),
+    "Neck": (-24, 4, -5),
+    "LeftHip": (27, 0, 1),
+    "LeftKnee": (-10, 0, 0),
+    "LeftAnkle": (-6, 0, 0),
+    "RightHip": (-20, 0, -1),
+    "RightKnee": (-26, 0, 0),
+    "RightAnkle": (10, 0, 0),
+    "LeftShoulder": (-6, 0, 2),
+    "LeftElbow": (9, 0, 0),
+    "RightShoulder": (7, 0, -2),
+    "RightElbow": (12, 0, 0),
+}
+
+WALK_LOAD = {
+    "Root": (-2, 0, 0, -0.08, -0.30, 0.0),
+    "Waist": (-15, 2, 3.5),
+    "Neck": (-26, 3, -6),
+    "LeftHip": (18, 0, 1),
+    "LeftKnee": (-20, 0, 0),
+    "LeftAnkle": (-2, 0, 0),
+    "RightHip": (-26, 0, -1),
+    "RightKnee": (-48, 0, 0),
+    "RightAnkle": (16, 0, 0),
+    "LeftShoulder": (-5, 0, 2),
+    "LeftElbow": (8, 0, 0),
+    "RightShoulder": (6, 0, -2),
+    "RightElbow": (11, 0, 0),
+}
+
+WALK_PASS = {
+    "Root": (0, 0, 0, -0.02, -0.17, 0.0),
+    "Waist": (-12, 0, 0),
+    "Neck": (-22, 0, 0),
+    "LeftHip": (4, 0, 0),
+    "LeftKnee": (-8, 0, 0),
+    "LeftAnkle": (2, 0, 0),
+    "RightHip": (-4, 0, 0),
+    "RightKnee": (-62, 0, 0),
+    "RightAnkle": (20, 0, 0),
+    "LeftShoulder": (0, 0, 1),
+    "LeftElbow": (7, 0, 0),
+    "RightShoulder": (0, 0, -1),
+    "RightElbow": (10, 0, 0),
+}
+
+WALK_REACH = {
+    "Root": (1, 0, 0, 0.05, -0.23, 0.0),
+    "Waist": (-14, -2, -2.5),
+    "Neck": (-25, -3, 4),
+    "LeftHip": (-12, 0, 1),
+    "LeftKnee": (-6, 0, 0),
+    "LeftAnkle": (12, 0, 0),
+    "RightHip": (18, 0, -1),
+    "RightKnee": (-34, 0, 0),
+    "RightAnkle": (-8, 0, 0),
+    "LeftShoulder": (4, 0, 2),
+    "LeftElbow": (10, 0, 0),
+    "RightShoulder": (-4, 0, -2),
+    "RightElbow": (8, 0, 0),
+}
+
+
+def build_walk():
+    keys = [
+        (0.0, WALK_START),
+        (0.4, WALK_LOAD),
+        (0.8, WALK_PASS),
+        (1.2, WALK_REACH),
+        (1.6, mirror(WALK_START)),
+        (2.0, mirror(WALK_LOAD)),
+        (2.4, mirror(WALK_PASS)),
+        (2.8, mirror(WALK_REACH)),
+        (3.2, WALK_START),
+    ]
+    anim = R.Animation("KeeperWalk", loop=True, priority="Core")
+    for time, poses in keys:
+        anim.key(time, {j: cf(v) for j, v in poses.items()})
+    anim.save(os.path.join(ANIM_DIR, "keeper_walk.rbxmx"))
+    return anim
+
+
+# ---------------------------------------------------------------------------
+# KeeperIdle - 8 s of near stillness
+# ---------------------------------------------------------------------------
+IDLE_BASE = {
+    "Root": (-1, 0, 0, 0.0, -0.06, 0.0),
+    "Waist": (-9, 1, 1.5),
+    "Neck": (-16, 5, -7),
+    "LeftHip": (2, 0, 1),
+    "LeftKnee": (-9, 0, 0),
+    "LeftAnkle": (4, 0, 0),
+    "RightHip": (-2, 0, -1),
+    "RightKne
