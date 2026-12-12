@@ -1,0 +1,99 @@
+"""Fresnel lens assembly for the Beacon Nine lighthouse lantern room."""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import rbxlib as R  # noqa: E402
+from rbxlib import CF  # noqa: E402
+
+IRON = (56, 58, 58)
+IRON2 = (74, 74, 72)
+BRASS = (146, 116, 58)
+BRASS_D = (104, 80, 40)
+BRASS_L = (172, 142, 82)
+GLASS = (196, 214, 208)
+GLASS_D = (168, 196, 190)
+SOOT = (40, 38, 34)
+
+m = R.Model("FresnelLens")
+
+
+def prism_ring(parent, name, radius, y, count, size, material_color, transparency,
+               tilt=0.0, material="Glass"):
+    """Ring of lens prisms facing the centre, around Y."""
+    for i in range(count):
+        a = 360.0 * i / count
+        rad = math.radians(a)
+        cf = CF.at(radius * math.sin(rad), y, radius * math.cos(rad)) * CF.rot_y(a) * CF.rot_x(tilt)
+        m.part(f"{name} {i:02d}", size, cf, color=material_color, material=material,
+               transparency=transparency, reflectance=0.22, parent=parent)
+
+
+def ring_of_boxes(parent, name, radius, y, count, size, color, material, phase=0.0):
+    for i in range(count):
+        a = phase + 360.0 * i / count
+        rad = math.radians(a)
+        cf = CF.at(radius * math.sin(rad), y, radius * math.cos(rad)) * CF.rot_y(a)
+        m.part(f"{name} {i:02d}", size, cf, color=color, material=material, parent=parent)
+
+
+# ------------------------------------------------------------------ base
+base = m.group("Base")
+m.cyl("BaseRing", 2.98, 0.22, (0, 0.11, 0), axis=(0, 1, 0), up=(0, 0, 1), color=IRON,
+      material="CorrodedMetal", parent=base)
+m.cyl("BaseDrum", 2.86, 0.56, (0, 0.5, 0), axis=(0, 1, 0), up=(0, 0, 1), color=IRON2,
+      material="CorrodedMetal", parent=base)
+m.cyl("BaseTopPlate", 2.92, 0.14, (0, 0.85, 0), axis=(0, 1, 0), up=(0, 0, 1), color=IRON,
+      material="Metal", parent=base)
+for i in range(8):
+    a = math.radians(i * 45 + 22.5)
+    x, z = 2.76 * math.cos(a), 2.76 * math.sin(a)
+    m.part(f"BaseButtress {i}", (0.46, 0.62, 0.42),
+           CF.at(x, 0.52, z) * CF.rot_y(-math.degrees(a)), color=IRON,
+           material="CorrodedMetal", parent=base)
+    m.cyl(f"BaseBolt {i}", 0.1, 0.14, (x * 0.99, 0.94, z * 0.99), axis=(0, 1, 0), up=(0, 0, 1),
+          color=BRASS_D, material="CorrodedMetal", parent=base)
+# ------------------------------------------------------- rotating platform
+plat = m.group("Platform")
+m.cyl("PlatformRing", 2.45, 0.2, (0, 1.02, 0), axis=(0, 1, 0), up=(0, 0, 1), color=IRON2,
+      material="Metal", parent=plat)
+m.cyl("PlatformDeck", 2.3, 0.16, (0, 1.2, 0), axis=(0, 1, 0), up=(0, 0, 1), color=IRON,
+      material="Metal", parent=plat)
+# gear teeth around the platform rim
+for i in range(18):
+    a = math.radians(i * 20)
+    x, z = 2.52 * math.cos(a), 2.52 * math.sin(a)
+    m.part(f"DriveTooth {i}", (0.36, 0.2, 0.18),
+           CF.at(x, 1.02, z) * CF.rot_y(-math.degrees(a)), color=BRASS_D,
+           material="CorrodedMetal", parent=plat)
+for i in range(6):
+    a = math.radians(i * 60)
+    x, z = 1.55 * math.cos(a), 1.55 * math.sin(a)
+    m.part(f"DeckSpoke {i}", (0.16, 0.1, 1.5),
+           CF.at(x, 1.3, z) * CF.rot_y(-math.degrees(a)), color=IRON2,
+           material="Metal", parent=plat)
+m.cyl("DeckHub", 0.62, 0.24, (0, 1.36, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="CorrodedMetal", parent=plat)
+# drive pinion at the edge, engaged with the rim gear
+m.cyl("DrivePinion", 0.26, 0.44, (2.71, 1.05, 0.12), axis=(0, 1, 0), up=(0, 0, 1),
+      color=BRASS_D, material="CorrodedMetal", parent=plat)
+m.cyl("DrivePinionHub", 0.1, 0.5, (2.71, 1.05, 0.12), axis=(0, 1, 0), up=(0, 0, 1),
+      color=BRASS_L, material="Metal", parent=plat)
+m.cyl("ManualCrankHub", 0.17, 0.3, (1.72, 1.4, 0.62), axis=(0, 1, 0), up=(0, 0, 1),
+      color=BRASS_D, material="Metal", parent=plat)
+m.part("ManualCrankArm", (0.62, 0.1, 0.14), CF.at(1.42, 1.5, 0.62).rotated(y=12),
+       color=BRASS, material="CorrodedMetal", parent=plat)
+m.cyl("ManualCrankKnob", 0.1, 0.26, (1.13, 1.6, 0.5), axis=(0, 1, 0), up=(0, 0, 1),
+      color=(94, 70, 46), material="Wood", parent=plat)
+
+# ------------------------------------------------------------- brass frame
+frame = m.group("BrassFrame")
+# pedestal
+m.cyl("PedestalBase", 1.15, 0.34, (0, 1.44, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="CorrodedMetal", parent=frame)
+m.cyl("PedestalColumn", 0.72, 1.0, (0, 2.09, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS,
+      material="CorrodedMetal", parent=frame)
+m.cyl("PedestalCollar", 0.86, 0.18, (0, 2.64, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_L,
+      material="Metal", parent=frame)
+for i in range

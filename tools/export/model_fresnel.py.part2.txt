@@ -1,0 +1,87 @@
+(4):
+    a = math.radians(i * 90)
+    x, z = 0.8 * math.cos(a), 0.8 * math.sin(a)
+    m.part(f"PedestalBracket {i}", (0.18, 0.9, 0.18),
+           CF.at(x, 1.84, z) * CF.rot_y(-math.degrees(a)), color=BRASS_D,
+           material="CorrodedMetal", parent=frame)
+for i in range(4):
+    a = math.radians(i * 90)
+    m.cyl(f"PedestalBolt {i}", 0.055, 0.1,
+          (1.0 * math.cos(a), 1.57, 1.0 * math.sin(a)), axis=(0, 1, 0), up=(0, 0, 1),
+          color=BRASS_L, material="Metal", parent=frame)
+
+# vertical mullions and rings that carry the prisms
+MULL_R = 2.28
+for i in range(8):
+    a = math.radians(i * 45)
+    x, z = MULL_R * math.cos(a), MULL_R * math.sin(a)
+    m.part(f"Mullion {i}", (0.14, 3.02, 0.13),
+           CF.at(x, 4.0, z) * CF.rot_y(-math.degrees(a)), color=BRASS,
+           material="CorrodedMetal", parent=frame)
+    m.part(f"MullionFoot {i}", (0.3, 0.16, 0.3),
+           CF.at(x, 2.57, z) * CF.rot_y(-math.degrees(a)), color=BRASS_D,
+           material="CorrodedMetal", parent=frame)
+    if i % 4 == 0:
+        m.cyl(f"MullionRivet {i}", 0.06, 0.1, (x * 0.97, 3.4, z * 0.97), axis=(0, 1, 0), up=(0, 0, 1),
+              color=BRASS_L, material="Metal", parent=frame)
+
+for i, (y, r) in enumerate(((2.62, 2.3), (3.5, 2.34), (4.5, 2.34), (5.42, 2.3))):
+    seg = 8
+    arc = 2 * math.pi * r / seg * 1.06
+    for j in range(seg):
+        a = 360.0 * j / seg + 180.0 / seg
+        rad = math.radians(a)
+        x, z = r * math.sin(rad), r * math.cos(rad)
+        m.part(f"TierBand {i}-{j}", (arc, 0.11, 0.17),
+               CF.at(x, y, z) * CF.rot_y(a), color=BRASS,
+               material="CorrodedMetal", parent=frame)
+# base and crown collars
+m.cyl("LensBaseCollar", 2.2, 0.2, (0, 2.58, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="CorrodedMetal", parent=frame)
+m.cyl("CrownRing", 2.16, 0.18, (0, 5.5, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS,
+      material="CorrodedMetal", parent=frame)
+m.cyl("CrownDrum", 1.55, 0.26, (0, 5.7, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="CorrodedMetal", parent=frame)
+m.cyl("CrownStep", 1.05, 0.16, (0, 5.9, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS,
+      material="Metal", parent=frame)
+m.cyl("CrownVent", 0.55, 0.2, (0, 5.98, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="Metal", parent=frame)
+m.ball("CrownFinial", 0.16, (0, 6.0, 0), color=BRASS_L, material="Metal", parent=frame)
+
+# ------------------------------------------------------------------ lens
+lens = m.group("Lens")
+# lower catadioptric tier: strongly tilted prisms
+prism_ring(lens, "LowerPrism", 2.06, 2.86, 16, (0.72, 0.34, 0.2), GLASS_D, 0.62, tilt=34)
+prism_ring(lens, "LowerPrismB", 1.94, 3.14, 16, (0.7, 0.32, 0.18), GLASS, 0.6, tilt=22)
+# dioptric belt: near-vertical panels, the brightest part of the lens
+prism_ring(lens, "BeltPanel", 2.02, 3.75, 18, (0.68, 0.62, 0.16), GLASS, 0.5, tilt=4)
+prism_ring(lens, "BeltPanelUpper", 2.02, 4.18, 18, (0.68, 0.44, 0.16), GLASS, 0.5, tilt=-3)
+# upper catadioptric tier
+prism_ring(lens, "UpperPrism", 1.96, 4.68, 16, (0.72, 0.34, 0.18), GLASS, 0.6, tilt=-20)
+prism_ring(lens, "UpperPrismB", 2.04, 4.96, 16, (0.72, 0.32, 0.2), GLASS_D, 0.63, tilt=-33)
+# inner glass cylinder, faint
+m.cyl("InnerGlass", 1.32, 2.9, (0, 4.05, 0), axis=(0, 1, 0), up=(0, 0, 1), color=GLASS, material="Glass",
+      transparency=0.88, reflectance=0.2, parent=lens)
+m.cyl("InnerGlassCap", 1.36, 0.12, (0, 2.62, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="Metal", parent=lens)
+# brass clamp strips between prisms
+for i in range(8):
+    a = 360.0 * i / 8 + 22
+    rad = math.radians(a)
+    m.part(f"ClampStrip {i}", (0.07, 2.42, 0.1),
+           CF.at(2.12 * math.sin(rad), 3.86, 2.12 * math.cos(rad)) * CF.rot_y(a),
+           color=BRASS, material="CorrodedMetal", parent=lens)
+
+# ------------------------------------------------------------------ lamp
+lamp = m.group("Lamp")
+m.cyl("LampBase", 0.52, 0.36, (0, 2.9, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_D,
+      material="CorrodedMetal", parent=lamp)
+m.cyl("BurnerBody", 0.43, 0.4, (0, 3.23, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS,
+      material="Metal", parent=lamp)
+m.cyl("BurnerCollar", 0.5, 0.1, (0, 3.45, 0), axis=(0, 1, 0), up=(0, 0, 1), color=BRASS_L,
+      material="Metal", parent=lamp)
+m.cyl("Chimney", 0.33, 0.95, (0, 3.95, 0), axis=(0, 1, 0), up=(0, 0, 1), color=GLASS,
+      material="Glass", transparency=0.68, reflectance=0.25, parent=lamp)
+m.ball("Mantle", 0.12, (0, 3.61, 0), color=(214, 206, 190), material="Fabric",
+       parent=lamp)
+m.cyl("ChimneyCap", 0.2, 0.14, (0, 4.45
