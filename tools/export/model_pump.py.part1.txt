@@ -1,0 +1,91 @@
+"""Water pump, cast iron, hand lever. ~3 x 2 x 2 studs."""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import rbxlib as R  # noqa: E402
+
+IRON = (70, 68, 64)
+IRON_LT = (78, 76, 71)
+IRON_DK = (54, 52, 49)
+PAINT = (60, 63, 61)
+RUST = (104, 60, 38)
+BRASS = (130, 108, 68)
+STEEL = (74, 78, 80)
+DARK = (32, 30, 28)
+
+
+def cyl(m, name, r, length, center, axis=(1, 0, 0), color=IRON,
+        material="Metal", collide=False):
+    return m.part(name, (length, r * 2, r * 2), cf=R.cf_axis(center, axis),
+                  color=color, material=material, shape="Cylinder", collide=collide)
+
+
+def bolt_ring(m, prefix, center, axis, ring, r=0.042, length=0.06, count=8, start=0.0):
+    axis = tuple(float(v) for v in axis)
+    n = math.sqrt(sum(v * v for v in axis)) or 1.0
+    axis = tuple(v / n for v in axis)
+    helper = (0, 1, 0) if abs(axis[1]) < 0.9 else (1, 0, 0)
+    u = (helper[1] * axis[2] - helper[2] * axis[1],
+         helper[2] * axis[0] - helper[0] * axis[2],
+         helper[0] * axis[1] - helper[1] * axis[0])
+    un = math.sqrt(sum(v * v for v in u)) or 1.0
+    u = tuple(v / un for v in u)
+    v = (axis[1] * u[2] - axis[2] * u[1],
+         axis[2] * u[0] - axis[0] * u[2],
+         axis[0] * u[1] - axis[1] * u[0])
+    for i in range(count):
+        a = start + 2 * math.pi * i / count
+        pos = tuple(center[k] + u[k] * math.cos(a) * ring + v[k] * math.sin(a) * ring
+                    for k in range(3))
+        cyl(m, f"{prefix}{i+1}", r, length, pos, axis, STEEL)
+
+
+m = R.Model("WaterPump")
+
+# ------------------------------------------------------------------- base
+m.part("BasePlate", (2.90, 0.12, 1.70), R.CF.at(0, 0.06, 0), PAINT, "Slate")
+m.part("BaseRibF", (2.80, 0.06, 0.10), R.CF.at(0, 0.15, -0.72), PAINT, "Slate")
+m.part("BaseRibB", (2.80, 0.06, 0.10), R.CF.at(0, 0.15, 0.72), PAINT, "Slate")
+for i, (x, z) in enumerate([(-1.25, -0.68), (1.25, -0.68), (-1.25, 0.68), (1.25, 0.68)]):
+    cyl(m, f"BaseBolt{i+1}", 0.05, 0.04, (x, 0.145, z), (0, 1, 0), STEEL)
+    m.part(f"BasePad{i+1}", (0.24, 0.02, 0.24), R.CF.at(x, 0.011, z), IRON_DK, "Slate")
+
+# ------------------------------------------------------------------- body
+m.part("Pedestal", (0.70, 0.30, 0.90), R.CF.at(0, 0.27, 0), IRON_LT, "Metal")
+m.part("PedestalCap", (0.90, 0.10, 1.00), R.CF.at(0, 0.46, 0), IRON, "Metal")
+cyl(m, "PumpBarrel", 0.52, 1.10, (0, 0.78, 0), (0, 0, 1), IRON, "Metal")
+cyl(m, "BarrelBand", 0.55, 0.12, (0, 0.78, 0.02), (0, 0, 1), IRON_DK, "Metal")
+for i, z in enumerate((-0.49, 0.49)):
+    cyl(m, f"CasingHalf{i+1}", 0.48, 0.16, (0, 0.78, z), (0, 0, 1), IRON_LT, "Metal")
+for i, z in enumerate((-0.57, 0.57)):
+    cyl(m, f"CasingFlange{i+1}", 0.56, 0.07, (0, 0.78, z), (0, 0, 1), IRON_DK, "Metal")
+    bolt_ring(m, f"CasingBolt{'F' if z < 0 else 'B'}", (0, 0.78, z * 1.05),
+              (0, 0, 1), 0.44, 0.036, 0.05, 8, start=0.19)
+
+# top dome and discharge
+cyl(m, "TopDome", 0.34, 0.32, (0, 1.38, 0), (0, 1, 0), IRON, "Metal")
+cyl(m, "DischargeFlange", 0.27, 0.08, (0, 1.56, 0), (0, 1, 0), IRON_DK, "Metal")
+cyl(m, "DischargeRiser", 0.19, 0.34, (0, 1.74, 0), (0, 1, 0), IRON_LT, "Metal")
+cyl(m, "DischargeLip", 0.23, 0.07, (0, 1.94, 0), (0, 1, 0), IRON_DK, "Metal")
+bolt_ring(m, "DischargeBolt", (0, 1.60, 0), (0, 1, 0), 0.20, 0.03, 0.05, 6, start=0.5)
+
+# suction and delivery branches
+cyl(m, "SuctionPipe", 0.20, 0.60, (-1.02, 0.68, 0), (1, 0, 0), IRON_LT, "Metal")
+cyl(m, "SuctionFlange", 0.30, 0.08, (-1.34, 0.68, 0), (1, 0, 0), IRON_DK, "Metal")
+bolt_ring(m, "SuctionBolt", (-1.40, 0.68, 0), (1, 0, 0), 0.23, 0.032, 0.05, 6)
+m.part("SuctionFoot", (0.22, 0.34, 0.24), R.CF.at(-0.90, 0.38, 0), IRON, "Metal")
+cyl(m, "DeliveryPipe", 0.17, 0.55, (1.05, 0.90, 0), (1, 0, 0), IRON_LT, "Metal")
+cyl(m, "DeliveryFlange", 0.27, 0.08, (1.36, 0.90, 0), (1, 0, 0), IRON_DK, "Metal")
+bolt_ring(m, "DeliveryBolt", (1.41, 0.90, 0), (1, 0, 0), 0.20, 0.03, 0.05, 6, start=0.5)
+m.part("DeliveryBracket", (0.16, 0.36, 0.20), R.CF.at(0.94, 0.48, 0), IRON, "Metal")
+
+# ------------------------------------------------------------------- piston / gland
+cyl(m, "PistonRod", 0.055, 0.60, (0, 0.78, 0.62), (0, 0, 1), STEEL)
+cyl(m, "StuffBoxA", 0.17, 0.08, (0, 0.78, 0.58), (0, 0, 1), IRON_DK, "Metal")
+cyl(m, "StuffBoxB", 0.15, 0.07, (0, 0.78, 0.66), (0, 0, 1), IRON, "Metal")
+cyl(m, "GlandRing", 0.12, 0.06, (0, 0.78, 0.73), (0, 0, 1), BRASS, "Metal")
+m.part("Crosshead", (0.18, 0.18, 0.14), R.CF.at(0, 0.78, 0.87), IRON_LT, "Metal")
+m.part("GlandStudL", (0.03, 0.30, 0.03), R.CF.at(-0.17, 0.78, 0.62), BRASS, "Metal")
+m.part("GlandStudR", (0.03, 0.30, 0.03), R.CF.at(0.17, 0

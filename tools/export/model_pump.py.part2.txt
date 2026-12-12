@@ -1,0 +1,29 @@
+.78, 0.62), BRASS, "Metal")
+
+# ------------------------------------------------------------------- hand lever
+for i, x in enumerate((-0.18, 0.18)):
+    m.part(f"LeverBracket{i+1}", (0.09, 0.36, 0.12), R.CF.at(x, 1.02, 0.62), IRON, "Metal")
+cyl(m, "LeverPivot", 0.05, 0.50, (0, 1.06, 0.62), (1, 0, 0), STEEL)
+m.part("LeverArm", (0.07, 0.95, 0.10), R.CF.at(0, 1.52, 0.78).rotated(x=20), IRON_LT, "Metal")
+m.part("LeverHead", (0.10, 0.14, 0.12), R.CF.at(0, 1.95, 0.94), IRON_DK, "Metal")
+cyl(m, "LeverGrip", 0.055, 0.26, (0, 1.96, 1.06), (1, 0, 0), (86, 72, 50), "Metal")
+m.part("LinkRod", (0.05, 0.10, 0.34), R.CF.at(0, 0.92, 0.82).rotated(x=-18), STEEL, "Metal")
+
+# ------------------------------------------------------------------- weathering
+for i, (name, size, pos) in enumerate([
+    ("RustPatchF", (0.30, 0.16, 0.008), (-0.10, 0.62, -0.598)),
+    ("RustPatchB", (0.26, 0.20, 0.008), (0.12, 0.70, 0.598)),
+    ("RustPatchBase", (0.42, 0.006, 0.14), (0.62, 0.122, -0.48)),
+    ("RustPatchTop", (0.16, 0.008, 0.16), (-0.22, 1.525, 0.02)),
+]):
+    m.part(name, size, R.CF.at(*pos), RUST, "CorrodedMetal")
+m.part("SaltCrust", (0.26, 0.05, 0.14), R.CF.at(0.55, 0.145, -0.30), (150, 148, 138), "Slate")
+cyl(m, "BleedPlug", 0.045, 0.07, (-0.19, 1.63, 0.10), (0, 1, 0), BRASS, "Metal")
+m.part("DataPlate", (0.22, 0.12, 0.008), R.CF.at(0, 0.78, -0.612), BRASS, "Metal", reflectance=0.08)
+cyl(m, "HandWheel", 0.17, 0.045, (-0.73, 0.78, 0.30), (1, 0, 0), IRON_DK, "Metal")
+cyl(m, "WheelHub", 0.05, 0.07, (-0.735, 0.78, 0.30), (1, 0, 0), STEEL)
+cyl(m, "WheelShaft", 0.04, 0.24, (-0.62, 0.78, 0.30), (1, 0, 0), STEEL)
+m.part("WheelSpokeA", (0.03, 0.34, 0.04), R.CF.at(-0.72, 0.78, 0.30), IRON, "Metal")
+m.part("WheelSpokeB", (0.03, 0.04, 0.34), R.CF.at(-0.72, 0.78, 0.30), IRON, "Metal")
+
+R.save_model(m, "tools/src/water_pump.rbxmx")
