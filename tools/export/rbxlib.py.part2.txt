@@ -1,0 +1,134 @@
+ade perpendicular to ax; pick another up if they are parallel
+    d = ax[0] * ux + ax[1] * uy + ax[2] * uz
+    if abs(d) > 0.999:
+        ux, uy, uz = (0.0, 0.0, 1.0) if abs(ax[2]) < 0.9 else (1.0, 0.0, 0.0)
+        d = ax[0] * ux + ax[1] * uy + ax[2] * uz
+    by = (ux - ax[0] * d, uy - ax[1] * d, uz - ax[2] * d)
+    bn = math.sqrt(sum(v * v for v in by))
+    if bn < 1e-6:
+        raise ValueError(f"cannot build CFrame for axis {axis}")
+    by = tuple(v / bn for v in by)
+    bz = (
+        ax[1] * by[2] - ax[2] * by[1],
+        ax[2] * by[0] - ax[0] * by[2],
+        ax[0] * by[1] - ax[1] * by[0],
+    )
+    return CF(pos, ((ax[0], by[0], bz[0]), (ax[1], by[1], bz[1]), (ax[2], by[2], bz[2])))
+
+
+# --------------------------------------------------------------------------
+# XML nodes
+# --------------------------------------------------------------------------
+class Node:
+    def __init__(self, cls, name):
+        self.cls = cls
+        self.name = name
+        self.props: list[tuple[str, str, object]] = []
+        self.children: list[Node] = []
+        self.ref: str | None = None
+
+    def prop(self, kind, key, value):
+        self.props.append((kind, key, value))
+        return self
+
+    def add(self, child):
+        self.children.append(child)
+        return child
+
+    # ----- serialisation --------------------------------------------------
+    def xml(self, indent=0):
+        pad = "\t" * indent
+        if self.ref is None:
+            self.ref = next_ref()
+        pad2 = "\t" * (indent + 1)
+        out = [f'{pad}<Item class="{self.cls}" referent="{self.ref}">']
+        out.append(f"{pad2}<Properties>")
+        out.append(f'{pad2}\t<string name="Name">{escape(self.name)}</string>')
+        for kind, key, value in self.props:
+            out.append(pad2 + "\t" + prop_xml(kind, key, value))
+        out.append(f"{pad2}</Properties>")
+        for child in self.children:
+            out.append(child.xml(indent + 1))
+        out.append(f"{pad}</Item>")
+        return "\n".join(out)
+
+
+_counter = [0]
+
+
+def next_ref():
+    _counter[0] += 1
+    return f"RBX{_counter[0]:X}"
+
+
+def prop_xml(kind, key, value):
+    if kind == "string":
+        return f'<string name="{key}">{escape(str(value))}</string>'
+    if kind == "bool":
+        return f'<bool name="{key}">{"true" if value else "false"}</bool>'
+    if kind == "float":
+        return f'<float name="{key}">{float(value)!r}</float>'
+    if kind == "int":
+        return f'<int name="{key}">{int(value)}</int>'
+    if kind == "token":
+        return f'<token name="{key}">{int(value)}</token>'
+    if kind == "ref":
+        return f'<Ref name="{key}">{value}</Ref>'
+    if kind == "Vector3":
+        x, y, z = value
+        return (
+            f'<Vector3 name="{key}"><X>{x:.4f}</X><Y>{y:.4f}</Y>'
+            f"<Z>{z:.4f}</Z></Vector3>"
+        )
+    if kind == "CFrame":
+        x, y, z = value.p
+        r = value.r
+        return (
+            f'<CoordinateFrame name="{key}"><X>{x:.4f}</X><Y>{y:.4f}</Y>'
+            f"<Z>{z:.4f}</Z>"
+            f"<R00>{r[0][0]:.6f}</R00><R01>{r[0][1]:.6f}</R01><R02>{r[0][2]:.6f}</R02>"
+            f"<R10>{r[1][0]:.6f}</R10><R11>{r[1][1]:.6f}</R11><R12>{r[1][2]:.6f}</R12>"
+            f"<R20>{r[2][0]:.6f}</R20><R21>{r[2][1]:.6f}</R21><R22>{r[2][2]:.6f}</R22>"
+            f"</CoordinateFrame>"
+        )
+    if kind == "Color3uint8":
+        r, g, b = value[:3]
+        v = (255 << 24) | (int(r) << 16) | (int(g) << 8) | int(b)
+        return f'<Color3uint8 name="{key}">{v}</Color3uint8>'
+    raise ValueError(f"unknown property kind {kind} for {key}")
+
+
+def model_doc(root: Node, version=4):
+    _counter[0] = 0
+    body = []
+    i = 0
+    # serialise twice: first pass hands out refs, second writes them
+    root.xml(0)
+    body.append(root.xml(0))
+    return (
+        '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+        'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" '
+        f'version="{version}">\n<External>null</External>\n<External>nil</External>\n'
+        + "\n".join(body)
+        + "\n</roblox>\n"
+    )
+
+
+# --------------------------------------------------------------------------
+# part helpers
+# --------------------------------------------------------------------------
+class Model(Node):
+    def __init__(self, name):
+        super().__init__("Model", name)
+
+    def part(
+        self,
+        name,
+        size,
+        cf=None,
+        color=(128, 128, 128),
+        material="Plastic",
+        shape="Block",
+        transparency=0.0,
+        reflectanc
