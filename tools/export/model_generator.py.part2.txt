@@ -1,0 +1,63 @@
+0.10), (0, 1, 0), BRASS)
+
+# ------------------------------------------------------------------- exhaust
+cyl(m, "ExhaustStub", 0.075, 0.50, (-1.05, 1.62, 0.85), (0, 0, 1), (52, 46, 40), "CorrodedMetal")
+cyl(m, "Muffler", 0.17, 0.40, (-1.05, 1.87, 1.02), (0, 1, 0), (48, 44, 40), "CorrodedMetal")
+cyl(m, "MufflerClamp", 0.185, 0.06, (-1.05, 2.02, 1.02), (0, 1, 0), (44, 40, 37), "Metal")
+cyl(m, "ExhaustPipe", 0.075, 1.70, (-1.05, 2.90, 1.02), (0, 1, 0), (46, 42, 38), "CorrodedMetal")
+cyl(m, "RainCap", 0.145, 0.12, (-1.05, 3.81, 1.02), (0, 1, 0), (40, 38, 35), "CorrodedMetal")
+cyl(m, "CapRim", 0.115, 0.05, (-1.05, 3.885, 1.02), (0, 1, 0), (36, 34, 32), "Metal")
+
+# ------------------------------------------------------------------- fuel tank
+cyl(m, "FuelTank", 0.45, 1.70, (-1.35, 2.45, -0.45), (1, 0, 0), PAINT, "SmoothPlastic")
+for i, z in enumerate((-0.70, -0.20)):
+    cyl(m, f"TankBand{i+1}", 0.465, 0.05, (-1.35, 2.45, z), (1, 0, 0), PAINT_DK, "Metal")
+for i, x in enumerate((-2.05, -0.65)):
+    m.part(f"TankPost{i+1}", (0.11, 0.62, 0.11), R.CF.at(x, 1.71, -0.45), STEEL_DK, "Metal")
+    m.part(f"TankFoot{i+1}", (0.20, 0.05, 0.20), R.CF.at(x, 1.425, -0.45), STEEL_DK, "Metal")
+    m.part(f"TankStrap{i+1}", (0.06, 0.30, 0.24), R.CF.at(x, 1.99, -0.45), PAINT_DK, "Metal")
+cyl(m, "FillerCap", 0.09, 0.08, (-1.85, 2.93, -0.40), (0, 1, 0), (86, 74, 52), "Metal")
+cyl(m, "FillerNeck", 0.055, 0.06, (-1.85, 2.885, -0.40), (0, 1, 0), PAINT_DK, "Metal")
+# fuel valve visible at the tank outlet
+cyl(m, "ValveBody", 0.06, 0.16, (-0.62, 2.14, -0.62), (0, 0, 1), (104, 66, 42), "CorrodedMetal")
+cyl(m, "ValveStem", 0.028, 0.14, (-0.62, 2.14, -0.74), (0, 0, 1), BRASS)
+m.part("ValveLever", (0.22, 0.035, 0.045), R.CF.at(-0.72, 2.14, -0.78).rotated(y=14), (108, 72, 46), "CorrodedMetal")
+cyl(m, "FuelDropPipe", 0.03, 0.42, (-0.62, 1.93, -0.62), (0, 1, 0), BRASS)
+cyl(m, "FuelFeedPipe", 0.03, 0.52, (-0.88, 1.72, -0.62), (1, 0, 0), BRASS)
+cyl(m, "FuelRiser", 0.028, 0.36, (-1.13, 1.73, -0.62), (0, 1, 0), BRASS)
+cyl(m, "FuelLink", 0.028, 0.50, (-1.13, 1.90, -0.37), (0, 0, 1), BRASS)
+
+# ------------------------------------------------------------------- alternator
+cyl(m, "AltBody", 0.60, 1.05, (0.55, 0.95, 0), (1, 0, 0), (58, 62, 63), "Metal")
+cyl(m, "AltEndBellF", 0.62, 0.06, (0.06, 0.95, 0), (1, 0, 0), STEEL, "Metal")
+cyl(m, "AltEndBellB", 0.62, 0.06, (1.04, 0.95, 0), (1, 0, 0), STEEL, "Metal")
+bolt_ring(m, "AltBolt", (1.075, 0.95, 0), (1, 0, 0), 0.50, 0.045, 0.04, 6)
+m.part("TerminalBox", (0.24, 0.20, 0.20), R.CF.at(0.55, 1.58, -0.10), STEEL_DK, "Metal")
+for i, z in enumerate((-0.06, 0.06)):
+    cyl(m, f"TermStud{i+1}", 0.022, 0.06, (0.55 + z, 1.70, -0.10), (0, 1, 0), BRASS)
+cyl(m, "Coupling", 0.22, 0.32, (-0.06, 0.95, 0), (1, 0, 0), STEEL_DK, "Metal")
+m.part("AltFootF", (0.90, 0.10, 0.18), R.CF.at(0.55, 0.32, -0.50), STEEL_DK, "Metal")
+m.part("AltFootB", (0.90, 0.10, 0.18), R.CF.at(0.55, 0.32, 0.50), STEEL_DK, "Metal")
+
+# ------------------------------------------------------------------- radiator
+m.part("RadBottomTank", (0.18, 0.26, 2.00), R.CF.at(1.90, 0.56, 0), (48, 50, 49), "Metal")
+m.part("RadTopTank", (0.18, 0.26, 2.00), R.CF.at(1.90, 1.74, 0), (48, 50, 49), "Metal")
+for i in range(11):
+    z = -0.95 + i * 0.19
+    m.part(f"RadFin{i+1}", (0.16, 1.12, 0.035), R.CF.at(1.90, 1.15, z), (40, 44, 45), "Metal")
+for i, z in enumerate((-1.01, 1.01)):
+    m.part(f"RadFrame{i+1}", (0.19, 1.34, 0.05), R.CF.at(1.90, 1.15, z), STEEL_DK, "Metal")
+cyl(m, "RadCap", 0.07, 0.07, (1.90, 1.90, 0), (0, 1, 0), (86, 74, 52), "Metal")
+cyl(m, "TopHose", 0.075, 0.62, (1.58, 1.70, 0.42), (1, 0, 0), (34, 32, 30), "SmoothPlastic")
+cyl(m, "BottomHose", 0.075, 0.55, (1.62, 0.60, -0.40), (1, 0, 0), (34, 32, 30), "SmoothPlastic")
+m.part("RadFootF", (0.30, 0.20, 0.14), R.CF.at(1.90, 0.36, -0.80), STEEL_DK, "Metal")
+m.part("RadFootB", (0.30, 0.20, 0.14), R.CF.at(1.90, 0.36, 0.80), STEEL_DK, "Metal")
+
+# ------------------------------------------------------------------- control box
+m.part("ControlPlinth", (0.55, 0.22, 0.70), R.CF.at(2.42, 0.37, 0.20), PAINT_DK, "Metal")
+m.part("ControlBox", (0.55, 0.85, 0.70), R.CF.at(2.42, 0.90, 0.20), PAINT, "SmoothPlastic")
+m.part("ControlDoor", (0.03, 0.60, 0.50), R.CF.at(2.14, 0.90, 0.20), PAINT_DK, "SmoothPlastic")
+cyl(m, "GaugeA", 0.09, 0.05, (2.11, 1.06, 0.10), (1, 0, 0), (120, 112, 84), "Metal")
+cyl(m, "GaugeAGlass", 0.075, 0.02, (2.08, 1.06, 0.10), (1, 0, 0), (150, 160, 158), "Glass", transparency=0.5)
+cyl(m, "GaugeB", 0.07, 0.05, (2.11, 0.84, 0.10), (1, 0, 0), (120, 112, 84), "Metal")
+m.part("ControlLever", (0.05, 0.12, 0.03), R.CF.at(2.
