@@ -4,8 +4,8 @@
 	Night, fog and a cold palette. This runs on the server at start, so every
 	player sees the same weather.
 
-	One thing cannot be set from a script: Lighting.Technology. Set it once in
-	Studio to "Future" for the best shadows (see README).
+	Lighting.Technology cannot be set from a script. The build sets it to
+	"Future" from default.project.json, so no Studio step is needed.
 ]]
 
 local Lighting = game:GetService("Lighting")

@@ -97,17 +97,34 @@ Studio without a rebuild.
 
 ---
 
-## 3. Studio settings, one time
+## 3. Studio settings: already set by the build
+
+The build sets **Lighting → Technology** to **Future** for you, from
+`default.project.json`:
+
+```json
+"Lighting": {
+  "$className": "Lighting",
+  "$properties": {
+    "Technology": "Future"
+  }
+},
+```
+
+So Studio does not show the "Lighting Technology Migration" dialog, and Play
+starts with no manual step. To prove it, open `BeaconNine.rbxlx` in a text
+editor and look for this line inside the Lighting item:
+
+```xml
+<token name="Technology">4</token>
+```
+
+`4` is `Enum.Technology.Future`. This is true for every build, and after a
+`rojo serve` sync. Do not set it by hand.
 
 The code sets night, fog, atmosphere and the cold colour grade on the server
-at start. One setting cannot be changed from a script:
-
-1. Select **Lighting** in the Explorer.
-2. Set **Technology** to **Future**.
-3. Save the place if you want to keep it.
-
-Nothing else is required. Do not add a Sky; the default night sky with fog is
-what the chapter is tuned for.
+at start. Nothing else is required. Do not add a Sky; the default night sky
+with fog is what the chapter is tuned for.
 
 ---
 
@@ -276,3 +293,12 @@ machine room door. The Output window prints when the encounter ends.
 
 **Studio says the place is an older format.** Build with the command above
 instead of using an old saved file; `BeaconNine.rbxlx` is generated.
+
+**Studio asks to save the place when you close it.** Nothing in this
+repository writes to the place at load time. The dirty state comes from the
+`FreebuffPlayTest` plugin in `%LOCALAPPDATA%\Roblox\Plugins`. When a place
+opens, that plugin sets
+`Workspace:SetAttribute("PlayTestTrigger", ...)`, and Studio counts that as
+an edit. The plugin is a local tool, not part of this repository, so the
+repository does not change it. Close the place without saving, or remove that
+plugin from the folder, to stop the prompt.
