@@ -2,10 +2,15 @@
 	SoundConfig.luau
 
 	Every sound the game can play is listed here.
-	Every SoundId is empty on purpose: this build ships with no audio assets.
 
-	To add a sound later:
-	 1. Upload it to Roblox (or pick a free Creator Store sound).
+	The eleven sounds in `assets/audio/` are built by `tools/make_audio.py` and
+	named in SoundConfig.Files below. Roblox cannot play a local .ogg file: a
+	sound needs an uploaded asset id. So every SoundId is still empty, and every
+	slot that has a file is marked NeedsUpload.
+
+	To finish the audio:
+	 1. Upload the .ogg from `assets/audio/` to Roblox (Creator Dashboard ->
+	    Development Items -> Audio, or Studio's Asset Manager).
 	 2. Copy its asset id, e.g. "rbxassetid://1234567890".
 	 3. Paste it into the SoundId of the slot below. Nothing else changes.
 
@@ -256,6 +261,15 @@ SoundConfig.Slots = {
 		Purpose = "The hall locker door, opening or closing from the inside.",
 	},
 	{
+		-- Not used by a script yet. The file is built, and the metal hatch of
+		-- Chapter 2 is the first thing that will play it.
+		Key = "MetalHatch",
+		Category = "World",
+		SoundId = "",
+		Volume = 0.7,
+		Purpose = "Heavy steel hatch: two clanks, a scrape and a boom.",
+	},
+	{
 		Key = "RadioSwitch",
 		Category = "World",
 		SoundId = "",
@@ -360,6 +374,29 @@ SoundConfig.Slots = {
 	},
 }
 
+-- The built files in assets/audio/, by slot key. Local paths only: Roblox
+-- needs an uploaded asset id in SoundId before any of these can play.
+SoundConfig.Files = {
+	AmbientSea = "assets/audio/ocean_against_rock.ogg",
+	AmbientWind = "assets/audio/wind_open_rock.ogg",
+	Foghorn = "assets/audio/distant_foghorn.ogg",
+	GeneratorHum = "assets/audio/generator_hum_loop.ogg",
+	RadioStatic = "assets/audio/radio_static_loop.ogg",
+	-- One stand-in burst for all four voice slots until real takes exist.
+	VoiceBurst1Mette = "assets/audio/radio_voice_burst.ogg",
+	VoiceBurst1Copy = "assets/audio/radio_voice_burst.ogg",
+	VoiceBurst2Ivar = "assets/audio/radio_voice_burst.ogg",
+	VoiceBurst3Copy = "assets/audio/radio_voice_burst.ogg",
+	FootstepWetWood1 = "assets/audio/footsteps_timber_wet.ogg",
+	FootstepWetWood2 = "assets/audio/footsteps_timber_wet.ogg",
+	FootstepWetWood3 = "assets/audio/footsteps_timber_wet.ogg",
+	FootstepGravel1 = "assets/audio/footsteps_rock_wet.ogg",
+	FootstepGravel2 = "assets/audio/footsteps_rock_wet.ogg",
+	DoorMetal = "assets/audio/door_creak_heavy.ogg",
+	MetalHatch = "assets/audio/metal_hatch.ogg",
+	HallLanternSwitch = "assets/audio/lamp_switch_click.ogg",
+}
+
 -- Quick lookup by key, built once.
 SoundConfig.ByKey = {}
 -- Footstep slots grouped by surface name, built once.
@@ -367,6 +404,8 @@ SoundConfig.FootstepsBySurface = {}
 
 for _, slot in ipairs(SoundConfig.Slots) do
 	SoundConfig.ByKey[slot.Key] = slot
+	slot.File = SoundConfig.Files[slot.Key]
+	slot.NeedsUpload = slot.File ~= nil and slot.SoundId == ""
 	if slot.Category == "Footstep" then
 		local surface = slot.Surface or "WetWood"
 		SoundConfig.FootstepsBySurface[surface] = SoundConfig.FootstepsBySurface[surface] or {}

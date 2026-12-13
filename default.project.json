@@ -7,6 +7,42 @@
       "$className": "ReplicatedStorage",
       "Shared": {
         "$path": "src/shared"
+      },
+      "Assets": {
+        "$className": "Folder",
+        "Models": {
+          "$className": "Folder",
+          "WoodenCrate": {
+            "$path": "assets/models/wooden_crate.rbxm"
+          },
+          "OilDrum": {
+            "$path": "assets/models/oil_drum.rbxm"
+          },
+          "CoiledRope": {
+            "$path": "assets/models/coiled_rope.rbxm"
+          },
+          "CoalBucket": {
+            "$path": "assets/models/coal_bucket.rbxm"
+          },
+          "Lantern": {
+            "$path": "assets/models/lantern.rbxm"
+          },
+          "WaterPump": {
+            "$path": "assets/models/water_pump.rbxm"
+          },
+          "DieselGenerator": {
+            "$path": "assets/models/diesel_generator.rbxm"
+          },
+          "DockWinch": {
+            "$path": "assets/models/dock_winch.rbxm"
+          },
+          "MaritimeRadioReceiver": {
+            "$path": "assets/models/maritime_radio_receiver.rbxm"
+          },
+          "FresnelLens": {
+            "$path": "assets/models/fresnel_lens.rbxm"
+          }
+        }
       }
     },
 

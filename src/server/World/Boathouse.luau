@@ -83,9 +83,11 @@ function Boathouse.build(root, refs)
 	})
 	pumpPrompt.Enabled = true
 
-	-- Document 2: the engineer's handover, screwed to the pump housing.
-	local handover = Make.box(house, "HandoverNote", Vector3.new(2, 2.6, 0.1), Vector3.new(-24.4, 6.6, 46), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
-	handover.CFrame = CFrame.new(-24.45, 6.6, 46) * CFrame.Angles(0, math.rad(90), 0)
+	-- Document 2: the engineer's handover, screwed to the pump housing. The
+	-- housing is the built WaterPump model, whose east face is at x = -23.1,
+	-- so the note hangs 0.05 stud proud of that face.
+	local handover = Make.box(house, "HandoverNote", Vector3.new(2, 2.6, 0.1), Vector3.new(-23.05, 6.6, 46), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	handover.CFrame = CFrame.new(-23.05, 6.6, 46) * CFrame.Angles(0, math.rad(90), 0)
 	Make.prompt(handover, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -153,6 +155,8 @@ function Boathouse.build(root, refs)
 	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 26, 1.6)
 
 	refs.BoathouseWater = water
+	refs.PumpHousing = pumpBase
+	refs.PumpHandle = pumpHandle
 	refs.PumpPrompt = pumpPrompt
 	refs.Toolbox = toolbox
 	refs.ToolboxPrompt = toolboxPrompt

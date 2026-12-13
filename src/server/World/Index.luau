@@ -20,6 +20,7 @@ local Dock = require(script.Parent.Dock)
 local Boathouse = require(script.Parent.Boathouse)
 local PathBuilder = require(script.Parent.Path)
 local Station = require(script.Parent.Station)
+local Models = require(script.Parent.Models)
 local KeeperModel = require(script.Parent.KeeperModel)
 
 local World = {}
@@ -44,6 +45,9 @@ function World.build()
 	Boathouse.build(root, World.Refs)
 	PathBuilder.build(root, World.Refs)
 	Station.build(root, World.Refs)
+
+	-- The built models go in last: they hide the part shells they replace.
+	Models.build(root, World.Refs)
 
 	-- The Keeper waits in ServerStorage until the encounter starts.
 	local keeperHolder = ServerStorage:FindFirstChild("KeeperHolder")

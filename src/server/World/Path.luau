@@ -148,8 +148,9 @@ function Path.build(root, refs)
 		data = { Winch = true },
 	})
 
-	-- Document 3: the condemnation notice, nailed to the winch post.
-	local notice = Make.box(path, "BridgeNotice", Vector3.new(2, 2.6, 0.1), Vector3.new(16, 9.6, 29.95), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
+	-- Document 3: the condemnation notice, nailed to the winch frame. The
+	-- frame is the built DockWinch model, whose south face is at z = 31.19.
+	local notice = Make.box(path, "BridgeNotice", Vector3.new(2, 2.6, 0.1), Vector3.new(16.6, 7.0, 31.13), Color3.fromRGB(206, 199, 178), Enum.Material.SmoothPlastic)
 	Make.prompt(notice, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -186,6 +187,7 @@ function Path.build(root, refs)
 	refs.FallenBeamB = beamB
 	refs.WinchPost = winchPost
 	refs.WinchPrompt = winchPost:FindFirstChildOfClass("ProximityPrompt")
+	refs.WinchDrum = drum
 	refs.WinchCrank = crank
 	refs.LedgeStart = Vector3.new(Path.LEDGE_X, 4, 29)
 end

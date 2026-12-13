@@ -1,8 +1,23 @@
 # ASSETS LATER — Chapters 1 and 2
 
-This build ships with **zero uploaded assets**: no models, no images, no
-audio, no decals. Every sound slot in `src/shared/SoundConfig.luau` exists with
-an empty `SoundId`. No asset generation was run and nothing was published.
+**Update, asset pass:** the first set is built and in `assets/`:
+
+- 10 models (`assets/models/`) — in the place already, listed in `MAP.md` 2.8.
+- 11 sounds (`assets/audio/`) — named in `SoundConfig.Files`. Each slot still
+  has `SoundId = ""`, so nothing plays until the files are uploaded.
+- 2 Keeper animations (`assets/anims/`) — named in `AnimConfig.luau`, ids
+  empty, and the Keeper still has no Humanoid to play them on.
+- 5 GUI pictures (`assets/gui/`) — shrunk to Roblox sizes, not yet used by any
+  screen and not yet uploaded.
+
+Every model is built from plain parts, so the look is simple. The rest of this
+file is the original list of what still needs making or licencing.
+
+The real audio and the real voices are still missing: no file in `assets/audio/`
+is a recorded performance. `radio_voice_burst.ogg` is one synthesised stand-in
+used by all four voice slots.
+
+Nothing has been uploaded or published.
 
 This file lists the assets to make or licence later, in the order that gives
 the most fear for the least work. Each entry has a slot name that already

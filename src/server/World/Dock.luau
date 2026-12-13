@@ -109,10 +109,9 @@ function Dock.build(root, refs)
 	})
 
 	-- ---------------------------------------------------------------- crates
-	for i = 1, 3 do
-		local crate = Make.box(dock, "SupplyCrate", Vector3.new(4, 3, 4), Vector3.new(13 + i * 0.3, 5.5, 86 - i * 5), Color3.fromRGB(74, 79, 66), Enum.Material.WoodPlanks)
-		crate:SetAttribute("Surface", "WetWood")
-	end
+	-- The three diesel crates are the built WoodenCrate model now, placed by
+	-- World/Models.luau at (13.3, 4.0, 81), (13.6, 4.0, 76) and
+	-- (13.9, 4.0, 71). No plain box is built here, so they are not doubled.
 
 	-- ------------------------------------------------------------------ boat
 	-- Behind the player at spawn. It is the way back, and it never leaves.

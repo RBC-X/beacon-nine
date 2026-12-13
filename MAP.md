@@ -129,7 +129,9 @@ carries a PointLight with the range and brightness shown.
 | CraneCable | 9, 12.8, 69 | 0.15 × 7 × 0.15 | Cable from the jib |
 | CraneHook | 9, 9.2, 69 | 0.8 × 0.8 × 0.8 | Hook |
 | DispatchNotice | 7.9, 10, 76 | 2.2 × 3 × 0.1 | Document 1, on the crane post face |
-| SupplyCrate × 3 | 13.3 / 13.6 / 13.9, 5.5, 81 / 76 / 71 | 4 × 3 × 4 | Salvage crates |
+| SupplyCrateA/B/C (model) | 13.3 / 13.6 / 13.9, 4.0, 81 / 76 / 71 | 3.91 × 3.04 × 3.95 | Salvage crates, the built WoodenCrate model at scale 1.9 |
+| CoiledRope (model) | 9.5, 4.0, 70.5 | 2.91 × 0.80 × 2.81 | Rope coil by the crane foot |
+| OilDrum (model) | -5.4, 4.0, 84 | 2.00 × 3.94 × 1.99 | Drum on the boardwalk, clear of the spawn |
 | Hull | 0, 2.4, 110 | 12 × 4.5 × 26 | The boat, the way back |
 | HullStripe | 0, 4.2, 110 | 12.2 × 1 × 4 | Paint band |
 | Cabin | 0, 7, 106 | 8 × 5 × 9 | Wheelhouse |
@@ -160,10 +162,12 @@ carries a PointLight with the range and brightness shown.
 | LedgeLamp | -30.9, 6, 20 | 0.6 × 1 × 1 | Light: 20 range, 1.3, warm |
 | Footbridge (4 planks) | 6, 4.2, 10.5 / 15.5 / 20.5 / 25.5 | 8 × 0.5 × 4.6 | Span, z 8 to 28, top y = 4.45 |
 | Chain × 2 | 2 and 10, 8.2, 18 | 0.2 × 8 × 0.2 | Chains from the span |
-| WinchPost | 16, 8, 31 | 2 × 8 × 2 | Drum winch post |
-| WinchDrum | 16, 8.6, 31.6 | 3.2 × 3.2 × 1.2 | Drum, turned on Y |
-| WinchCrank | 16.8, 8.6, 32.4 | 0.4 × 4 × 0.4 | Crank handle |
-| BridgeNotice | 16, 9.6, 29.95 | 2 × 2.6 × 0.1 | Document 3, on the post face |
+| BridgeWinch (model) | 16.6, 4.0, 33.2 | 6.50 × 5.21 × 4.02 | Drum winch, the built DockWinch model at scale 0.65 |
+| WinchPost (hidden) | 16, 8, 31 | 2 × 8 × 2 | Prompt holder. Invisible, no collision |
+| WinchDrum (hidden) | 16, 8.6, 31.6 | 3.2 × 3.2 × 1.2 | Invisible, replaced by the model drum |
+| WinchCrank (hidden) | 16.8, 8.6, 32.4 | 0.4 × 4 × 0.4 | Invisible, replaced by the model crank |
+| BridgeNotice | 16.6, 7.0, 31.13 | 2 × 2.6 × 0.1 | Document 3, on the winch's south face |
+| SpareLantern (model) | 4.4, 4.4, 37.5 | 1.34 × 2.63 × 1.23 | Spare storm lantern at the split |
 | PinPost | 11.5, 7, 2 | 1.2 × 6 × 1.2 | Pin post on the apron |
 | BridgePin | 11.5, 10, 2 | 0.6 × 1.4 × 0.6 | Latch for the span |
 | RouteSign | 6, 7, 36 | 4 × 2 × 0.2 | Sign at the split |
@@ -188,10 +192,11 @@ carries a PointLight with the range and brightness shown.
 | Shutter | -22, 12.6, 32.8 | 6 × 4 × 0.3 | Shutter on one hinge |
 | Bilge | -16, 4.575, 42 | 26 × 1.15 × 20 | Water, drops with the pump |
 | DrainPipe | -29, 5, 50 | 1 × 1 × 1 | Drain on the west wall |
-| PumpHousing | -26, 6, 46 | 3 × 4 × 3 | Hand pump |
-| PumpHandle | -26, 8.5, 44.4 | 0.4 × 5 × 0.4 | Pump handle |
+| HandPump (model) | -26, 4.0, 46 | 5.80 × 4.04 × 3.92 | The built WaterPump model at scale 2.0 |
+| PumpHousing (hidden) | -26, 6, 46 | 3 × 4 × 3 | Prompt holder. Invisible, no collision |
+| PumpHandle (hidden) | -26, 8.5, 44.4 | 0.4 × 5 × 0.4 | Invisible, replaced by the model lever |
 | PumpLamp | -29.2, 8, 46 | 0.6 × 1 × 1 | Light: 20 range, 1.2, warm |
-| HandoverNote | -24.45, 6.6, 46 | 2 × 2.6 × 0.1 | Document 2, on the pump housing |
+| HandoverNote | -23.05, 6.6, 46 | 2 × 2.6 × 0.1 | Document 2, on the pump's east face |
 | Bench | -8, 6.4, 35 | 7 × 0.4 × 2.4 | Work bench |
 | BenchLeg × 4 | -11.2 and -4.8, 5.1, 34.2 and 35.8 | 0.4 × 2.2 × 0.4 | Bench legs |
 | BenchLamp | -6.4, 7.2, 35 | 0.8 × 1.2 × 0.8 | Light: 28 range, 1.5, warm |
@@ -263,9 +268,12 @@ carries a PointLight with the range and brightness shown.
 
 | Name | Position (X, Y, Z) | Size | Purpose |
 | --- | --- | --- | --- |
-| Generator | 2, 6.5, -40 | 6 × 5 × 9 | Engine |
-| GeneratorTop | 2, 9.2, -40 | 6.4 × 0.4 × 9.4 | Casing lid |
-| ExhaustStack | 4.4, 12, -44 | 1.2 × 6 × 1.2 | Stack through the roof |
+| DieselGenerator (model) | 2.86, 4.2, -40 | 3.68 × 5.00 × 7.56 | The built DieselGenerator model at scale 1.279, turned 90° |
+| Generator (hidden) | 2, 6.5, -40 | 6 × 5 × 9 | Casing shell. Invisible, keeps the Metal surface and the refs |
+| GeneratorTop (hidden) | 2, 9.2, -40 | 6.4 × 0.4 × 9.4 | Invisible, replaced by the model casing |
+| ExhaustStack (hidden) | 4.4, 12, -44 | 1.2 × 6 × 1.2 | Invisible: the model has its own head and pipes |
+| CoalBucket (model) | -0.4, 4.2, -43.0 | 1.60 × 1.81 × 1.68 | Coal bucket beside the fuel tank |
+| FresnelLens (model) | 11.5, 4.2, -44.5 | 3.28 × 3.39 × 3.28 | Lens in store at the foot of the sealed lantern stair |
 | FuelTank | -3, 5.2, -44 | 3 × 2.4 × 3 | Tank |
 | FuelLine | -3, 6.4, -44 | 3 × 0.4 × 0.4 | Pipe on the tank |
 | FuelValve | -3, 7.4, -44 | 0.4 × 2.2 × 2.2 | Valve, turns the fuel on |
@@ -284,8 +292,9 @@ carries a PointLight with the range and brightness shown.
 
 | Name | Position (X, Y, Z) | Size | Purpose |
 | --- | --- | --- | --- |
-| RadioConsole | 24, 6.2, -46 | 8 × 4.4 × 3 | Receiver cabinet |
-| ConsoleTop | 24, 8.5, -46 | 8.4 × 0.3 × 3.4 | Cabinet top |
+| RadioConsole | 24, 6.2, -46 | 8 × 4.4 × 3 | Operating bench under the receiver |
+| ConsoleTop | 24, 8.5, -46 | 8.4 × 0.3 × 3.4 | Bench top, y 8.65: the receiver stands on it |
+| RadioReceiver (model) | 24, 8.65, -46 | 4.90 × 2.48 × 2.60 | The built MaritimeRadioReceiver model at scale 2.5 |
 | RadioDisplay | 24, 7.6, -44.4 | 4 × 1.6 × 0.2 | SurfaceGui readout |
 | RadioSwitch | 27, 8.7, -45.4 | 1 × 1 × 0.6 | Power switch |
 | RadioDial | 21, 7.4, -44.3 | 0.4 × 2 × 2 | Tuning dial on the front face |
@@ -298,6 +307,31 @@ carries a PointLight with the range and brightness shown.
 | StoolLeg | 23, 5.1, -42.4 | 0.3 × 2.2 × 0.3 | Stool leg |
 | RadioCable | 27.8, 11, -47.2 | 0.15 × 12 × 0.15 | Cable from the set to the roof |
 
+### 2.8 Built models
+
+Ten models live in `assets/models/` and come into the place through Rojo at
+`ReplicatedStorage.Assets.Models`. `src/server/World/Models.luau` clones each
+one, scales it, turns it and stands it on the surface below: the model's
+bottom face is read from its bounding box, so no model floats or sinks. The
+position below is the point where the model's bottom face sits.
+
+| Model | Base position (X, Y, Z) | Scale | Size after scale | Where |
+| --- | --- | --- | --- | --- |
+| DieselGenerator | 2.86, 4.2, -40 | 1.279 | 3.68 × 5.00 × 7.56 | Machine room grate, turned 90° so the length runs north |
+| WaterPump | -26, 4.0, 46 | 2.0 | 5.80 × 4.04 × 3.92 | Boathouse, west wall, in the bilge |
+| DockWinch | 16.6, 4.0, 33.2 | 0.65 | 6.50 × 5.21 × 4.02 | Path, south bank, east of the bridge |
+| MaritimeRadioReceiver | 24, 8.65, -46 | 2.5 | 4.90 × 2.48 × 2.60 | Radio room, on the bench top |
+| FresnelLens | 11.5, 4.2, -44.5 | 0.55 | 3.28 × 3.39 × 3.28 | Machine room, foot of the sealed lantern stair |
+| WoodenCrate × 3 | 13.3 / 13.6 / 13.9, 4.0, 81 / 76 / 71 | 1.9 | 3.91 × 3.04 × 3.95 | Dock, crane apron |
+| OilDrum | -5.4, 4.0, 84 | 1.3 | 2.00 × 3.94 × 1.99 | Dock boardwalk, west of the spawn |
+| CoiledRope | 9.5, 4.0, 70.5 | 1.4 | 2.91 × 0.80 × 2.81 | Dock, by the crane foot |
+| CoalBucket | -0.4, 4.2, -43.0 | 1.3 | 1.60 × 1.81 × 1.68 | Machine room, beside the fuel tank |
+| Lantern | 4.4, 4.4, 37.5 | 1.4 | 1.34 × 2.63 × 1.23 | Path, at the split by the sign |
+
+There is no lantern room in Chapter 1: the lantern stair is welded shut for
+Chapter 3. The Fresnel lens therefore stands in store on the machine room
+grate, at the bottom of that stair, ready to move when the room is built.
+
 ---
 
 ## 3. Check list
@@ -309,7 +343,7 @@ wall); those are not counted as overlaps.
 | # | Check | Result |
 | --- | --- | --- |
 | 1 | No two solid parts overlap | **PASS** (joints excepted). Fixed: the boathouse floor was 1 stud inside the landing rock (rock split into four blocks, plus a foundation); the boat hull crossed the boardwalk at z 91–93 (boat moved to z 97–123); the bridge span was 28 studs in a 20 stud gap and clipped the apron and the path (span now 20, z 8–28); the radio dial was inside the console cabinet (moved to the front face); the hall window panes were inside the south wall (moved to the inner face); the dispatch notice, handover note and machinery card were slabs through their frames (turned to lie on the face); four documents stood through the table and desk tops (laid flat). |
-| 2 | Nothing floats | **PASS**. Fixed: the deck had no supports past the rock (8 pilings); the crane, jib and three crates hung over open sea (crane apron plus 3 pilings); the bench, the shelf and nine chairs had seats with no legs (legs added); the locker top hung 3.75 studs above its sides (now at 8.65); the stool seat was 0.9 above its leg (leg raised); the flywheel and crank handle were 0.5–0.8 off the generator (moved onto its face); the breaker panel, its door, the fuse socket and the card were 0.6–1 stud off the wall (moved onto the wall face); the fuel line and valve hung at y = 10 (now on the tank top); the pipe run was 0.2 off the wall (moved onto it); the radio cable hung in the air (moved onto the set); the aerial mast stood on nothing (rock plinth added); the shutter and drain pipe were off their wall (moved); the toolbox, buoy and paint tins were 0.2–0.5 above their surface (lowered); the ledge hung 1.2 over the gully (base added); the last rail post was past the ledge end (loop shortened); the ledge wall hung 2.2 over the gully floor (extended down); the dropped bridge planks and the gully water floated above the floor (lowered); the bridge pin post stood in the air at z = −2 (moved onto the apron at z = 2); the route sign floated 1.6 above the path (post added); the dragged beams were thrown off the ledge into the air (now laid on the ledge along the wall). |
+| 2 | Nothing floats | **PASS** (models included: each one is dropped by its own bounding box onto the surface below, and the four shells they replace are hidden). Fixed: the deck had no supports past the rock (8 pilings); the crane, jib and three crates hung over open sea (crane apron plus 3 pilings); the bench, the shelf and nine chairs had seats with no legs (legs added); the locker top hung 3.75 studs above its sides (now at 8.65); the stool seat was 0.9 above its leg (leg raised); the flywheel and crank handle were 0.5–0.8 off the generator (moved onto its face); the breaker panel, its door, the fuse socket and the card were 0.6–1 stud off the wall (moved onto the wall face); the fuel line and valve hung at y = 10 (now on the tank top); the pipe run was 0.2 off the wall (moved onto it); the radio cable hung in the air (moved onto the set); the aerial mast stood on nothing (rock plinth added); the shutter and drain pipe were off their wall (moved); the toolbox, buoy and paint tins were 0.2–0.5 above their surface (lowered); the ledge hung 1.2 over the gully (base added); the last rail post was past the ledge end (loop shortened); the ledge wall hung 2.2 over the gully floor (extended down); the dropped bridge planks and the gully water floated above the floor (lowered); the bridge pin post stood in the air at z = −2 (moved onto the apron at z = 2); the route sign floated 1.6 above the path (post added); the dragged beams were thrown off the ledge into the air (now laid on the ledge along the wall). |
 | 3 | No gaps in the walking route, spawn to radio room | **PASS** (after two fixes). The route from the deck to the radio room was broken twice: an 8 stud hole between the apron (z 0–8) and the station floor (z −8), and the west ledge ended at z = 0 with nothing to walk east on. Fixed with the `Forecourt` slab (z −8–0) and the `LedgeCauseway` (z −2–2, x −30.5 to −1). Also fixed: the apron was 20 wide, so 2 studs of the bridge landing opened into the gully (now 26 wide, x −2–24). Heights on the route: deck 4.0, beach 4.4, path 4.4, span 4.45, apron 4.4, forecourt 4.4, station floor 4.0. Every step is 0.45 or less. |
 | 4 | Every door opening at least 6 studs wide and clear | **PASS**. Boathouse east door: 9 wide (z 39.5–48.5), 8 high. Station front door: 6 wide (x 4–10), 7 high. Hall rear machine door: 7 wide (x 1–8). Hall rear radio door: 7 wide (x 20–27). Fixed: both rear doors were 5 wide; the boathouse header was 8 wide over a 9 wide opening. All four openings are clear of props. The two sealed doors (crew quarters 4 wide, lantern stair 4 wide) are not openings: they do not move. |
 | 5 | Every interactable reachable and in front of the player | **PASS**. Distance is from the closest valid standing spot to the part centre: dispatch notice 3, handover note 2, bridge notice 4, steward's note 3, machinery card 1, log page 2, physician's note 2, radio dial 2, radio switch 2, pump housing 2, toolbox 3, tape machine 2, winch post 2, bridge pin 3, fallen beam 3, breaker panel 2, fuse socket 3, fuel valve 2, crank handle 1, hall lantern 4, locker hide point 3, crew door 2, stair door 3. All prompts allow 8 or 9 studs. No prompt is buried in a wall. |
@@ -363,3 +397,14 @@ and the route had two real holes.
 
 Not changed on purpose: the story, the puzzle order, the number of documents
 and bursts, the Keeper numbers and path, and the sealed Chapter 2 and 3 doors.
+
+### Asset pass (after this review)
+
+Ten built models replaced ten plain shells: the generator, the pump, the
+winch, the radio set, three crates, a rope coil, a drum, a bucket, a lantern
+and the Fresnel lens. Four shell parts stay in the world, invisible, because
+they carry the puzzle prompts: `Generator`, `PumpHousing`, `WinchPost` and the
+`PumpHandle` beside it. No prompt moved, so every reach distance in check 5 is
+unchanged. Two notes moved onto the new models: the handover note to x -23.05
+(the pump's east face) and the bridge notice to (16.6, 7.0, 31.13) (the
+winch's south face). Section 2.8 lists every model position.
