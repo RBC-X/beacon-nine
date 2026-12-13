@@ -56247,12 +56247,15 @@ Config.Movement = {
 -- --------------------------------------------------------------- flashlight
 Config.Flashlight = {
 	BatterySeconds = 420, -- 7 minutes of light. Enough for Chapter 1.
-	Range = 60,
-	Angle = 45,
-	Brightness = 2.4,
+	-- A room is about 30 studs across, so the beam must reach the far wall
+	-- and still be bright there. Raised after the first play test: the old
+	-- 60 / 45 / 2.4 lit nothing at all.
+	Range = 90,
+	Angle = 70,
+	Brightness = 5,
 	Color = Color3.fromRGB(255, 236, 200),
 	-- A dead flashlight still gives a weak glow, so the player is never blind.
-	DeadBrightness = 0.15,
+	DeadBrightness = 0.35,
 }
 
 -- -------------------------------------------------------------------- noise
@@ -56357,6 +56360,8 @@ return Config
 	Body        - plain text, line breaks allowed.
 	Picture     - optional name of an entry in Pictures.luau, shown above the
 	              text in the journal. A document without one shows its page.
+	              Picture = false means no picture at all: the text fills the
+	              whole panel.
 	FoundAt     - internal note for the level builder. Not shown to players.
 ]]
 
@@ -56430,8 +56435,9 @@ The ledge is safe in calm weather. In weather it is not.]],
 		Id = "doc_hall_steward",
 		Title = "Hall Steward's Note",
 		Author = "Pell Osk, cook, undated",
-		-- The note about nine places goes with the photograph of the table.
-		Picture = "CrewPhotograph",
+		-- No picture. Roblox refused the crew photograph, so this entry shows
+		-- no image and its text takes the full height of the page.
+		Picture = false,
 		FoundAt = "Lower hall, on the long table",
 		Body = [[I set nine places tonight. The chief counted six men at the table
 and told me to take one away.
@@ -56633,6 +56639,9 @@ return Net
 	ImageLabel with an empty Image draws nothing, so the picture appears as
 	soon as the id is pasted in.
 
+	Blocked = true means Roblox refused the file. The entry stays as a record
+	with no id, so Pictures.has is false and nothing can draw it.
+
 	Size is for the screens that need the shape. ImageLabel.ScaleType Fit and
 	Crop already keep the shape; the numbers are here so a frame can be sized
 	to the picture without guessing.
@@ -56648,12 +56657,16 @@ Pictures.DocumentPage = {
 	Where = "Journal, right panel, for a document",
 }
 
+-- Blocked. Roblox refused this file: it reads as a photo of people, and the
+-- refusal put a moderation notice on the owner's account. No id is here, so no
+-- screen can draw it. Do not upload it again.
 Pictures.CrewPhotograph = {
 	Name = "crew_photograph",
-	Id = "rbxassetid://71245950768015",
+	Id = "",
 	Width = 511,
 	Height = 380,
-	Where = "Journal, right panel, for the Hall Steward's Note",
+	Where = "Nowhere. Roblox refused it as a photo of people.",
+	Blocked = true,
 }
 
 Pictures.RadioFaceplate = {
@@ -57504,7 +57517,7 @@ local function buildMoon()
 	moon.Face = Enum.NormalId.Bottom
 	moon.Angle = 125
 	moon.Range = 320
-	moon.Brightness = 2.4
+	moon.Brightness = 3.4
 	moon.Color = Color3.fromRGB(150, 176, 216)
 	moon.Shadows = true
 	moon.Parent = anchor
@@ -57516,15 +57529,19 @@ function LightingSetup.apply()
 	-- ------------------------------------------------------------- time of day
 	Lighting.ClockTime = 22.5 -- overcast night, moon behind cloud
 	Lighting.GeographicLatitude = 65 -- North Atlantic
-	Lighting.Brightness = 2.4
-	Lighting.ExposureCompensation = 0.15
+	-- Raised after the first play test: the dock measured 24 of 255 and the
+	-- boathouse 7, so nothing could be read. The night stays night, but a
+	-- player can see where to walk and a lit room can be read.
+	Lighting.Brightness = 3.4
+	Lighting.ExposureCompensation = 0.55
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.55
-	Lighting.EnvironmentDiffuseScale = 0.55
+	Lighting.EnvironmentDiffuseScale = 0.8
 	Lighting.EnvironmentSpecularScale = 0.45
-	-- Cold blue-grey, not black. This is the floor of the scene's brightness.
-	Lighting.Ambient = Color3.fromRGB(58, 68, 82)
-	Lighting.OutdoorAmbient = Color3.fromRGB(82, 96, 114)
+	-- Cold blue-grey, not black. This is the floor of the scene's brightness,
+	-- and it is the only light that reaches an interior without a lamp.
+	Lighting.Ambient = Color3.fromRGB(104, 114, 132)
+	Lighting.OutdoorAmbient = Color3.fromRGB(132, 146, 166)
 
 	-- ------------------------------------------------------------------- fog
 	-- The fog is the map edge, but the dock must still see the station.
@@ -57535,20 +57552,22 @@ function LightingSetup.apply()
 
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "SeaFog"
-	atmosphere.Density = 0.3
+	atmosphere.Density = 0.22
 	atmosphere.Offset = 0.05
 	atmosphere.Color = Color3.fromRGB(150, 166, 180)
 	atmosphere.Decay = Color3.fromRGB(58, 70, 84)
 	atmosphere.Glare = 0.1
-	atmosphere.Haze = 1.1
+	atmosphere.Haze = 0.85
 	atmosphere.Parent = Lighting
 
 	-- Cold grade. Pulls the warm lights back so they feel like islands.
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "ColdGrade"
-	grade.Brightness = 0.02
-	grade.Contrast = 0.1
-	grade.Saturation = -0.18
+	-- A flat lift of the shadows. It is the cheapest way to make an unlit
+	-- interior readable without making the outside look like day.
+	grade.Brightness = 0.12
+	grade.Contrast = 0.06
+	grade.Saturation = -0.12
 	grade.TintColor = Color3.fromRGB(206, 220, 236)
 	grade.Parent = Lighting
 
@@ -58535,8 +58554,19 @@ local SPEEDS = {
 	Crouch = Config.Movement.CrouchSpeed,
 }
 
-local STATION_MIN = Vector3.new(-7, 3, -49)
-local STATION_MAX = Vector3.new(35, 20, -7)
+-- The station's inside volume, taken from the geometry in World/Station.luau:
+-- floor top y = 4.0, ceiling y = 14, inner walls x -6 .. 34, z -48 .. -8.
+-- The test is the room itself, set one stud inside the walls, so the forecourt
+-- in front of the door (z > -8), the roof and the ground outside are not in it.
+-- The spawn on the dock is at (0, 4.5, 88), about 95 studs south of this box.
+local STATION_MIN = Vector3.new(-5, 4.5, -47)
+local STATION_MAX = Vector3.new(33, 13, -9)
+
+-- One-second checks a player must stay inside the station to reach stage 3.
+local STATION_SECONDS = 2
+
+-- Seconds each player has stood inside the station, for the stage gate.
+local stationSeconds = {}
 
 local function getHumanoid(player)
 	local character = player.Character
@@ -58551,11 +58581,27 @@ local function flashLightOf(player)
 	if not character then
 		return nil
 	end
-	local head = character:FindFirstChild("Head")
-	return head and head:FindFirstChild("Flashlight")
+	-- The light lives on the torch lens, which is a child of the Head.
+	return character:FindFirstChild("Flashlight", true)
 end
 
 ------------------------------------------------------------------ flashlight
+
+--- True when a player's body is inside the station's rooms.
+function PlayerService.isInsideStation(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return false
+	end
+	local p = root.Position
+	return p.X > STATION_MIN.X
+		and p.X < STATION_MAX.X
+		and p.Y > STATION_MIN.Y
+		and p.Y < STATION_MAX.Y
+		and p.Z > STATION_MIN.Z
+		and p.Z < STATION_MAX.Z
+end
 
 --- Turn a player's flashlight on or off. Respects the battery.
 function PlayerService.setLight(player, on)
@@ -58680,11 +58726,37 @@ local function setupCharacter(player, character)
 	end
 
 	-- The flashlight is a real light on the server, so the Keeper can read it.
+	--
+	-- It sits on a small invisible lens part in front of the face, not on the
+	-- Head itself. A spot light parented to a body part can be shadowed by that
+	-- same part, which is why the old torch lit almost nothing. The lens cannot
+	-- be touched, hit or seen, and it casts no shadow of its own.
 	local head = character:WaitForChild("Head")
-	local old = head:FindFirstChild("Flashlight")
-	if old then
-		old:Destroy()
+	local oldLens = head:FindFirstChild("TorchLens")
+	if oldLens then
+		oldLens:Destroy()
 	end
+
+	local lens = Instance.new("Part")
+	lens.Name = "TorchLens"
+	lens.Size = Vector3.new(0.3, 0.3, 0.3)
+	lens.Transparency = 1
+	lens.Anchored = false
+	lens.CanCollide = false
+	lens.CanTouch = false
+	lens.CanQuery = false
+	lens.CastShadow = false
+	lens.Massless = true
+	lens.CFrame = head.CFrame * CFrame.new(0, 0, -1.2)
+	lens.Parent = head
+
+	local weld = Instance.new("Weld")
+	weld.Name = "TorchWeld"
+	weld.Part0 = head
+	weld.Part1 = lens
+	weld.C0 = CFrame.new(0, 0, -1.2)
+	weld.Parent = lens
+
 	local light = Instance.new("SpotLight")
 	light.Name = "Flashlight"
 	light.Face = Enum.NormalId.Front
@@ -58694,7 +58766,7 @@ local function setupCharacter(player, character)
 	light.Color = Config.Flashlight.Color
 	light.Shadows = true
 	light.Enabled = false
-	light.Parent = head
+	light.Parent = lens
 
 	-- Spawn at the group checkpoint, so a late joiner lands with the group.
 	task.wait(0.25)
@@ -58725,6 +58797,7 @@ function PlayerService.init()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		-- Nothing is stored per player in Chapter 1. The group owns progress.
+		stationSeconds[player] = nil
 	end)
 
 	-- Client asks for the flashlight to be switched.
@@ -58780,7 +58853,11 @@ function PlayerService.init()
 		end
 	end)
 
-	-- Slow region check: stepping into the hall is Chapter 1 stage 3.
+	-- Slow region check: being inside the station is Chapter 1 stage 3.
+	-- Stage 3 belongs to those rooms, so the player's own body has to be in
+	-- them, and stay in them for STATION_SECONDS one-second checks. The old
+	-- box was the outside footprint of the building plus a stud of margin,
+	-- which also covered the ground in front of the front door.
 	local regionClock = 0
 	RunService.Heartbeat:Connect(function(dt)
 		regionClock += dt
@@ -58792,18 +58869,25 @@ function PlayerService.init()
 		if (GameState.get("Stage") or 1) >= GameState.Stage.Station then
 			return
 		end
+
 		for _, player in ipairs(Players:GetPlayers()) do
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root then
-				local p = root.Position
-				local inside = p.X > STATION_MIN.X and p.X < STATION_MAX.X and p.Z > STATION_MIN.Z and p.Z < STATION_MAX.Z and p.Y > STATION_MIN.Y and p.Y < STATION_MAX.Y
-				if inside then
-					GameState.reachStage(GameState.Stage.Station)
-					GameState.setCheckpoint(World.Refs.HallCheckpoint, Config.Checkpoints.StationHall)
-					SoundServer.notifyAll("You are inside the station. The door will not keep the cold out.")
-					break
-				end
+			if PlayerService.isInsideStation(player) then
+				stationSeconds[player] = (stationSeconds[player] or 0) + 1
+			else
+				stationSeconds[player] = 0
+			end
+
+			if stationSeconds[player] >= STATION_SECONDS then
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local p = root and root.Position
+				GameState.reachStage(GameState.Stage.Station)
+				GameState.setCheckpoint(World.Refs.HallCheckpoint, Config.Checkpoints.StationHall)
+				SoundServer.notifyAll("You are inside the station. The door will not keep the cold out.")
+				print(("[BEACON NINE] Stage 3: %s stood inside the station at %s"):format(
+					player.Name,
+					p and string.format("%.0f, %.0f, %.0f", p.X, p.Y, p.Z) or "an unreadable point"
+				))
+				break
 			end
 		end
 	end)
@@ -59052,7 +59136,7 @@ function Boathouse.build(root, refs)
 	-- Wall lamp beside the pump. The pump task is long, and the player has to
 	-- see the handle and the water level without the torch.
 	local pumpLamp = Make.box(house, "PumpLamp", Vector3.new(0.6, 1, 1), Vector3.new(-29.2, 8, 46), Make.BRASS, Enum.Material.Metal)
-	Make.light(pumpLamp, "PumpLampLight", pumpLamp.Position, Color3.fromRGB(255, 196, 132), 20, 1.2)
+	Make.light(pumpLamp, "PumpLampLight", pumpLamp.Position, Color3.fromRGB(255, 196, 132), 30, 2.4)
 
 	local pumpPrompt = Make.prompt(pumpBase, {
 		tag = "Pump",
@@ -59087,7 +59171,7 @@ function Boathouse.build(root, refs)
 
 	-- Battery lamp on the bench: the boathouse is readable before power exists.
 	local lamp = Make.box(house, "BenchLamp", Vector3.new(0.8, 1.2, 0.8), Vector3.new(-6.4, 7.2, 35), Make.BRASS, Enum.Material.Metal)
-	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 28, 1.5)
+	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 34, 3.0)
 
 	-- Tape machine on the bench. Works on its own batteries.
 	local tape = Make.box(house, "TapeMachine", Vector3.new(2.4, 1.2, 1.6), Vector3.new(-9.5, 7.2, 35), Color3.fromRGB(58, 58, 54), Enum.Material.Metal)
@@ -59132,7 +59216,7 @@ function Boathouse.build(root, refs)
 	-- Porch lamp on the outside of the east wall, beside the door. It is the
 	-- light that tells the player the boathouse is open.
 	local porchLamp = Make.box(house, "PorchLamp", Vector3.new(0.6, 1, 1), Vector3.new(-1.2, 10, 38), Make.BRASS, Enum.Material.Metal)
-	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 26, 1.6)
+	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 32, 3.0)
 
 	-- ====================================================== the detail pass
 	-- Everything below is decoration. It is all non-collidable, so no route,
@@ -59744,7 +59828,7 @@ function Dock.build(root, refs)
 	-- Bitter little dock lamp. The only warm light at the landing.
 	local lampPost = Make.box(dock, "LampPost", Vector3.new(0.5, 8, 0.5), Vector3.new(-6, 8, 74), IRON, METAL)
 	local lampHead = Make.box(dock, "LampHead", Vector3.new(1.2, 0.5, 1.2), Vector3.new(-6, 12.2, 74), BRASS, METAL)
-	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 36, 1.8)
+	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 44, 3.2)
 
 	-- Lamp bracket, shade and a rust streak under the head.
 	noCollide(Make.box(dock, "LampBase", Vector3.new(0.9, 0.26, 0.9), Vector3.new(-6, 4.13, 74), IRON, CORRODED))
@@ -59840,7 +59924,7 @@ function Dock.build(root, refs)
 	Make.box(boat, "CabinWindow", Vector3.new(6.4, 1.6, 0.2), Vector3.new(0, 8, 101.6), Color3.fromRGB(24, 30, 32), GLASS)
 	Make.box(boat, "Mast", Vector3.new(0.4, 14, 0.4), Vector3.new(0, 11.5, 114), IRON, METAL)
 	local boatLamp = Make.box(boat, "BoatLamp", Vector3.new(0.8, 0.8, 0.8), Vector3.new(0, 18.9, 114), BRASS, METAL)
-	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 24, 1.2)
+	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 30, 2.2)
 
 	-- Hull fittings: frames, a gunwale cap, a rubbing strake and a fender.
 	for i = 0, 5 do
@@ -61026,7 +61110,7 @@ function Path.build(root, refs)
 	-- Oil lamp on the wall above the fallen beam. It reads the ledge edge and
 	-- the beam without a torch.
 	local ledgeLamp = Make.box(path, "LedgeLamp", Vector3.new(0.6, 1, 1), Vector3.new(Path.LEDGE_X + 2.1, 6, 20), Make.BRASS, Enum.Material.Metal)
-	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 20, 1.3)
+	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 28, 2.4)
 	-- Bracket and shade, so the lamp is fixed to the wall and not floating.
 	local lampArm = Make.part(path, "LedgeLampArm", Vector3.new(0.9, 0.14, 0.14), CFrame.new(Path.LEDGE_X + 2.3, 6.6, 20), IRON, Enum.Material.Metal)
 	lampArm.CanCollide = false
@@ -61199,7 +61283,7 @@ function Path.build(root, refs)
 	-- Lantern nailed to the sign post. The split is the one place where the
 	-- player has to choose a road, so it is lit.
 	local signLamp = Make.box(path, "SignLamp", Vector3.new(0.8, 1, 0.8), Vector3.new(6, 5.3, 36.3), Make.BRASS, Enum.Material.Metal)
-	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 18, 1.2)
+	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 26, 2.2)
 	Make.part(path, "SignLampBracket", Vector3.new(0.14, 0.14, 0.5), CFrame.new(6, 5.9, 36.05), IRON, Enum.Material.Metal).CanCollide = false
 
 	refs.Bridge = bridge
@@ -61334,16 +61418,16 @@ function Station.build(root, refs)
 
 	------------------------------------------------------------------ lights
 	local hallLights = {
-		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 26, 1.1),
-		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 26, 1.0),
+		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 32, 2.4),
+		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 32, 2.2),
 	}
-	local machineLight = roomLight(station, "MachineLight", Vector3.new(2, CEIL - 0.6, -34), Color3.fromRGB(210, 226, 210), 24, 1.0)
-	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 22, 1.1)
+	local machineLight = roomLight(station, "MachineLight", Vector3.new(2, CEIL - 0.6, -34), Color3.fromRGB(210, 226, 210), 30, 2.2)
+	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 30, 2.2)
 
 	-- Two lamps that do not need the generator. The machine room puzzle and
 	-- the radio room documents must be readable before the power is on.
-	workLight(station, "ShedWorkLight", Vector3.new(2, CEIL - 1.4, -40), Color3.fromRGB(255, 216, 172), 22, 1.5)
-	workLight(station, "RadioWorkLight", Vector3.new(18, CEIL - 1.4, -40), Color3.fromRGB(255, 208, 158), 20, 1.4)
+	workLight(station, "ShedWorkLight", Vector3.new(2, CEIL - 1.4, -40), Color3.fromRGB(255, 216, 172), 30, 2.8)
+	workLight(station, "RadioWorkLight", Vector3.new(18, CEIL - 1.4, -40), Color3.fromRGB(255, 208, 158), 28, 2.6)
 
 	--------------------------------------------------------------------- hall
 	-- Long table, nine plates, six chairs. The beat the steward wrote about.
@@ -61401,7 +61485,7 @@ function Station.build(root, refs)
 	local lanternBody = Make.box(station, "HallLantern", Vector3.new(1.6, 2.2, 1.6), Vector3.new(12, FLOOR + 7.4, -24), Make.BRASS, Enum.Material.Metal)
 	Make.box(station, "LanternCage", Vector3.new(2, 0.3, 2), Vector3.new(12, FLOOR + 8.5, -24), Make.IRON, Enum.Material.Metal)
 	Make.box(station, "LanternHook", Vector3.new(0.2, 3, 0.2), Vector3.new(12, FLOOR + 9.6, -24), Make.IRON, Enum.Material.Metal)
-	local lanternLight = Make.light(lanternBody, "HallLanternLight", lanternBody.Position, Color3.fromRGB(255, 178, 96), 30, 1.6)
+	local lanternLight = Make.light(lanternBody, "HallLanternLight", lanternBody.Position, Color3.fromRGB(255, 178, 96), 42, 3.5)
 	Make.prompt(lanternBody, {
 		tag = "ToggleHallLantern",
 		action = "Turn off",
@@ -61943,7 +62027,7 @@ function Station.build(root, refs)
 		local lampBulb = Make.box(detail, "HallLampBulb" .. i, Vector3.new(0.26, 0.26, 0.26), p + Vector3.new(out * 0.95, -0.32, 0), Color3.fromRGB(198, 190, 168), Enum.Material.SmoothPlastic)
 		lampBulb.Shape = Enum.PartType.Ball
 		lampBulb.CanCollide = false
-		local lampLight = Make.light(lampBulb, "HallLampLight" .. i, lampBulb.Position, Color3.fromRGB(255, 196, 132), 16, 1.0)
+		local lampLight = Make.light(lampBulb, "HallLampLight" .. i, lampBulb.Position, Color3.fromRGB(255, 196, 132), 26, 2.0)
 		lampLight.Enabled = false
 	end
 
@@ -62503,8 +62587,18 @@ local function showEntry(kind, id)
 		titleLabel.Text = found and doc.Title or "Not found"
 		authorLabel.Text = found and doc.Author or ""
 		bodyLabel.Text = found and doc.Body or "You have not found this page yet."
-		-- A document may name its own picture. The rest show the plain page.
-		local picture = doc.Picture and Pictures[doc.Picture] or Pictures.DocumentPage
+		-- A document may name its own picture. Picture = false means none at
+		-- all (the crew photograph is blocked), so the text takes the height.
+		-- The rest show the plain page. A blocked or empty entry never draws,
+		-- because Pictures.has is false for it.
+		local picture
+		if doc.Picture == false then
+			picture = nil
+		elseif doc.Picture and Pictures[doc.Picture] then
+			picture = Pictures[doc.Picture]
+		else
+			picture = Pictures.DocumentPage
+		end
 		setPicture(found and picture or nil)
 	else
 		local burst = RadioBursts.ById[id]

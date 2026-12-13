@@ -15,6 +15,9 @@
 	ImageLabel with an empty Image draws nothing, so the picture appears as
 	soon as the id is pasted in.
 
+	Blocked = true means Roblox refused the file. The entry stays as a record
+	with no id, so Pictures.has is false and nothing can draw it.
+
 	Size is for the screens that need the shape. ImageLabel.ScaleType Fit and
 	Crop already keep the shape; the numbers are here so a frame can be sized
 	to the picture without guessing.
@@ -30,12 +33,16 @@ Pictures.DocumentPage = {
 	Where = "Journal, right panel, for a document",
 }
 
+-- Blocked. Roblox refused this file: it reads as a photo of people, and the
+-- refusal put a moderation notice on the owner's account. No id is here, so no
+-- screen can draw it. Do not upload it again.
 Pictures.CrewPhotograph = {
 	Name = "crew_photograph",
-	Id = "rbxassetid://71245950768015",
+	Id = "",
 	Width = 511,
 	Height = 380,
-	Where = "Journal, right panel, for the Hall Steward's Note",
+	Where = "Nowhere. Roblox refused it as a photo of people.",
+	Blocked = true,
 }
 
 Pictures.RadioFaceplate = {

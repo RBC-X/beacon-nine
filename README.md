@@ -130,12 +130,15 @@ at start. Nothing else is required. Do not add a Sky; the default night sky
 with fog is what the chapter is tuned for.
 
 The night is tuned to be readable, not black. The key numbers are in
-`src/server/LightingSetup.luau`: ClockTime 22.5, Brightness 2.4, Ambient
-58, 68, 82, OutdoorAmbient 82, 96, 114, fog from 40 to 330 studs, an
-Atmosphere with Density 0.3 and Haze 1.1, and a cool moonlight spot from
-y = 150. Warm lamps cover the dock, the crane apron, the boathouse, the
-split in the path, the ledge, the machine room and the radio room, so every
-interactable can be read without the torch. `MAP.md` lists every light and
+`src/server/LightingSetup.luau`: ClockTime 22.5, Brightness 3.4, Ambient
+104, 114, 132, OutdoorAmbient 132, 146, 166, ExposureCompensation 0.55, fog
+from 40 to 330 studs, an Atmosphere with Density 0.22 and Haze 0.85, a cold
+grade at Brightness 0.12, and a cool moonlight spot from y = 150. Warm lamps
+cover the dock, the crane apron, the boathouse, the split in the path, the
+ledge, the machine room and the radio room, so every interactable can be read
+without the torch. The torch itself is a spot light on a small invisible lens
+part in front of the face, so the head cannot block it: Range 90, Angle 70,
+Brightness 5 (numbers in `Config.Flashlight`). `MAP.md` lists every light and
 every prop position.
 
 ---
@@ -264,11 +267,12 @@ the `.ogg` and paste its id into that slot's `SoundId`. Volume, loop and
 roll-off stay as they are. `MetalHatch` is wired but no Chapter 1 script
 calls it yet.
 
-The four pictures are in `src/shared/Pictures.luau`, and the journal shows
-them: the page for a document, the crew photograph for the Hall Steward's
-Note, the faceplate for a radio burst, and the cover as the panel backdrop.
-`TitleBackdrop` is still empty because Roblox refused the file, so no screen
-uses it yet.
+The pictures are in `src/shared/Pictures.luau`, and the journal shows three of
+them: the page for a document, the faceplate for a radio burst, and the cover
+as the panel backdrop. The crew photograph is blocked: Roblox refused it as a
+photo of people and put a moderation notice on the account. It has no id, so
+the Hall Steward's Note shows no picture and its text takes the full height of
+the panel. `TitleBackdrop` is still empty because Roblox refused that file too.
 
 The two Keeper animations use the same rule: `assets/anims/*.rbxmx` are
 built, `src/shared/AnimConfig.luau` names them, and `AnimationId` stays empty

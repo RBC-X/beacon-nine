@@ -137,8 +137,11 @@ counter is designed to reach 7/7.
 
 ### B6 — Into the hall
 
-- **Trigger:** player's root enters the station box
-  (x -7..35, y 3..20, z -49..-7).
+- **Trigger:** the player's own body is inside the station rooms
+  (x -5..33, y 4.5..13, z -47..-9), set one stud inside the walls, and stays
+  there for two one-second checks. The dock, the forecourt in front of the door
+  and the roof are outside that box, so a player on the dock cannot reach this
+  stage.
 - **Consequence:** `Stage = 3`, checkpoint moves to the hall door, toast
   "You are inside the station."
 - **What the room shows before any text:** nine plates on a six-person table,

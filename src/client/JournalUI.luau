@@ -133,8 +133,18 @@ local function showEntry(kind, id)
 		titleLabel.Text = found and doc.Title or "Not found"
 		authorLabel.Text = found and doc.Author or ""
 		bodyLabel.Text = found and doc.Body or "You have not found this page yet."
-		-- A document may name its own picture. The rest show the plain page.
-		local picture = doc.Picture and Pictures[doc.Picture] or Pictures.DocumentPage
+		-- A document may name its own picture. Picture = false means none at
+		-- all (the crew photograph is blocked), so the text takes the height.
+		-- The rest show the plain page. A blocked or empty entry never draws,
+		-- because Pictures.has is false for it.
+		local picture
+		if doc.Picture == false then
+			picture = nil
+		elseif doc.Picture and Pictures[doc.Picture] then
+			picture = Pictures[doc.Picture]
+		else
+			picture = Pictures.DocumentPage
+		end
 		setPicture(found and picture or nil)
 	else
 		local burst = RadioBursts.ById[id]

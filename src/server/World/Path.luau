@@ -357,7 +357,7 @@ function Path.build(root, refs)
 	-- Oil lamp on the wall above the fallen beam. It reads the ledge edge and
 	-- the beam without a torch.
 	local ledgeLamp = Make.box(path, "LedgeLamp", Vector3.new(0.6, 1, 1), Vector3.new(Path.LEDGE_X + 2.1, 6, 20), Make.BRASS, Enum.Material.Metal)
-	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 20, 1.3)
+	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 28, 2.4)
 	-- Bracket and shade, so the lamp is fixed to the wall and not floating.
 	local lampArm = Make.part(path, "LedgeLampArm", Vector3.new(0.9, 0.14, 0.14), CFrame.new(Path.LEDGE_X + 2.3, 6.6, 20), IRON, Enum.Material.Metal)
 	lampArm.CanCollide = false
@@ -530,7 +530,7 @@ function Path.build(root, refs)
 	-- Lantern nailed to the sign post. The split is the one place where the
 	-- player has to choose a road, so it is lit.
 	local signLamp = Make.box(path, "SignLamp", Vector3.new(0.8, 1, 0.8), Vector3.new(6, 5.3, 36.3), Make.BRASS, Enum.Material.Metal)
-	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 18, 1.2)
+	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 26, 2.2)
 	Make.part(path, "SignLampBracket", Vector3.new(0.14, 0.14, 0.5), CFrame.new(6, 5.9, 36.05), IRON, Enum.Material.Metal).CanCollide = false
 
 	refs.Bridge = bridge

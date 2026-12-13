@@ -30,8 +30,19 @@ local SPEEDS = {
 	Crouch = Config.Movement.CrouchSpeed,
 }
 
-local STATION_MIN = Vector3.new(-7, 3, -49)
-local STATION_MAX = Vector3.new(35, 20, -7)
+-- The station's inside volume, taken from the geometry in World/Station.luau:
+-- floor top y = 4.0, ceiling y = 14, inner walls x -6 .. 34, z -48 .. -8.
+-- The test is the room itself, set one stud inside the walls, so the forecourt
+-- in front of the door (z > -8), the roof and the ground outside are not in it.
+-- The spawn on the dock is at (0, 4.5, 88), about 95 studs south of this box.
+local STATION_MIN = Vector3.new(-5, 4.5, -47)
+local STATION_MAX = Vector3.new(33, 13, -9)
+
+-- One-second checks a player must stay inside the station to reach stage 3.
+local STATION_SECONDS = 2
+
+-- Seconds each player has stood inside the station, for the stage gate.
+local stationSeconds = {}
 
 local function getHumanoid(player)
 	local character = player.Character
@@ -46,11 +57,27 @@ local function flashLightOf(player)
 	if not character then
 		return nil
 	end
-	local head = character:FindFirstChild("Head")
-	return head and head:FindFirstChild("Flashlight")
+	-- The light lives on the torch lens, which is a child of the Head.
+	return character:FindFirstChild("Flashlight", true)
 end
 
 ------------------------------------------------------------------ flashlight
+
+--- True when a player's body is inside the station's rooms.
+function PlayerService.isInsideStation(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return false
+	end
+	local p = root.Position
+	return p.X > STATION_MIN.X
+		and p.X < STATION_MAX.X
+		and p.Y > STATION_MIN.Y
+		and p.Y < STATION_MAX.Y
+		and p.Z > STATION_MIN.Z
+		and p.Z < STATION_MAX.Z
+end
 
 --- Turn a player's flashlight on or off. Respects the battery.
 function PlayerService.setLight(player, on)
@@ -175,11 +202,37 @@ local function setupCharacter(player, character)
 	end
 
 	-- The flashlight is a real light on the server, so the Keeper can read it.
+	--
+	-- It sits on a small invisible lens part in front of the face, not on the
+	-- Head itself. A spot light parented to a body part can be shadowed by that
+	-- same part, which is why the old torch lit almost nothing. The lens cannot
+	-- be touched, hit or seen, and it casts no shadow of its own.
 	local head = character:WaitForChild("Head")
-	local old = head:FindFirstChild("Flashlight")
-	if old then
-		old:Destroy()
+	local oldLens = head:FindFirstChild("TorchLens")
+	if oldLens then
+		oldLens:Destroy()
 	end
+
+	local lens = Instance.new("Part")
+	lens.Name = "TorchLens"
+	lens.Size = Vector3.new(0.3, 0.3, 0.3)
+	lens.Transparency = 1
+	lens.Anchored = false
+	lens.CanCollide = false
+	lens.CanTouch = false
+	lens.CanQuery = false
+	lens.CastShadow = false
+	lens.Massless = true
+	lens.CFrame = head.CFrame * CFrame.new(0, 0, -1.2)
+	lens.Parent = head
+
+	local weld = Instance.new("Weld")
+	weld.Name = "TorchWeld"
+	weld.Part0 = head
+	weld.Part1 = lens
+	weld.C0 = CFrame.new(0, 0, -1.2)
+	weld.Parent = lens
+
 	local light = Instance.new("SpotLight")
 	light.Name = "Flashlight"
 	light.Face = Enum.NormalId.Front
@@ -189,7 +242,7 @@ local function setupCharacter(player, character)
 	light.Color = Config.Flashlight.Color
 	light.Shadows = true
 	light.Enabled = false
-	light.Parent = head
+	light.Parent = lens
 
 	-- Spawn at the group checkpoint, so a late joiner lands with the group.
 	task.wait(0.25)
@@ -220,6 +273,7 @@ function PlayerService.init()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(function(player)
 		-- Nothing is stored per player in Chapter 1. The group owns progress.
+		stationSeconds[player] = nil
 	end)
 
 	-- Client asks for the flashlight to be switched.
@@ -275,7 +329,11 @@ function PlayerService.init()
 		end
 	end)
 
-	-- Slow region check: stepping into the hall is Chapter 1 stage 3.
+	-- Slow region check: being inside the station is Chapter 1 stage 3.
+	-- Stage 3 belongs to those rooms, so the player's own body has to be in
+	-- them, and stay in them for STATION_SECONDS one-second checks. The old
+	-- box was the outside footprint of the building plus a stud of margin,
+	-- which also covered the ground in front of the front door.
 	local regionClock = 0
 	RunService.Heartbeat:Connect(function(dt)
 		regionClock += dt
@@ -287,18 +345,25 @@ function PlayerService.init()
 		if (GameState.get("Stage") or 1) >= GameState.Stage.Station then
 			return
 		end
+
 		for _, player in ipairs(Players:GetPlayers()) do
-			local character = player.Character
-			local root = character and character:FindFirstChild("HumanoidRootPart")
-			if root then
-				local p = root.Position
-				local inside = p.X > STATION_MIN.X and p.X < STATION_MAX.X and p.Z > STATION_MIN.Z and p.Z < STATION_MAX.Z and p.Y > STATION_MIN.Y and p.Y < STATION_MAX.Y
-				if inside then
-					GameState.reachStage(GameState.Stage.Station)
-					GameState.setCheckpoint(World.Refs.HallCheckpoint, Config.Checkpoints.StationHall)
-					SoundServer.notifyAll("You are inside the station. The door will not keep the cold out.")
-					break
-				end
+			if PlayerService.isInsideStation(player) then
+				stationSeconds[player] = (stationSeconds[player] or 0) + 1
+			else
+				stationSeconds[player] = 0
+			end
+
+			if stationSeconds[player] >= STATION_SECONDS then
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local p = root and root.Position
+				GameState.reachStage(GameState.Stage.Station)
+				GameState.setCheckpoint(World.Refs.HallCheckpoint, Config.Checkpoints.StationHall)
+				SoundServer.notifyAll("You are inside the station. The door will not keep the cold out.")
+				print(("[BEACON NINE] Stage 3: %s stood inside the station at %s"):format(
+					player.Name,
+					p and string.format("%.0f, %.0f, %.0f", p.X, p.Y, p.Z) or "an unreadable point"
+				))
+				break
 			end
 		end
 	end)

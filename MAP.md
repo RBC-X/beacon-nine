@@ -469,10 +469,40 @@ Read from `src/server/LightingSetup.luau`:
 | Atmosphere Haze | 1.8 | 1.1 |
 | Atmosphere Color | 120, 136, 146 | 150, 166, 180 |
 | Bloom | 0.22 intensity, 1.6 threshold | 0.3 intensity, 1.4 threshold |
-| Moonlight | none | SpotLight, 125°, range 320, brightness 2.4, 150, 176, 216 |
+| Moonlight | none | SpotLight, 125°, range 320, brightness 3.4, 150, 176, 216 |
 
 The dock to the front door is about 118 studs, so with FogStart 40 and
 FogEnd 330 the station sits at about 27% fog: visible, still soft.
+
+### After the first play test (dark fix)
+
+Measured mean brightness was 24 on the dock at spawn, 31 on the dock near the
+boathouse and 7 inside the boathouse, and the torch only lifted the boathouse
+to 9.6. The targets are 25 to 40 outside and above 45 inside with a light on
+hand. The values now in `src/server/LightingSetup.luau`:
+
+| Value | Now |
+| --- | --- |
+| ClockTime | 22.5 (unchanged: still night) |
+| Brightness | 3.4 |
+| ExposureCompensation | 0.55 |
+| Ambient | 104, 114, 132 |
+| OutdoorAmbient | 132, 146, 166 |
+| EnvironmentDiffuseScale | 0.8 |
+| Atmosphere Density / Haze | 0.22 / 0.85 |
+| ColorCorrection Brightness | 0.12 |
+| ColorCorrection Contrast / Saturation | 0.06 / −0.12 |
+| Moonlight brightness | 3.4 |
+
+The torch is unchanged in shape: a SpotLight on the Head. Its numbers are now
+Range 90, Angle 70, Brightness 5, DeadBrightness 0.35, and the light hangs on
+a small invisible lens part 1.2 studs in front of the face so the head cannot
+shadow it. The existing lamps did the rest: the dock lamp 44/3.2, the boat lamp
+30/2.2, the path sign 26/2.2, the ledge lamp 28/2.4, the boathouse pump lamp
+30/2.4, bench lamp 34/3.0, porch lamp 32/3.0, the hall lantern 42/3.5, the
+hall ceiling lamps 32/2.4 and 32/2.2, the machine and radio room lamps 30/2.2,
+the two work lamps 30/2.8 and 28/2.6, and the hall wall lamps 26/2.0. No new
+light was added.
 
 ---
 

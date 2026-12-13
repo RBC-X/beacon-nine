@@ -35,12 +35,15 @@ Config.Movement = {
 -- --------------------------------------------------------------- flashlight
 Config.Flashlight = {
 	BatterySeconds = 420, -- 7 minutes of light. Enough for Chapter 1.
-	Range = 60,
-	Angle = 45,
-	Brightness = 2.4,
+	-- A room is about 30 studs across, so the beam must reach the far wall
+	-- and still be bright there. Raised after the first play test: the old
+	-- 60 / 45 / 2.4 lit nothing at all.
+	Range = 90,
+	Angle = 70,
+	Brightness = 5,
 	Color = Color3.fromRGB(255, 236, 200),
 	-- A dead flashlight still gives a weak glow, so the player is never blind.
-	DeadBrightness = 0.15,
+	DeadBrightness = 0.35,
 }
 
 -- -------------------------------------------------------------------- noise

@@ -72,7 +72,7 @@ function Boathouse.build(root, refs)
 	-- Wall lamp beside the pump. The pump task is long, and the player has to
 	-- see the handle and the water level without the torch.
 	local pumpLamp = Make.box(house, "PumpLamp", Vector3.new(0.6, 1, 1), Vector3.new(-29.2, 8, 46), Make.BRASS, Enum.Material.Metal)
-	Make.light(pumpLamp, "PumpLampLight", pumpLamp.Position, Color3.fromRGB(255, 196, 132), 20, 1.2)
+	Make.light(pumpLamp, "PumpLampLight", pumpLamp.Position, Color3.fromRGB(255, 196, 132), 30, 2.4)
 
 	local pumpPrompt = Make.prompt(pumpBase, {
 		tag = "Pump",
@@ -107,7 +107,7 @@ function Boathouse.build(root, refs)
 
 	-- Battery lamp on the bench: the boathouse is readable before power exists.
 	local lamp = Make.box(house, "BenchLamp", Vector3.new(0.8, 1.2, 0.8), Vector3.new(-6.4, 7.2, 35), Make.BRASS, Enum.Material.Metal)
-	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 28, 1.5)
+	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 34, 3.0)
 
 	-- Tape machine on the bench. Works on its own batteries.
 	local tape = Make.box(house, "TapeMachine", Vector3.new(2.4, 1.2, 1.6), Vector3.new(-9.5, 7.2, 35), Color3.fromRGB(58, 58, 54), Enum.Material.Metal)
@@ -152,7 +152,7 @@ function Boathouse.build(root, refs)
 	-- Porch lamp on the outside of the east wall, beside the door. It is the
 	-- light that tells the player the boathouse is open.
 	local porchLamp = Make.box(house, "PorchLamp", Vector3.new(0.6, 1, 1), Vector3.new(-1.2, 10, 38), Make.BRASS, Enum.Material.Metal)
-	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 26, 1.6)
+	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 32, 3.0)
 
 	-- ====================================================== the detail pass
 	-- Everything below is decoration. It is all non-collidable, so no route,

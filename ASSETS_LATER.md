@@ -116,9 +116,11 @@ copy must not sound like a monster; it must sound like the person, tired.
 
 ## 3. Images and decals
 
-Chapter 1 shows four uploaded pictures through `Pictures.luau`. Signs, the
+Chapter 1 shows three uploaded pictures through `Pictures.luau`. Signs, the
 radio readout and document text stay SurfaceGui text, which is not an uploaded
-asset.
+asset. The fourth picture, the crew photograph, is blocked: Roblox refused it
+as a photo of people and put a moderation notice on the owner's account. Its
+entry stays in `Pictures.luau` with no id, marked `Blocked = true`.
 
 If more images are allowed, these are the ones worth making:
 
@@ -127,8 +129,9 @@ If more images are allowed, these are the ones worth making:
 2. **Child's drawing** — a crayon lighthouse with too many windows. The
    direction file names it; it is the cheapest, most human artefact in the game.
 3. **Torn chart** — the island and one other shape in the fog, 1:25000.
-4. **Nine plates photograph** — 1981, six men at a table set for nine. One
-   frame, no faces in focus.
+4. **Nine plates photograph** — do not make this. It was uploaded and Roblox
+   refused it as a photo of people. Build the table with plates instead, which
+   the hall already does.
 5. **Boathouse tide chart** — a paper strip with dates and heights, for the
    pump wall.
 6. **Shift roster** — six names and one blank line.

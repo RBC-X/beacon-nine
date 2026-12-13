@@ -290,7 +290,7 @@ function Dock.build(root, refs)
 	-- Bitter little dock lamp. The only warm light at the landing.
 	local lampPost = Make.box(dock, "LampPost", Vector3.new(0.5, 8, 0.5), Vector3.new(-6, 8, 74), IRON, METAL)
 	local lampHead = Make.box(dock, "LampHead", Vector3.new(1.2, 0.5, 1.2), Vector3.new(-6, 12.2, 74), BRASS, METAL)
-	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 36, 1.8)
+	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 44, 3.2)
 
 	-- Lamp bracket, shade and a rust streak under the head.
 	noCollide(Make.box(dock, "LampBase", Vector3.new(0.9, 0.26, 0.9), Vector3.new(-6, 4.13, 74), IRON, CORRODED))
@@ -386,7 +386,7 @@ function Dock.build(root, refs)
 	Make.box(boat, "CabinWindow", Vector3.new(6.4, 1.6, 0.2), Vector3.new(0, 8, 101.6), Color3.fromRGB(24, 30, 32), GLASS)
 	Make.box(boat, "Mast", Vector3.new(0.4, 14, 0.4), Vector3.new(0, 11.5, 114), IRON, METAL)
 	local boatLamp = Make.box(boat, "BoatLamp", Vector3.new(0.8, 0.8, 0.8), Vector3.new(0, 18.9, 114), BRASS, METAL)
-	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 24, 1.2)
+	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 30, 2.2)
 
 	-- Hull fittings: frames, a gunwale cap, a rubbing strake and a fender.
 	for i = 0, 5 do
