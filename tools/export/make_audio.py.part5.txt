@@ -1,114 +1,108 @@
---------------------------------------------------
-# 10. metal hatch
-# ---------------------------------------------------------------------------
-def metal_hatch(dur=3.0):
-    n = int(dur * SR)
-    t = np.arange(n) / SR
-    r = rnd(1010)
-    out = np.zeros(n)
+            sq *= 0.5 + 0.5 * np.sin(TAU * 26 * np.arange(m) / SR)
+            step[: len(plank)] += plank
+            step[: len(thud)] += thud
+            add_at(step, sq * 0.5, 0.012)
+            step = stft_filter(step, lambda f, _t: hp(f, 60) * lp(f, 5200), 1024)
+        else:
+            # rock: sharper, grit and crunch
+            m = int(0.22 * SR)
+            grit = noises(m, r, 0.5)
+            grit = stft_filter(grit, lambda f, _t: bp(f, 3200, 0.7) * hp(f, 1200) * lp(f, 9000), 512)
+            grit *= env(m, 0.002, 0.20, curve=4.0)
+            grains = np.zeros(int(0.09 * SR))
+            for _ in range(9):
+                i = int(r.uniform(0, 0.07) * SR)
+                gm = int(r.uniform(0.002, 0.007) * SR)
+                g = noises(gm, r, 1.0) * np.exp(-np.arange(gm) / (0.3 * gm))
+                add_at(grains, g * r.uniform(0.25, 0.7), i / SR)
+            scrape = noises(int(0.18 * SR), r, -0.4)
+            scrape = stft_filter(scrape, lambda f, x: bp(f, 900 + 600 * x, 1.6), 512)
+            scrape *= env(len(scrape), 0.01, 0.17, curve=2.4)
+            thud = damped(64, 0.25, 0.05) * 0.6 + damped(120, 0.25, 0.02) * 0.3
+            step[: len(thud)] += thud
+            add_at(step, grit * 0.55, 0.0)
+            add_at(step, grains * 0.5, 0.01)
+            add_at(step, scrape * 0.35, 0.02)
+            step = stft_filter(step, lambda f, _t: hp(f, 80) * lp(f, 11000), 1024)
+        add_at(out, step, at)
 
-    def metal_ping(freqs, gains, taus, at, amp=1.0):
-        buf = np.zeros(n)
-        for fc, g, tau in zip(freqs, gains, taus):
-            add_at(buf, damped(fc, 1.4, tau) * g, at)
-        return buf * amp
-
-    # 1. unlatch: two clanks
-    for at, g in ((0.05, 0.9), (0.22, 0.6)):
-        out += metal_ping([840, 1290, 1975, 2810], [0.6, 0.4, 0.25, 0.15],
-                          [0.10, 0.07, 0.05, 0.03], at, g)
-        cl = noises(int(0.012 * SR), r, 0.0) * 0.5
-        add_at(out, cl, at)
-
-    # 2. scrape of the hatch lip on steel, with uneven sticking
-    m = int(1.0 * SR)
-    scrape = noises(m, r, -0.8)
-    scrape = stft_filter(scrape, lambda f, x: bp(f, 1100 + 500 * np.sin(TAU * 3 * x), 1.1)
-                         * hp(f, 400) * lp(f, 7000), 512)
-    scrape *= env(m, 0.05, 0.95, curve=1.1)
-    scrape *= 0.55 + 0.45 * np.abs(np.sin(TAU * 7.5 * np.arange(m) / SR + 0.4))
-    add_at(out, scrape * 0.4, 0.35)
-
-    # 3. hinge squeal
-    mm = int(1.1 * SR)
-    sq_t = np.arange(mm) / SR
-    sq = np.sin(TAU * (2050 + 160 * np.sin(TAU * 0.8 * sq_t)) * sq_t)
-    sq += 0.3 * np.sin(TAU * 2 * (2050 + 160 * np.sin(TAU * 0.8 * sq_t)) * sq_t)
-    sq *= np.clip(np.sin(np.pi * sq_t / 1.1), 0, 1) ** 1.5
-    sq *= 0.5 + 0.5 * np.abs(np.sin(TAU * 9 * sq_t))
-    add_at(out, sq * 0.10, 0.45)
-
-    # 4. heavy landing boom and ring
-    boom = np.zeros(n)
-    add_at(boom, damped(52, 1.0, 0.16), 1.55)
-    add_at(boom, damped(86, 0.7, 0.08) * 0.5, 1.55)
-    add_at(boom, noises(int(0.25 * SR), r, -2.0) * np.exp(-np.arange(int(0.25 * SR)) / (0.03 * SR)) * 0.4, 1.55)
-    add_at(boom, damped(410, 1.2, 0.35) * 0.12, 1.55)
-    add_at(boom, damped(690, 1.0, 0.25) * 0.08, 1.55)
-    out += boom
-
-    ir = make_ir(1.8, 0.55, r, bright=3800)
+    # thin water drip after the last step
+    m = int(0.5 * SR)
+    drip_t = np.arange(m) / SR
+    drip = np.sin(TAU * (2400 * np.exp(-drip_t * 6) + 900) * drip_t) * np.exp(-drip_t / 0.05)
+    add_at(out, drip * 0.09, times[-1] + 0.44)
+    # room: short cold reflection
+    ir = make_ir(0.9 if kind == "timber" else 1.3, 0.22, r, bright=2600 if kind == "timber" else 4200)
     wet = reverb(out, ir)[:n]
-    mix = norm(out) + 0.28 * norm(wet)
-    mix = stft_filter(mix, lambda f, _t: hp(f, 50) * lp(f, 12000), 2048)
-    f = int(0.008 * SR)
-    mix[:f] *= np.linspace(0, 1, f)
-    mix[-int(0.05 * SR):] *= np.linspace(1, 0, int(0.05 * SR))
-    return norm(mix)
-
-
-# ---------------------------------------------------------------------------
-# 11. lamp switch click
-# ---------------------------------------------------------------------------
-def lamp_switch_click(dur=0.6):
-    n = int(dur * SR)
-    r = rnd(1111)
-    out = np.zeros(n)
-    for at, amp in ((0.02, 1.0), (0.085, 0.55)):
-        m = int(0.02 * SR)
-        c = noises(m, r, 0.5) * np.exp(-np.arange(m) / (0.12 * m))
-        add_at(out, c * amp, at)
-        # bakelite body resonance and the little spring
-        add_at(out, damped(1850, 0.06, 0.006) * 0.35 * amp, at)
-        add_at(out, damped(3900, 0.05, 0.0035) * 0.22 * amp, at)
-        add_at(out, damped(6200, 0.03, 0.002) * 0.1 * amp, at)
-    twang_t = t_axis(0.5)
-    twang = np.sin(TAU * 2450 * twang_t) * np.exp(-twang_t / 0.055)
-    twang += 0.4 * np.sin(TAU * 3680 * twang_t) * np.exp(-twang_t / 0.03)
-    add_at(out, twang * 0.16, 0.028)
-    out = stft_filter(out, lambda f, _t: hp(f, 200) * lp(f, 12000), 1024)
-    f = int(0.002 * SR)
+    out = norm(out) + 0.35 * norm(wet)
+    out = stft_filter(out, lambda f, _t: hp(f, 55), 1024)
+    f = int(0.01 * SR)
     out[:f] *= np.linspace(0, 1, f)
-    out[-int(0.02 * SR):] *= np.linspace(1, 0, int(0.02 * SR))
+    out[-f:] *= np.linspace(1, 0, f)
     return norm(out)
 
 
 # ---------------------------------------------------------------------------
-# build + verify
+# 9. door creak, heavy and wet
 # ---------------------------------------------------------------------------
-BUILD = [
-    ("ocean_against_rock", lambda: ocean_against_rock(), True),
-    ("wind_open_rock", lambda: wind_open_rock(), True),
-    ("distant_foghorn", lambda: distant_foghorn(), False),
-    ("generator_hum_loop", lambda: generator_hum_loop(), True),
-    ("radio_static_loop", lambda: radio_static_loop(), True),
-    ("radio_voice_burst", lambda: radio_voice_burst(), False),
-    ("footsteps_timber_wet", lambda: footstep("timber"), False),
-    ("footsteps_rock_wet", lambda: footstep("rock"), False),
-    ("door_creak_heavy", lambda: door_creak_heavy(), False),
-    ("metal_hatch", lambda: metal_hatch(), False),
-    ("lamp_switch_click", lambda: lamp_switch_click(), False),
-]
+def door_creak_heavy(dur=5.0):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    r = rnd(909)
+    out = np.zeros(n)
+
+    # stick-slip: impulses whose rate slows, exciting a wooden door panel
+    slips = np.zeros(n)
+    at = 0.25
+    while at < 3.4:
+        rate = 46 - 18 * (at / 3.4)  # slips per second
+        m = int(0.02 * SR)
+        imp = noises(m, r, 0.0) * np.exp(-np.arange(m) / (0.18 * m))
+        add_at(slips, imp * r.uniform(0.6, 1.0), at)
+        at += 1.0 / rate * r.uniform(0.85, 1.15)
+    panel = stft_filter(
+        slips,
+        lambda f, _t: combshape(f, [(310, 9.0, 1.0), (620, 7.0, 0.6), (980, 5.0, 0.35),
+                                    (1650, 4.0, 0.18)]),
+        1024,
+    )
+    # low hinge groan, wobbling pitch
+    groan_f = 78 + 16 * np.sin(TAU * 0.35 * t) + 6 * np.sin(TAU * 1.1 * t + 1)
+    ph = TAU * np.cumsum(groan_f) / SR
+    groan = (np.sin(ph) + 0.4 * np.sin(2 * ph) + 0.2 * np.sin(3 * ph))
+    groan_env = np.clip(np.sin(TAU * 0.19 * t + 0.3), 0, None) ** 2
+    groan *= groan_env * 0.35
+    groan = stft_filter(groan, lambda f, _t: lp(f, 500), 1024)
+    # wood strain creaks: sparse filtered noise bursts
+    strain = noises(n, r, -1.5)
+    strain = stft_filter(strain, lambda f, _t: bp(f, 700, 6.0) * lp(f, 2500), 512)
+    strain *= np.clip(np.sin(TAU * 0.27 * t + 1.2), 0, None) ** 6 * 0.12
+    add_at(out, panel * 0.9, 0.0)
+    add_at(out, groan, 0.0)
+    add_at(out, strain, 0.0)
+
+    # latch rattle near the end
+    for at in (3.55, 3.68, 3.79):
+        cl = np.zeros(int(0.12 * SR))
+        for fc, g, tau in ((1250, 0.5, 0.012), (2100, 0.3, 0.008), (3400, 0.18, 0.005)):
+            add_at(cl, damped(fc, 0.08, tau) * g, 0.0)
+        add_at(cl, noises(int(0.01 * SR), r, 0.0) * 0.4, 0.0)
+        add_at(out, cl * 0.35, at)
+
+    # door closing thud
+    thud = damped(48, 0.8, 0.13) * 1.0 + damped(76, 0.8, 0.07) * 0.5
+    m = len(thud)
+    thud += noises(m, r, -2.0) * np.exp(-np.arange(m) / (0.03 * SR)) * 0.3
+    add_at(out, thud * 0.9, 4.0)
+
+    ir = make_ir(1.6, 0.45, r, bright=2200)
+    wet = reverb(out, ir)[:n]
+    mix = norm(out) + 0.3 * norm(wet)
+    mix = stft_filter(mix, lambda f, _t: hp(f, 45) * lp(f, 9000), 2048)
+    f = int(0.01 * SR)
+    mix[:f] *= np.linspace(0, 1, f)
+    mix[-int(0.03 * SR):] *= np.linspace(1, 0, int(0.03 * SR))
+    return norm(mix)
 
 
-def main():
-    print("synthesising:")
-    for name, fn, loop in BUILD:
-        print(f" {name} ...")
-        sig = fn()
-        write(name, sig, loop=loop, peak_db=-3.0)
-
-    print("\nverification")
-    print(f"{'file':24s} {'dur':>6s} {'ch':>3s} {'peak dB':>8s} {'rms dB':>7s} {'loop':>5s} {'seam':>6s}")
-    fails = []
-    for nam
+# -------------------------
