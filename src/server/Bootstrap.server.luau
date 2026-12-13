@@ -27,6 +27,8 @@ local GeneratorService = require(script.Parent.Services.GeneratorService)
 local RadioService = require(script.Parent.Services.RadioService)
 local InteractionService = require(script.Parent.Services.InteractionService)
 local KeeperService = require(script.Parent.Services.KeeperService)
+local SafetyService = require(script.Parent.Services.SafetyService)
+local StudioTools = require(script.Parent.Services.StudioTools)
 
 -- 1. Remote events.
 Net.initServer()
@@ -48,6 +50,12 @@ GeneratorService.refreshPrompts()
 RadioService.refresh()
 InteractionService.init()
 KeeperService.init()
+-- The fall net runs last: it needs every walk surface in the world.
+SafetyService.init()
+
+-- 6. A test hook for Studio. It does nothing at all in a live game: the
+-- module returns at once when RunService:IsStudio() is false.
+StudioTools.init()
 
 -- A short, useful server log for testing.
 local emptySlots = 0

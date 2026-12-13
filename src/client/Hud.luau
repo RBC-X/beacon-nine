@@ -32,6 +32,7 @@ local toastLabel
 local hiddenOverlay
 local caughtOverlay
 local keeperOverlay
+local fadeFrame
 local hintsLabel
 
 local subtitleToken = 0
@@ -198,6 +199,18 @@ local function build()
 	caughtOverlay.BorderSizePixel = 0
 	caughtOverlay.ZIndex = 5
 	caughtOverlay.Parent = gui
+
+	-- Fall net fade. Black, on top of everything, clear at rest. The server
+	-- turns it on and off, so the client cannot fade at the wrong moment.
+	fadeFrame = Instance.new("Frame")
+	fadeFrame.Name = "Fade"
+	fadeFrame.Size = UDim2.fromScale(1, 1)
+	fadeFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	fadeFrame.BackgroundTransparency = 1
+	fadeFrame.BorderSizePixel = 0
+	fadeFrame.Visible = true
+	fadeFrame.ZIndex = 10
+	fadeFrame.Parent = gui
 end
 
 ------------------------------------------------------------------- public
@@ -264,6 +277,16 @@ function Hud.notify(text)
 	end)
 end
 
+--- Fade the screen to black (alpha 1) or back to the world (alpha 0).
+function Hud.setFade(alpha)
+	if not fadeFrame then
+		return
+	end
+	alpha = math.clamp(alpha or 0, 0, 1)
+	local seconds = math.max(Config.Safety.FadeSeconds, 0.1) * 0.5
+	TweenService:Create(fadeFrame, TweenInfo.new(seconds), { BackgroundTransparency = 1 - alpha }):Play()
+end
+
 function Hud.setHidden(isHidden)
 	if not hiddenOverlay then
 		return
@@ -306,6 +329,7 @@ function Hud.init()
 	Net.client("Encounter").OnClientEvent:Connect(function(payload)
 		Hud.setEncounter(payload.State)
 	end)
+	Net.client("Fade").OnClientEvent:Connect(Hud.setFade)
 
 	player:GetAttributeChangedSignal("Hidden"):Connect(function()
 		Hud.setHidden(player:GetAttribute("Hidden") == true)

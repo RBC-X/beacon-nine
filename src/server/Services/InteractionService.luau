@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SoundServer = require(script.Parent.Parent.SoundServer)
 local World = require(script.Parent.Parent.World.Index)
+local Doors = require(script.Parent.Parent.World.Doors)
 local JournalService = require(script.Parent.JournalService)
 local MachinesService = require(script.Parent.MachinesService)
 local GeneratorService = require(script.Parent.GeneratorService)
@@ -98,10 +99,39 @@ handlers.Hide = function(player, prompt)
 	end
 end
 
+--- Every hinged or sliding door, hatch and gate. One handler, one attribute:
+--- the prompt says which door it belongs to, and Doors.luau does the rest.
+handlers.Hinge = function(player, prompt)
+	local id = prompt:GetAttribute("DoorId")
+	if type(id) ~= "string" then
+		return
+	end
+	if prompt:GetAttribute("Locked") == true then
+		Doors.judder(id)
+		SoundServer.playTo(player, "PromptDenied")
+		SoundServer.notify(player, "Locked.")
+		return
+	end
+	local moved, refusal = Doors.toggle(id, player)
+	if not moved and refusal then
+		SoundServer.notify(player, refusal)
+	end
+	-- The prompt says what the next press will do, not what it just did.
+	local open = Doors.isOpen(id)
+	prompt.ActionText = open
+		and (prompt:GetAttribute("CloseText") or "Close")
+		or (prompt:GetAttribute("OpenText") or "Open")
+end
+
+--- A locked thing says "Locked." and nothing else. No chapter number, no
+--- story, no hint. The door may shiver on its hinge, and that is all.
 handlers.LockedDoor = function(player, prompt)
 	SoundServer.playTo(player, "PromptDenied")
-	local message = prompt:GetAttribute("Message") or "It does not move."
-	SoundServer.notify(player, message)
+	local id = prompt:GetAttribute("DoorId")
+	if type(id) == "string" then
+		Doors.judder(id)
+	end
+	SoundServer.notify(player, "Locked.")
 end
 
 ----------------------------------------------------------------- connection

@@ -14,6 +14,7 @@
 ]]
 
 local Make = require(script.Parent.Make)
+local Doors = require(script.Parent.Doors)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local Station = {}
@@ -216,16 +217,36 @@ function Station.build(root, refs)
 	locker.Name = "HallLocker"
 	locker.Parent = station
 
-	Make.box(locker, "LockerBack", Vector3.new(0.3, 8.5, 4.4), Vector3.new(33.6, FLOOR + 4.25, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
-	Make.box(locker, "LockerSideA", Vector3.new(3.2, 8.5, 0.3), Vector3.new(32, FLOOR + 4.25, -14.2), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
-	Make.box(locker, "LockerSideB", Vector3.new(3.2, 8.5, 0.3), Vector3.new(32, FLOOR + 4.25, -9.8), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
-	Make.box(locker, "LockerTop", Vector3.new(3.4, 0.3, 4.6), Vector3.new(32, FLOOR + 8.65, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	-- 6.6 studs tall, not 8.5. That was 2.38 m on a 5 stud player, a third
+	-- over a real crew locker. 6.6 studs is 1.85 m: a player still fits
+	-- inside it standing up, and it reads as furniture and not as a wardrobe.
+	Make.box(locker, "LockerBack", Vector3.new(0.3, 6.6, 4.4), Vector3.new(33.6, FLOOR + 3.3, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	Make.box(locker, "LockerSideA", Vector3.new(3.2, 6.6, 0.3), Vector3.new(32, FLOOR + 3.3, -14.2), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	Make.box(locker, "LockerSideB", Vector3.new(3.2, 6.6, 0.3), Vector3.new(32, FLOOR + 3.3, -9.8), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
+	Make.box(locker, "LockerTop", Vector3.new(3.4, 0.3, 4.6), Vector3.new(32, FLOOR + 6.75, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
 
-	local lockerDoor = Make.box(locker, "LockerDoor", Vector3.new(0.25, 8.2, 4.2), Vector3.new(30.6, FLOOR + 4.1, -12), Color3.fromRGB(70, 78, 70), Enum.Material.CorrodedMetal)
-	local lockerDoorClosed = CFrame.new(30.6, FLOOR + 4.1, -12)
-	local lockerDoorOpen = CFrame.new(30.6, FLOOR + 4.1, -14.1) * CFrame.Angles(0, math.rad(-95), 0)
-	lockerDoor.CFrame = lockerDoorOpen
-	lockerDoor.CanCollide = false
+	-- The door is a Model on its hinge, so it swings instead of jumping.
+	local lockerHinge = CFrame.new(30.6, FLOOR + 3.2, -14.1)
+	local lockerDoor = Instance.new("Model")
+	lockerDoor.Name = "LockerDoor"
+	lockerDoor.Parent = locker
+	local lockerLeaf = Make.part(lockerDoor, "LockerDoorLeaf", Vector3.new(0.25, 6.3, 4.2), lockerHinge * CFrame.new(0, 0, 2.0), Color3.fromRGB(70, 78, 70), Enum.Material.CorrodedMetal)
+	lockerLeaf.CanCollide = false
+	for i, localY in ipairs({ -1.9, 1.9 }) do
+		Make.pipe(lockerDoor, "LockerHinge" .. i, Vector3.new(30.44, FLOOR + 3.2 + localY - 0.2, -13.95), Vector3.new(30.44, FLOOR + 3.2 + localY + 0.2, -13.95), 0.1, Make.RUST, Enum.Material.CorrodedMetal)
+	end
+	Make.part(lockerDoor, "LockerHandle", Vector3.new(0.14, 0.5, 0.16), lockerHinge * CFrame.new(-0.2, 0, 3.7), Make.BRASS, Enum.Material.Metal).CanCollide = false
+	local lockerDoorClosed = lockerHinge
+	local lockerDoorOpen = lockerHinge * CFrame.Angles(0, math.rad(-95), 0)
+	lockerDoor.WorldPivot = lockerHinge
+	Doors.register("locker", lockerDoor, lockerDoorClosed, lockerDoorOpen, {
+		seconds = 0.7,
+		sound = "LockerDoor",
+		startsOpen = true,
+		solid = false,
+		blockCentre = Vector3.new(30.6, FLOOR + 3.2, -12),
+		blockRadius = 3.5,
+	})
 
 	local lockerHidePoint = Make.box(locker, "HidePoint", Vector3.new(2, 0.2, 2), Vector3.new(32.8, FLOOR + 0.1, -12), Color3.fromRGB(62, 72, 66), Enum.Material.CorrodedMetal)
 	lockerHidePoint.Transparency = 1
@@ -239,15 +260,36 @@ function Station.build(root, refs)
 		data = { HideSpot = "locker" },
 	})
 
-	-- Sealed door: crew quarters. Chapter 2 opens it.
-	local crewDoor = Make.box(station, "CrewQuartersDoor", Vector3.new(0.3, 7, 4), Vector3.new(33.6, FLOOR + 3.5, -18), Make.IRON, Enum.Material.CorrodedMetal)
-	local crewDoorSign = Make.box(station, "CrewDoorSign", Vector3.new(0.2, 1.6, 4.4), Vector3.new(33.4, FLOOR + 7.6, -18), Make.PAINT, Enum.Material.WoodPlanks)
+	-- Sealed door: crew quarters. The leaf hangs on its hinge like every other
+	-- door, so trying it shivers it on that hinge and it stays shut. The
+	-- prompt says one word, because a locked thing says "Locked." and nothing
+	-- else: no chapter name, no hint, no excuse.
+	local crewDoorHinge = CFrame.new(33.6, FLOOR + 3.5, -20)
+	local crewDoor = Instance.new("Model")
+	crewDoor.Name = "CrewQuartersDoor"
+	crewDoor.Parent = station
+	local crewLeaf = Make.part(crewDoor, "CrewQuartersDoorLeaf", Vector3.new(0.3, 7, 4), crewDoorHinge * CFrame.new(0, 0, 2.0), Make.IRON, Enum.Material.CorrodedMetal)
+	for i, localY in ipairs({ -2.2, 0, 2.2 }) do
+		Make.pipe(crewDoor, "CrewDoorHinge" .. i, Vector3.new(33.42, FLOOR + 3.5 + localY - 0.3, -19.9), Vector3.new(33.42, FLOOR + 3.5 + localY + 0.3, -19.9), 0.13, Make.RUST, Enum.Material.CorrodedMetal)
+	end
+	Make.part(crewDoor, "CrewDoorHandle", Vector3.new(0.16, 0.5, 0.18), crewDoorHinge * CFrame.new(-0.24, 0, 3.6), Make.BRASS, Enum.Material.Metal).CanCollide = false
+	crewDoor.WorldPivot = crewDoorHinge
+	Doors.register("crew_door", crewDoor, crewDoorHinge, crewDoorHinge, {
+		seconds = 0.6,
+		sound = "DoorMetal",
+		startsOpen = false,
+		solid = true,
+		blockCentre = Vector3.new(33.6, FLOOR + 3.5, -18),
+		blockRadius = 3.5,
+	})
+
+	local crewDoorSign = Make.box(station, "CrewDoorSign", Vector3.new(0.2, 1.6, 4.4), Vector3.new(33.3, FLOOR + 6.6, -18), Make.PAINT, Enum.Material.WoodPlanks)
 	Make.display(crewDoorSign, "CREW QUARTERS - SEALED 1981", Enum.NormalId.Left, Color3.fromRGB(30, 30, 30))
-	Make.prompt(crewDoor, {
+	Make.prompt(crewLeaf, {
 		tag = "LockedDoor",
 		action = "Try",
 		object = "Crew Quarters",
-		data = { Message = "Sealed from the inside. The frame is screwed shut. (Chapter 2)" },
+		data = { Message = "Locked.", DoorId = "crew_door" },
 	})
 
 	------------------------------------------------------------- machine room
@@ -337,7 +379,7 @@ function Station.build(root, refs)
 		tag = "LockedDoor",
 		action = "Try",
 		object = "Lantern Stair",
-		data = { Message = "Padlocked, and the hasp is welded. The lantern room is Chapter 3." },
+		data = { Message = "Locked." },
 	})
 
 	---------------------------------------------------------------- radio room
@@ -795,6 +837,8 @@ function Station.build(root, refs)
 	refs.LockerDoor = lockerDoor
 	refs.LockerDoorClosed = lockerDoorClosed
 	refs.LockerDoorOpen = lockerDoorOpen
+	refs.LockerLeaf = lockerLeaf
+	refs.CrewDoor = crewDoor
 	refs.HideSpots = {
 		locker = {
 			Label = "Hall Locker",

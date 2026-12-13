@@ -11,6 +11,7 @@
 ]]
 
 local Make = require(script.Parent.Make)
+local Doors = require(script.Parent.Doors)
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local Boathouse = {}
@@ -34,17 +35,24 @@ function Boathouse.build(root, refs)
 
 	Make.box(house, "WallWest", Vector3.new(1, 12, 22), Vector3.new(-30, 10, 42), wallColor, wallMat)
 	Make.box(house, "WallNorth", Vector3.new(29, 12, 1), Vector3.new(-16, 10, 31.5), wallColor, wallMat)
-	Make.box(house, "WallSouth", Vector3.new(29, 12, 1), Vector3.new(-16, 10, 52.5), wallColor, wallMat)
-
-	-- East wall, split around an 11 stud doorway that faces the walk in from
-	-- the dock. The opening was 9 studs (z 39.5 .. 48.5) and its north end was
-	-- a 4 stud stub that a player walking straight in from the beach hit every
-	-- time. The opening is now 11 studs and reaches 2 studs further north
-	-- (z 39.5 .. 50.5), so the stub beside the door is 2 studs and the walk in
-	-- is straight. The south jamb does not move.
-	Make.box(house, "WallEastA", Vector3.new(1, 12, 8), Vector3.new(-2, 10, 35.5), wallColor, wallMat)
-	Make.box(house, "WallEastB", Vector3.new(1, 12, 2), Vector3.new(-2, 10, 51.5), wallColor, wallMat)
-	Make.box(house, "DoorHeader", Vector3.new(1, 4, 11), Vector3.new(-2, 14, 45), wallColor, wallMat)
+	-- Two ways in, because the third play test walked at this building from
+	-- the deck twice and stopped on a wall both times.
+	--
+	-- The house used to have one door, in the east wall. From the deck the walk
+	-- north runs alongside that wall, not into it, so a player holding W ends
+	-- up beside the opening and never in it. There is now a 13.5 stud doorway
+	-- in the south wall, straight on the walk line from the deck, and the east
+	-- doorway is 14 studs wide (z 36.5 .. 50.5) instead of 11.
+	--
+	-- Both openings are 7.4 studs high over the floor at y = 4, so a player
+	-- 5 studs tall walks through with 2.4 studs over their head. Neither has a
+	-- sill, a lip or a jamb inside the opening.
+	Make.box(house, "WallSouthWest", Vector3.new(13.5, 12, 1), Vector3.new(-23.75, 10, 52.5), wallColor, wallMat)
+	Make.box(house, "WallSouthEast", Vector3.new(2, 12, 1), Vector3.new(-2.5, 10, 52.5), wallColor, wallMat)
+	Make.box(house, "SouthDoorHeader", Vector3.new(13.5, 4.6, 1), Vector3.new(-10.25, 13.7, 52.5), wallColor, wallMat)
+	Make.box(house, "WallEastA", Vector3.new(1, 12, 5), Vector3.new(-2, 10, 34), wallColor, wallMat)
+	Make.box(house, "WallEastB", Vector3.new(1, 12, 2.5), Vector3.new(-2, 10, 51.75), wallColor, wallMat)
+	Make.box(house, "EastDoorHeader", Vector3.new(1, 4.6, 14), Vector3.new(-2, 13.7, 43.5), wallColor, wallMat)
 
 	-- Roof. Low, so the rafters are close above you.
 	Make.box(house, "Roof", Vector3.new(30, 1, 24), Vector3.new(-16, 16.5, 42), Color3.fromRGB(52, 55, 54), Enum.Material.WoodPlanks)
@@ -194,9 +202,12 @@ function Boathouse.build(root, refs)
 		deco(boards, "RottenLip" .. i, Vector3.new(5.6, 0.16, 0.1), Vector3.new(spot[1], 4.06, spot[2] - 0.34), Color3.fromRGB(38, 32, 26), Enum.Material.Wood)
 	end
 
-	-- Threshold board at the doorway. Top face is y = 4.0, so it is not a step.
-		deco(boards, "DoorThreshold", Vector3.new(0.95, 0.1, 11.2), Vector3.new(-2, 3.95, 45), Make.WET_OAK, Enum.Material.Wood)
-	deco(boards, "ThresholdWear", Vector3.new(0.6, 0.055, 8.4), Vector3.new(-2, 3.99, 45), Color3.fromRGB(74, 62, 48), Enum.Material.Wood)
+	-- Threshold board at each doorway. The top face is y = 4.0, the same as
+	-- the floor, so neither one is a step and neither one can catch a boot.
+	deco(boards, "DoorThreshold", Vector3.new(0.95, 0.08, 14.2), Vector3.new(-2, 3.96, 43.5), Make.WET_OAK, Enum.Material.Wood)
+	deco(boards, "ThresholdWear", Vector3.new(0.6, 0.04, 11.4), Vector3.new(-2, 3.99, 43.5), Color3.fromRGB(74, 62, 48), Enum.Material.Wood)
+	deco(boards, "SouthDoorThreshold", Vector3.new(13.7, 0.08, 0.95), Vector3.new(-10.25, 3.96, 52.5), Make.WET_OAK, Enum.Material.Wood)
+	deco(boards, "SouthDoorWear", Vector3.new(10.9, 0.04, 0.6), Vector3.new(-10.25, 3.99, 52.5), Color3.fromRGB(74, 62, 48), Enum.Material.Wood)
 
 	-- ------------------------------------------------------------- cladding
 	local clad = Instance.new("Folder")
@@ -225,19 +236,26 @@ function Boathouse.build(root, refs)
 			deco(clad, "CladNorthIn" .. i, Vector3.new(29, courseH, boardT), Vector3.new(-16, y, 32 + proud), Make.tone(Make.TIMBER, i + 1), Enum.Material.WoodPlanks)
 		end
 
-		-- South wall, both faces.
-		deco(clad, "CladSouthOut" .. i, Vector3.new(29, courseH, boardT), Vector3.new(-16, y, 53 + proud), Make.tone(Make.TIMBER, i + 3), Enum.Material.WoodPlanks)
-		deco(clad, "CladSouthIn" .. i, Vector3.new(29, courseH, boardT), Vector3.new(-16, y, 52 - proud), Make.tone(Make.TIMBER, i + 4), Enum.Material.WoodPlanks)
+		-- South wall, split around the doorway, closed above the header.
+		local southTone = Make.tone(Make.TIMBER, i + 3)
+		deco(clad, "CladSouthOutW" .. i, Vector3.new(13.5, courseH, boardT), Vector3.new(-23.75, y, 53 + proud), southTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladSouthInW" .. i, Vector3.new(13.5, courseH, boardT), Vector3.new(-23.75, y, 52 - proud), Make.tone(Make.TIMBER, i + 4), Enum.Material.WoodPlanks)
+		deco(clad, "CladSouthOutE" .. i, Vector3.new(2, courseH, boardT), Vector3.new(-2.5, y, 53 + proud), southTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladSouthInE" .. i, Vector3.new(2, courseH, boardT), Vector3.new(-2.5, y, 52 - proud), Make.tone(Make.TIMBER, i + 4), Enum.Material.WoodPlanks)
+		if y >= 11.6 then
+			deco(clad, "CladSouthOutH" .. i, Vector3.new(13.5, courseH, boardT), Vector3.new(-10.25, y, 53 + proud), southTone, Enum.Material.WoodPlanks)
+			deco(clad, "CladSouthInH" .. i, Vector3.new(13.5, courseH, boardT), Vector3.new(-10.25, y, 52 - proud), Make.tone(Make.TIMBER, i + 4), Enum.Material.WoodPlanks)
+		end
 
 		-- East wall, split around the doorway below the header, closed above it.
 		local eastTone = Make.tone(Make.TIMBER, i + 1)
-		deco(clad, "CladEastOutA" .. i, Vector3.new(boardT, courseH, 8), Vector3.new(-1.5 + proud, y, 35.5), eastTone, Enum.Material.WoodPlanks)
-		deco(clad, "CladEastInA" .. i, Vector3.new(boardT, courseH, 8), Vector3.new(-2.5 - proud, y, 35.5), eastTone, Enum.Material.WoodPlanks)
-		deco(clad, "CladEastOutB" .. i, Vector3.new(boardT, courseH, 2), Vector3.new(-1.5 + proud, y, 51.5), eastTone, Enum.Material.WoodPlanks)
-		deco(clad, "CladEastInB" .. i, Vector3.new(boardT, courseH, 2), Vector3.new(-2.5 - proud, y, 51.5), eastTone, Enum.Material.WoodPlanks)
-		if y >= 12.0 then
-			deco(clad, "CladEastOutH" .. i, Vector3.new(boardT, courseH, 11), Vector3.new(-1.5 + proud, y, 45), eastTone, Enum.Material.WoodPlanks)
-			deco(clad, "CladEastInH" .. i, Vector3.new(boardT, courseH, 11), Vector3.new(-2.5 - proud, y, 45), eastTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladEastOutA" .. i, Vector3.new(boardT, courseH, 5), Vector3.new(-1.5 + proud, y, 34), eastTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladEastInA" .. i, Vector3.new(boardT, courseH, 5), Vector3.new(-2.5 - proud, y, 34), eastTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladEastOutB" .. i, Vector3.new(boardT, courseH, 2.5), Vector3.new(-1.5 + proud, y, 51.75), eastTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladEastInB" .. i, Vector3.new(boardT, courseH, 2.5), Vector3.new(-2.5 - proud, y, 51.75), eastTone, Enum.Material.WoodPlanks)
+		if y >= 11.6 then
+			deco(clad, "CladEastOutH" .. i, Vector3.new(boardT, courseH, 14), Vector3.new(-1.5 + proud, y, 43.5), eastTone, Enum.Material.WoodPlanks)
+			deco(clad, "CladEastInH" .. i, Vector3.new(boardT, courseH, 14), Vector3.new(-2.5 - proud, y, 43.5), eastTone, Enum.Material.WoodPlanks)
 		end
 	end
 
@@ -245,13 +263,13 @@ function Boathouse.build(root, refs)
 	for i, z in ipairs({ 31.6, 36.1, 40.8, 45.5, 50.2, 52.5 }) do
 		deco(clad, "BattenWest" .. i, Vector3.new(0.16, 11.6, 0.2), Vector3.new(-30.64 - 0.08, 9.9, z), Color3.fromRGB(58, 46, 36), Enum.Material.Wood)
 	end
-	for i, z in ipairs({ 31.6, 36.1, 50.6, 52.4 }) do
+	for i, z in ipairs({ 31.6, 34.6, 51.0, 52.4 }) do
 		deco(clad, "BattenEast" .. i, Vector3.new(0.16, 11.6, 0.2), Vector3.new(-1.36 + 0.08, 9.9, z), Color3.fromRGB(58, 46, 36), Enum.Material.Wood)
 	end
 	for i, x in ipairs({ -29.9, -25.6, -18.4, -13.0, -7.5, -2.7 }) do
 		deco(clad, "BattenNorth" .. i, Vector3.new(0.2, 11.6, 0.16), Vector3.new(x, 9.9, 30.86 - 0.08), Color3.fromRGB(58, 46, 36), Enum.Material.Wood)
 	end
-	for i, x in ipairs({ -29.9, -24.5, -18.9, -13.3, -7.7, -2.7 }) do
+	for i, x in ipairs({ -29.9, -25.2, -20.4, -17.6, -3.2, -2.2 }) do
 		deco(clad, "BattenSouth" .. i, Vector3.new(0.2, 11.6, 0.16), Vector3.new(x, 9.9, 53.14 + 0.08), Color3.fromRGB(58, 46, 36), Enum.Material.Wood)
 	end
 
@@ -325,61 +343,134 @@ function Boathouse.build(root, refs)
 	end
 	deco(window, "WindowSalt", Vector3.new(1.2, 0.34, 0.06), Vector3.new(-23.4, 9.1, 30.86), Color3.fromRGB(148, 148, 138), Enum.Material.Slate)
 
-	-- ------------------------------------------------------------- the door
+	-- ------------------------------------------------------------ the doors
+	-- Two frames, one moving leaf. The leaf is a Model whose pivot is the hinge
+	-- line on the north pier of the east doorway: closed it fills the opening,
+	-- and it starts swung 80 degrees into the house, so the way in is clear.
+	-- Doors.luau owns the swing, the sound and the collision rules.
 	local door = Instance.new("Folder")
 	door.Name = "DoorDetail"
 	door.Parent = house
 
-	deco(door, "DoorJambNorth", Vector3.new(0.55, 8.4, 0.55), Vector3.new(-2, 8.2, 39.5), Make.WET_OAK, Enum.Material.Wood)
-	deco(door, "DoorJambSouth", Vector3.new(0.55, 8.4, 0.55), Vector3.new(-2, 8.2, 50.5), Make.WET_OAK, Enum.Material.Wood)
-	deco(door, "DoorHead", Vector3.new(0.55, 0.5, 11.55), Vector3.new(-2, 12.25, 45), Make.WET_OAK, Enum.Material.Wood)
-	deco(door, "DoorLintel", Vector3.new(0.4, 0.6, 12.1), Vector3.new(-2.05, 12.65, 45), Color3.fromRGB(68, 56, 44), Enum.Material.Wood)
-	for i, side in ipairs({ -1.5, -2.5 }) do
-		deco(door, "DoorArchitrave" .. i, Vector3.new(0.1, 8.6, 0.2), Vector3.new(side < -2 and side - 0.05 or side + 0.05, 8.2, 39.4), Color3.fromRGB(64, 52, 41), Enum.Material.Wood)
-	end
+	-- East doorway frame: two piers, a head and a lintel over 14 studs.
+	deco(door, "DoorJambNorth", Vector3.new(0.55, 7.4, 0.55), Vector3.new(-2, 7.7, 36.75), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "DoorJambSouth", Vector3.new(0.55, 7.4, 0.55), Vector3.new(-2, 7.7, 50.25), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "DoorHead", Vector3.new(0.55, 0.5, 13.9), Vector3.new(-2, 11.15, 43.5), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "DoorLintel", Vector3.new(0.4, 0.6, 14.5), Vector3.new(-2.05, 11.5, 43.5), Color3.fromRGB(68, 56, 44), Enum.Material.Wood)
+	deco(door, "DoorArchitraveN", Vector3.new(0.12, 7.6, 0.24), Vector3.new(-2.35, 7.7, 36.6), Color3.fromRGB(64, 52, 41), Enum.Material.Wood)
+	deco(door, "DoorArchitraveS", Vector3.new(0.12, 7.6, 0.24), Vector3.new(-2.35, 7.7, 50.4), Color3.fromRGB(64, 52, 41), Enum.Material.Wood)
 
-	-- The leaf hangs on the north jamb and lies along the inside face of the
-	-- wall, 12 degrees off it. It never enters the doorway itself.
-	local leafPivot = CFrame.new(-2.78, 4.15, 40.25) * CFrame.Angles(0, math.rad(-12), 0)
-	local leaf = Instance.new("Folder")
-	leaf.Name = "DoorLeaf"
+	-- South doorway frame: the boat door, on the walk line from the deck.
+	deco(door, "SouthJambWest", Vector3.new(0.55, 7.4, 0.55), Vector3.new(-16.75, 7.7, 52.5), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "SouthJambEast", Vector3.new(0.55, 7.4, 0.55), Vector3.new(-3.75, 7.7, 52.5), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "SouthDoorHead", Vector3.new(13.5, 0.5, 0.55), Vector3.new(-10.25, 11.15, 52.5), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "SouthDoorLintel", Vector3.new(14.2, 0.6, 0.4), Vector3.new(-10.25, 11.5, 52.5), Color3.fromRGB(68, 56, 44), Enum.Material.Wood)
+	deco(door, "SouthArchitraveW", Vector3.new(0.24, 7.6, 0.12), Vector3.new(-16.9, 7.7, 52.85), Color3.fromRGB(64, 52, 41), Enum.Material.Wood)
+	deco(door, "SouthArchitraveE", Vector3.new(0.24, 7.6, 0.12), Vector3.new(-3.6, 7.7, 52.85), Color3.fromRGB(64, 52, 41), Enum.Material.Wood)
+
+	-- The east leaf: nine boards over 13.3 studs, hung on the north pier.
+	local leafHinge = CFrame.new(-2.78, 4.15, 37.0)
+	local leaf = Instance.new("Model")
+	leaf.Name = "BoathouseDoorLeaf"
 	leaf.Parent = door
-	-- Seven boards, so the leaf still covers the wider opening.
-	for i = 1, 7 do
-		local localZ = 0.76 + (i - 1) * 1.48
-		local board = Make.part(leaf, "DoorBoard" .. i, Vector3.new(0.22, 7.4, 1.4), leafPivot * CFrame.new(0, 3.75, localZ), Make.tone(Make.TIMBER, i + 1), Enum.Material.WoodPlanks)
+	for i = 1, 9 do
+		local localZ = 0.7 + (i - 1) * 1.48
+		local board = Make.part(leaf, "DoorBoard" .. i, Vector3.new(0.22, 7.4, 1.4), leafHinge * CFrame.new(0, 3.75, localZ), Make.tone(Make.TIMBER, i + 1), Enum.Material.WoodPlanks)
 		board.CanCollide = false
 	end
 	for i, localY in ipairs({ 1.1, 6.3 }) do
-		local ledge = Make.part(leaf, "DoorLedge" .. i, Vector3.new(0.16, 0.55, 10.3), leafPivot * CFrame.new(-0.19, localY, 5.2), Color3.fromRGB(60, 49, 38), Enum.Material.WoodPlanks)
+		local ledge = Make.part(leaf, "DoorLedge" .. i, Vector3.new(0.16, 0.55, 13.3), leafHinge * CFrame.new(-0.19, localY, 6.65), Color3.fromRGB(60, 49, 38), Enum.Material.WoodPlanks)
 		ledge.CanCollide = false
 	end
-	local kick = Make.part(leaf, "DoorKickPlate", Vector3.new(0.06, 1.3, 10.1), leafPivot * CFrame.new(-0.15, 0.75, 5.2), Color3.fromRGB(88, 92, 92), Enum.Material.Metal)
+	local kick = Make.part(leaf, "DoorKickPlate", Vector3.new(0.06, 1.3, 13.1), leafHinge * CFrame.new(-0.15, 0.75, 6.65), Color3.fromRGB(88, 92, 92), Enum.Material.Metal)
 	kick.CanCollide = false
 	-- Three hinge barrels with pins, on the hanging edge.
 	for i, localY in ipairs({ 0.7, 3.75, 6.8 }) do
-		local a = leafPivot * Vector3.new(-0.06, localY - 0.34, 0.1)
-		local b = leafPivot * Vector3.new(-0.06, localY + 0.34, 0.1)
+		local a = leafHinge * Vector3.new(-0.06, localY - 0.34, 0.08)
+		local b = leafHinge * Vector3.new(-0.06, localY + 0.34, 0.08)
 		Make.pipe(leaf, "DoorHingeBarrel" .. i, a, b, 0.16, Make.RUST, Enum.Material.CorrodedMetal)
 		Make.pipe(leaf, "DoorHingePin" .. i, a - Vector3.new(0, 0.08, 0), b + Vector3.new(0, 0.08, 0), 0.06, Make.IRON, Enum.Material.Metal)
-		local plate = Make.part(leaf, "DoorHingePlate" .. i, Vector3.new(0.06, 0.9, 0.5), leafPivot * CFrame.new(-0.18, localY, 0.5), Make.RUST, Enum.Material.CorrodedMetal)
+		local plate = Make.part(leaf, "DoorHingePlate" .. i, Vector3.new(0.06, 0.9, 0.5), leafHinge * CFrame.new(-0.18, localY, 0.5), Make.RUST, Enum.Material.CorrodedMetal)
 		plate.CanCollide = false
 	end
-	-- Ring handle on a back plate, and a sliding latch bar.
-	local back = Make.part(leaf, "DoorHandlePlate", Vector3.new(0.07, 0.9, 0.6), leafPivot * CFrame.new(-0.16, 3.5, 6.6), Make.tone(Make.RUST_TONES, 2), Enum.Material.CorrodedMetal)
+	-- Ring handle on a back plate, and a sliding latch bar, at the free edge.
+	local back = Make.part(leaf, "DoorHandlePlate", Vector3.new(0.07, 0.9, 0.6), leafHinge * CFrame.new(-0.16, 3.5, 11.7), Make.tone(Make.RUST_TONES, 2), Enum.Material.CorrodedMetal)
 	back.CanCollide = false
 	for i = 1, 8 do
 		local a = math.rad(i * 45)
 		local b = math.rad((i + 1) * 45)
-		local centre = leafPivot * CFrame.new(-0.26, 3.5, 6.6)
+		local centre = leafHinge * CFrame.new(-0.26, 3.5, 11.7)
 		local p1 = centre * Vector3.new(0, math.sin(a) * 0.3, math.cos(a) * 0.3)
 		local p2 = centre * Vector3.new(0, math.sin(b) * 0.3, math.cos(b) * 0.3)
 		Make.pipe(leaf, "DoorRing" .. i, p1, p2, 0.055, Make.IRON, Enum.Material.Metal)
 	end
-	local latch = Make.part(leaf, "DoorLatchBar", Vector3.new(0.1, 0.16, 1.7), leafPivot * CFrame.new(-0.2, 4.7, 9.2), Make.IRON, Enum.Material.Metal)
+	local latch = Make.part(leaf, "DoorLatchBar", Vector3.new(0.1, 0.16, 1.7), leafHinge * CFrame.new(-0.2, 4.7, 12.3), Make.IRON, Enum.Material.Metal)
 	latch.CanCollide = false
-	local latchKeeper = deco(door, "DoorLatchKeeper", Vector3.new(0.18, 0.4, 0.28), Vector3.new(-2.42, 8.85, 50.2), Make.IRON, Enum.Material.Metal)
+	local latchKeeper = deco(door, "DoorLatchKeeper", Vector3.new(0.18, 0.4, 0.28), Vector3.new(-2.42, 8.85, 50.1), Make.IRON, Enum.Material.Metal)
 	latchKeeper.CanCollide = false
+
+	leaf.WorldPivot = leafHinge
+	Doors.register("boathouse_door", leaf, leafHinge, leafHinge * CFrame.Angles(0, math.rad(-80), 0), {
+		seconds = 0.8,
+		sound = "DoorMetal",
+		startsOpen = true,
+		solid = true,
+		blockCentre = Vector3.new(-2.4, 8, 43.5),
+		blockRadius = 8,
+	})
+
+	-- The prompt hangs on the south pier, so it is reachable with the leaf in
+	-- either state and it never moves with the leaf.
+	Make.prompt(door.DoorJambSouth, {
+		tag = "Hinge",
+		action = "Open door",
+		object = "Boathouse Door",
+		distance = 8,
+		action = "Close door",
+		data = { DoorId = "boathouse_door", OpenText = "Open door", CloseText = "Close door" },
+	})
+
+	-- --------------------------------------------------------------- hatch
+	-- A bilge hatch in the floor by the bench. It is a real lid on a real
+	-- hinge, and it opens onto a black sump: there is no hole to fall into,
+	-- because the sump is a flat dark plate on the floor, not a cut in it.
+	local hatchFolder = Instance.new("Folder")
+	hatchFolder.Name = "BilgeHatch"
+	hatchFolder.Parent = house
+
+	local hatchFrameA = deco(hatchFolder, "HatchFrameA", Vector3.new(3.9, 0.16, 0.35), Vector3.new(-11, 4.06, 44.3), Make.IRON, Enum.Material.CorrodedMetal)
+	deco(hatchFolder, "HatchFrameB", Vector3.new(3.9, 0.16, 0.35), Vector3.new(-11, 4.06, 47.7), Make.IRON, Enum.Material.CorrodedMetal)
+	deco(hatchFolder, "HatchFrameC", Vector3.new(0.35, 0.16, 3.9), Vector3.new(-12.8, 4.06, 46), Make.IRON, Enum.Material.CorrodedMetal)
+	deco(hatchFolder, "HatchFrameD", Vector3.new(0.35, 0.16, 3.9), Vector3.new(-9.2, 4.06, 46), Make.IRON, Enum.Material.CorrodedMetal)
+	deco(hatchFolder, "HatchSump", Vector3.new(3.3, 0.04, 3.3), Vector3.new(-11, 4.03, 46), Color3.fromRGB(10, 12, 12), Enum.Material.SmoothPlastic)
+
+	local hatchHinge = CFrame.new(-12.7, 4.14, 46)
+	local hatchLid = Instance.new("Model")
+	hatchLid.Name = "BilgeHatchLid"
+	hatchLid.Parent = hatchFolder
+	local lid = Make.part(hatchLid, "HatchLid", Vector3.new(3.4, 0.12, 3.4), CFrame.new(-11, 4.14, 46), Color3.fromRGB(74, 70, 62), Enum.Material.DiamondPlate)
+	lid.CanCollide = false
+	Make.part(hatchLid, "HatchLidRib", Vector3.new(3.0, 0.06, 0.3), CFrame.new(-11, 4.215, 46), Make.IRON, Enum.Material.Metal).CanCollide = false
+	for i, z in ipairs({ 44.6, 47.4 }) do
+		Make.pipe(hatchLid, "HatchHinge" .. i, Vector3.new(-12.7, 4.14, z - 0.18), Vector3.new(-12.7, 4.14, z + 0.18), 0.09, Make.RUST, Enum.Material.CorrodedMetal)
+	end
+	hatchLid.WorldPivot = hatchHinge
+	Doors.register("boathouse_hatch", hatchLid, hatchHinge, hatchHinge * CFrame.Angles(0, 0, math.rad(105)), {
+		seconds = 0.6,
+		sound = "MetalHatch",
+		startsOpen = false,
+		solid = false,
+		blockCentre = Vector3.new(-11, 4.5, 46),
+		blockRadius = 3.5,
+	})
+
+	Make.prompt(hatchFrameA, {
+		tag = "Hinge",
+		action = "Open hatch",
+		object = "Bilge Hatch",
+		distance = 8,
+		data = { DoorId = "boathouse_hatch", OpenText = "Open hatch", CloseText = "Close hatch" },
+	})
 
 	-- ----------------------------------------------------------------- roof
 	local roof = Instance.new("Folder")
@@ -453,7 +544,7 @@ function Boathouse.build(root, refs)
 	deco(wear, "PaintWornEast", Vector3.new(0.06, 1.9, 1.3), Vector3.new(-1.42, 9.1, 34.2), Color3.fromRGB(146, 140, 128), Enum.Material.SmoothPlastic)
 	deco(wear, "PaintWornEastLow", Vector3.new(0.06, 0.9, 0.8), Vector3.new(-1.42, 5.1, 51.2), Color3.fromRGB(132, 128, 118), Enum.Material.SmoothPlastic)
 	-- Rust streaks running down from the door hinges and the window brackets.
-	for i, spot in ipairs({ { -2.44, 8.6, 30.9 }, { -2.44, 6.2, 40.5 }, { -24.5, 8.2, 30.92 }, { -19.5, 8.2, 30.92 } }) do
+	for i, spot in ipairs({ { -2.44, 8.6, 30.9 }, { -2.44, 6.2, 35.5 }, { -24.5, 8.2, 30.92 }, { -19.5, 8.2, 30.92 } }) do
 		deco(wear, "RustStreak" .. i, Vector3.new(0.34, 1.0, 0.06), Vector3.new(spot[1], spot[2] - 0.5, spot[3]), Make.tone(Make.RUST_TONES, i), Enum.Material.CorrodedMetal)
 	end
 	for i, z in ipairs({ 34.2, 49.8 }) do
@@ -467,7 +558,7 @@ function Boathouse.build(root, refs)
 	refs.Toolbox = toolbox
 	refs.ToolboxPrompt = toolboxPrompt
 	refs.TapePrompt = tape:FindFirstChildOfClass("ProximityPrompt")
-	refs.BoathouseDoorPosition = Vector3.new(-3, 4, 45)
+	refs.BoathouseDoorPosition = Vector3.new(-2.4, 4, 43.5)
 	refs.BoathouseLamp = lamp
 end
 

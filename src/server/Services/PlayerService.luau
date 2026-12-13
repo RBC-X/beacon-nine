@@ -21,6 +21,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local GameState = require(script.Parent.Parent.GameState)
 local SoundServer = require(script.Parent.Parent.SoundServer)
 local World = require(script.Parent.Parent.World.Index)
+local Doors = require(script.Parent.Parent.World.Doors)
 
 local PlayerService = {}
 
@@ -171,10 +172,8 @@ function PlayerService.hide(player, spotId)
 	humanoid.WalkSpeed = 0
 	root.CFrame = CFrame.new(spot.Position)
 
-	if World.Refs.LockerDoor and World.Refs.LockerDoorClosed then
-		World.Refs.LockerDoor.CFrame = World.Refs.LockerDoorClosed
-	end
-	SoundServer.playAll("LockerDoor", spot.Position)
+	-- The door swings shut on its hinge, and Doors.luau makes the sound.
+	Doors.setOpen("locker", false)
 	SoundServer.notify(player, "Hidden. Cut your light. Do not move.")
 end
 
@@ -192,16 +191,14 @@ function PlayerService.unhide(player)
 		root.CFrame = CFrame.new(spot.Exit)
 	end
 
-	if World.Refs.LockerDoor and World.Refs.LockerDoorOpen then
-		World.Refs.LockerDoor.CFrame = World.Refs.LockerDoorOpen
-	end
+	-- And swings open again when the player steps out.
+	Doors.setOpen("locker", true)
 
 	local humanoid = getHumanoid(player)
 	if humanoid then
 		local posture = player:GetAttribute("Posture") or "Walk"
 		humanoid.WalkSpeed = SPEEDS[posture] or Config.Movement.WalkSpeed
 	end
-	SoundServer.playAll("LockerDoor", spot and spot.Position or Vector3.zero)
 end
 
 ----------------------------------------------------------------- checkpoints
@@ -342,12 +339,8 @@ function PlayerService.init()
 		clock = 0
 
 		for _, player in ipairs(Players:GetPlayers()) do
-			-- Nobody falls forever. Off the ledge means back to the checkpoint.
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			if root and root.Position.Y < -20 then
-				player.Character:PivotTo(GameState.getCheckpoint())
-			end
-
+			-- Falling is handled by SafetyService, which returns a player to the
+			-- last ground they stood on instead of all the way to the checkpoint.
 			local full = Config.Flashlight.BatterySeconds
 
 			if player:GetAttribute("LightOn") == true then

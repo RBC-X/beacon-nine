@@ -17,6 +17,7 @@
 ]]
 
 local Make = require(script.Parent.Make)
+local Doors = require(script.Parent.Doors)
 
 local Dock = {}
 
@@ -235,6 +236,26 @@ function Dock.build(root, refs)
 	worn.CFrame = worn.CFrame * CFrame.Angles(0, math.rad(7), 0)
 	local loose = noCollide(Make.box(dock, "LoosePlank", Vector3.new(0.62, 2.4, 0.14), Vector3.new(-6.34, 5.2, 82.5), Make.tone(Make.TIMBER, 2), TIMBER))
 	loose.CFrame = loose.CFrame * CFrame.Angles(math.rad(7), 0, math.rad(-13))
+
+	-- ------------------------------------------------- the way to the boathouse
+	-- Third play test: a player walked off this deck with W held and stopped on
+	-- the boathouse wall. The house now has a south doorway on that walk line,
+	-- and these two low kerbs are the signpost to it. They are 0.3 studs wide
+	-- and stand 0.28 studs proud of the boards, which a character steps over
+	-- without slowing, so they guide a player and can never catch one.
+	for i, side in ipairs({ -1, 1 }) do
+		local kerb = Make.box(dock, "DeckGuideKerb" .. i, Vector3.new(0.3, 0.3, 16), Vector3.new(side * 4.5, 4.14, 76), Color3.fromRGB(96, 82, 62), TIMBER)
+		Make.surface(kerb, "WetWood")
+	end
+	-- The two kerbs on the beach funnel the same walk into the south doorway,
+	-- whose opening is 11.5 studs between them and 13.5 studs wide overall.
+	for i, x in ipairs({ -4.6, -16.2 }) do
+		local kerb = Make.box(dock, "BeachGuideKerb" .. i, Vector3.new(0.3, 0.3, 11), Vector3.new(x, 4.54, 60.5), Color3.fromRGB(96, 82, 62), TIMBER)
+		Make.surface(kerb, "WetWood")
+	end
+	-- The boat door itself, so the opening reads as a door and not a missing
+	-- wall: a raised sill plate flush with the floor, worn in the middle.
+	noCollide(Make.box(dock, "BoatDoorSill", Vector3.new(13.9, 0.1, 1.3), Vector3.new(-10.25, 3.97, 52.5), WET, TIMBER))
 
 	-- Pilings under the deck. The rock ends at z = 68, so the deck need feet.
 	for _, side in ipairs({ -1, 1 }) do
@@ -472,6 +493,42 @@ function Dock.build(root, refs)
 	noCollide(Make.span(fence, "FenceRailA", Vector3.new(18.5, 5.6, 59.7), Vector3.new(22.2, 5.9, 60.1), 0.16, 0.3, Color3.fromRGB(86, 78, 64), TIMBER))
 	noCollide(Make.span(fence, "FenceRailB", Vector3.new(22.6, 5.7, 60.4), Vector3.new(24.0, 4.6, 60.9), 0.16, 0.3, Color3.fromRGB(70, 62, 52), TIMBER))
 	noCollide(Make.box(fence, "FenceSnappedPost", Vector3.new(0.2, 0.7, 0.2), Vector3.new(23.3, 4.2, 60.6), Color3.fromRGB(70, 62, 52), TIMBER))
+
+	-- A sliding gate in the fence gap. It runs in a frame of two posts and a
+	-- head, and it slides along them: no hinge, no swing, nothing in the walk.
+	-- It shuts a gap in a decoration fence on the off-route rock, so it never
+	-- stands between a player and anything the chapter needs.
+	local gatePostA = Make.box(fence, "GatePostA", Vector3.new(0.26, 3.4, 0.26), Vector3.new(23.6, 5.7, 60.35), Make.IRON, CORRODED)
+	Make.box(fence, "GatePostB", Vector3.new(0.26, 3.4, 0.26), Vector3.new(26.2, 5.7, 60.35), Make.IRON, CORRODED)
+	noCollide(Make.box(fence, "GateHead", Vector3.new(2.9, 0.22, 0.22), Vector3.new(24.9, 7.3, 60.35), Make.IRON, METAL))
+	noCollide(Make.box(fence, "GateSill", Vector3.new(2.9, 0.14, 0.3), Vector3.new(24.9, 4.07, 60.35), Color3.fromRGB(74, 76, 72), CONCRETE))
+
+	local gateHinge = CFrame.new(23.75, 4.2, 60.35)
+	local gateLeaf = Instance.new("Model")
+	gateLeaf.Name = "DockGateLeaf"
+	gateLeaf.Parent = fence
+	for i = 1, 5 do
+		Make.part(gateLeaf, "GateBar" .. i, Vector3.new(0.12, 2.9, 0.12), gateHinge * CFrame.new(0.35 + (i - 1) * 0.45, 1.45, 0), Make.RUST, Enum.Material.CorrodedMetal)
+	end
+	for i, localY in ipairs({ 0.5, 1.45, 2.4 }) do
+		Make.part(gateLeaf, "GateRail" .. i, Vector3.new(2.3, 0.12, 0.1), gateHinge * CFrame.new(1.2, localY, 0), Make.RUST, Enum.Material.CorrodedMetal)
+	end
+	gateLeaf.WorldPivot = gateHinge
+	Doors.register("dock_gate", gateLeaf, gateHinge, gateHinge + Vector3.new(2.4, 0, 0), {
+		seconds = 0.7,
+		sound = "DoorMetal",
+		startsOpen = false,
+		solid = true,
+		blockCentre = Vector3.new(24.9, 5.5, 60.35),
+		blockRadius = 2.5,
+	})
+	Make.prompt(gatePostA, {
+		tag = "Hinge",
+		action = "Open gate",
+		object = "Fence Gate",
+		distance = 8,
+		data = { DoorId = "dock_gate", OpenText = "Open gate", CloseText = "Close gate" },
+	})
 
 	-- Grease, rust and damp marks, so the timber and the iron look used.
 	for i = 1, 6 do

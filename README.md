@@ -356,3 +356,69 @@ opens, that plugin sets
 an edit. The plugin is a local tool, not part of this repository, so the
 repository does not change it. Close the place without saving, or remove that
 plugin from the folder, to stop the prompt.
+
+---
+
+## 12. Third play test pass
+
+Fixes from the third play test on `b82abbb`. Nothing here is checked by eye:
+the geometry, the light and the animations are code and numbers, not a play
+test.
+
+**The boathouse door.** The house had one door, in its east wall. From the deck
+the walk north runs alongside that wall instead of at it, so a player holding
+W ends up beside the opening and never in it. There is now a 13.5 stud boat
+door in the south wall, straight on the walk line from the deck, and the east
+door is 14 studs wide (z 36.5 .. 50.5). Both are 7.4 studs high over the floor
+with flush thresholds: no sill, no lip, no jamb inside either opening. Two low
+kerbs on the deck and two on the beach, 0.28 studs proud, step a character
+over without slowing, and funnel the walk into the south door.
+
+**Locked wording.** No prompt names a chapter any more. The crew quarters door
+and the lantern stair door both answer with `Locked.` and nothing else: no
+chapter number, no hint, no story. The only line that says the chapter is over
+is the end-of-chapter one, and it stays.
+
+**The edges of the island.** `World/Boundary.luau` closes the coast with
+invisible blockers that stand outside the walkable ground, with open sea, fog
+or bare rock behind them, so there is nothing to see through. Where the boat
+shows behind the deck end, the gap is closed with a real rail, posts and a
+chain instead.
+
+**The fall net.** `Services/SafetyService.luau` saves a player's last safe
+ground once a second while they are standing on a part that carries the
+`Surface` attribute. Below y = -8 the server fades them out, puts the same
+character back on that ground and fades them in: no death, no respawn, nothing
+lost, and it runs per player, so co-op works.
+
+**Doors that move.** `World/Doors.luau` owns every hinge and slide, on the
+server, with a sound at the start of an opening and at the latch of a closing.
+Crew door 0.6 s, and it only shivers because it is locked. Boathouse door
+0.8 s. Locker 0.7 s. Bilge hatch 0.6 s. Fence gate slides 0.7 s. The footbridge
+falls from a raised span in 2.5 s with a shake at the start and a clunk at the
+end. A moving door never collides, so it cannot carry or crush a player, and a
+door refuses to close on a player standing under it.
+
+**The light.** The outside measured 46.5 of 255 with the torch off and 54.6
+with it on, against a target of 35. Brightness 2.3 to 1.85, exposure 0.3 to
+0.1, ambient 80/88/104 to 62/70/84, outdoor ambient 104/116/134 to 82/92/108,
+diffuse 0.72 to 0.6, atmosphere density 0.2 to 0.24 and haze 0.8 to 0.72, grade
+lift 0.07 to 0.03, moon 2.8 to 1.9. Every indoor lamp is untouched.
+
+**The prop budget.** The ten models went from 1,744 parts to 900. See MAP.md
+2.9 for the table.
+
+**The test hook.** Studio only. In the command bar:
+
+```
+local T = require(game.ServerScriptService.Server.Services.StudioTools)
+T.list()
+T.goto("Player1", "pump")
+T.goto("Player1", "boathouse door")
+game.ReplicatedStorage.State:SetAttribute("DebugPosition", true)
+```
+
+Points: dock, boathouse door, pump, gully, station door, machine room, radio
+room. Each call prints the new position and the current stage. With
+`DebugPosition` true it prints every player's position and the stage every two
+seconds. In a live game the module returns at once and does nothing.

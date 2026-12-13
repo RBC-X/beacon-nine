@@ -128,6 +128,16 @@ Config.Encounter = {
 	Delay = 5, -- seconds after the generator starts before the lights die
 }
 
+-- ------------------------------------------------------------------- safety
+-- The fall net. A player who drops below the kill height goes back to the
+-- last ground they stood on, behind a short fade. Nothing is lost.
+Config.Safety = {
+	KillHeight = -8, -- below this, put the player back on safe ground
+	HardKillHeight = -500, -- below this, the saved ground is stale: use the checkpoint
+	SafeGroundInterval = 1, -- seconds between ground samples
+	FadeSeconds = 0.7, -- length of the black fade out and back in
+}
+
 -- ---------------------------------------------------------------- checkpoints
 -- The chapter uses fixed checkpoints. A co-op group shares them.
 Config.Checkpoints = {

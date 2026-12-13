@@ -11,19 +11,26 @@
 	bottom face sits exactly on the surface below.
 
 	Sizes printed by the export scripts (studs, before scaling), after the
-	Chapter 1 detail pass. Every model is built with 90 to 250 parts, one
-	root part that collides, and nothing thinner than 0.05 studs:
+	Chapter 1 detail pass and the part budget pass (tools/lite.py). Every model
+	is built with one root part that collides, and nothing thinner than 0.05
+	studs:
 
-	  WoodenCrate             2.13 x 1.64 x 2.11
-	  OilDrum                 1.47 x 3.10 x 1.47
-	  CoiledRope              2.06 x 0.57 x 2.01
-	  CoalBucket              1.23 x 1.45 x 1.26
-	  Lantern                 0.98 x 1.87 x 0.92
-	  WaterPump               2.90 x 2.02 x 1.95
-	  DieselGenerator         5.92 x 3.91 x 2.89
-	  DockWinch              10.04 x 8.05 x 6.30
-	  MaritimeRadioReceiver   1.99 x 0.99 x 1.07
-	  FresnelLens             5.96 x 6.16 x 5.96
+	  WoodenCrate             2.13 x 1.64 x 2.11   46 parts
+	  OilDrum                 1.69 x 4.31 x 1.47   75 parts
+	  CoiledRope              2.18 x 0.53 x 1.96   85 parts
+	  CoalBucket              1.49 x 2.05 x 1.23   70 parts
+	  Lantern                 1.27 x 2.26 x 0.92   74 parts
+	  WaterPump               2.90 x 2.11 x 2.26   95 parts
+	  DieselGenerator         6.00 x 4.00 x 2.89  125 parts
+	  DockWinch              14.14 x 8.05 x 7.42  125 parts
+	  MaritimeRadioReceiver   1.96 x 0.99 x 1.11   95 parts
+	  FresnelLens             7.33 x 10.53 x 5.96 110 parts
+
+	Scale check. A player is 5 studs tall and 1 stud is 0.28 m, so a house door
+	is about 7 studs high. The scales below keep every prop within 20 percent of
+	the size of the real thing: a crate about 1 m, an oil drum 0.9 m tall and
+	0.6 m across, a coal bucket 0.4 m, a storm lantern 0.4 m, a hand pump 1.2 m,
+	a dock winch about 2 m, and a tabletop maritime receiver about 0.5 m wide.
 
 	The prompt parts stay: the crank handle, the fuel valve, the pump housing,
 	the winch post and the fuse socket keep their prompts and their positions.
@@ -102,12 +109,15 @@ function Models.build(root, refs)
 
 	-- Coiled rope by the crane foot, and an oil drum on the boardwalk, west
 	-- of the spawn: x -5.4 puts it clear of the spawn slab and the rail post.
-	Models.place(clone("CoiledRope"), "CoiledRope", Vector3.new(9.5, 4.0, 70.5), 0, 1.4, placed)
-	Models.place(clone("OilDrum"), "OilDrum", Vector3.new(-5.4, 4.0, 84), 0, 1.3, placed)
+	-- 0.9 makes the coil 0.55 m across: a coil of line, not a barrel.
+	Models.place(clone("CoiledRope"), "CoiledRope", Vector3.new(9.5, 4.0, 70.5), 0, 0.9, placed)
+	-- 1.15 is a 200 litre drum: 1.0 m of body and 0.47 m across.
+	Models.place(clone("OilDrum"), "OilDrum", Vector3.new(-5.4, 4.0, 84), 0, 1.15, placed)
 
 	------------------------------------------------------------------ the path
 	-- A spare storm lantern at the split, beside the sign post and its lamp.
-	Models.place(clone("Lantern"), "SpareLantern", Vector3.new(4.4, 4.4, 37.5), 0, 1.4, placed)
+	-- 0.7 is 0.44 m tall with the bail: a lantern you could carry in one hand.
+	Models.place(clone("Lantern"), "SpareLantern", Vector3.new(4.4, 4.4, 37.5), 0, 0.7, placed)
 
 	------------------------------------------------------------- the boathouse
 	-- The hand pump, in the same slot as the old housing: 3 wide became 5.8,
@@ -125,7 +135,9 @@ function Models.build(root, refs)
 	hide(find(root, "WinchCrank"))
 	-- x 16.6 keeps the base plate clear of the gravel approach, which ends
 	-- at x = 13, and z 31.19 is the rock edge, so nothing hangs over the gully.
-	Models.place(clone("DockWinch"), "BridgeWinch", Vector3.new(16.6, 4, 33.2), 0, 0.65, placed)
+	-- 0.78 is 1.76 m of winch: the drum and the frame of a dock winch, not a
+	-- machine the size of the bridge it lifts.
+	Models.place(clone("DockWinch"), "BridgeWinch", Vector3.new(16.6, 4, 33.2), 0, 0.78, placed)
 
 	-------------------------------------------------------------- machine room
 	-- Diesel generator, turned so its 7.56 stud length runs north with the
@@ -137,8 +149,8 @@ function Models.build(root, refs)
 	hide(find(root, "ExhaustStack"))
 	Models.place(clone("DieselGenerator"), "DieselGenerator", Vector3.new(2.86, 4.2, -40), 90, 1.279, placed)
 
-	-- Coal bucket beside the fuel tank, on the grate.
-	Models.place(clone("CoalBucket"), "CoalBucket", Vector3.new(-0.4, 4.2, -43.0), 0, 1.3, placed)
+	-- Coal bucket beside the fuel tank, on the grate. 1.0 is 0.41 m of bucket.
+	Models.place(clone("CoalBucket"), "CoalBucket", Vector3.new(-0.4, 4.2, -43.0), 0, 1.0, placed)
 
 	-- Fresnel lens in store at the foot of the sealed lantern stair. There is
 	-- no lantern room in Chapter 1 (the stair is barricaded for Chapter 3),
@@ -147,10 +159,10 @@ function Models.build(root, refs)
 
 	----------------------------------------------------------------- radio room
 	-- The receiver stands on the operating bench (the old console top, y 8.65)
-	-- and faces south into the room. Scaled 2.5 it is 4.90 x 2.48 x 2.60: it
-	-- ends at x 26.45, so it clears the power switch at x 26.5..27.5, and at
-	-- z -47.3 it clears the north wall at -47.5.
-	Models.place(clone("MaritimeRadioReceiver"), "RadioReceiver", Vector3.new(24, 8.65, -46), 0, 2.5, placed)
+	-- and faces south into the room. Scaled 1.0 it is 0.55 x 0.28 x 0.31 m:
+	-- a tabletop maritime set, the size of the real thing, and it still clears
+	-- the power switch at x 26.5..27.5.
+	Models.place(clone("MaritimeRadioReceiver"), "RadioReceiver", Vector3.new(24, 8.65, -46), 0, 1.0, placed)
 
 	refs.PlacedModels = placed
 end

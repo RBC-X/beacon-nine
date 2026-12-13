@@ -21,6 +21,7 @@ local Boathouse = require(script.Parent.Boathouse)
 local PathBuilder = require(script.Parent.Path)
 local Station = require(script.Parent.Station)
 local Models = require(script.Parent.Models)
+local Boundary = require(script.Parent.Boundary)
 local KeeperModel = require(script.Parent.KeeperModel)
 
 local World = {}
@@ -48,6 +49,10 @@ function World.build()
 
 	-- The built models go in last: they hide the part shells they replace.
 	Models.build(root, World.Refs)
+
+	-- The edges of the island go in after everything else, so no blocker can
+	-- cover a walk surface, a prompt or a prop.
+	Boundary.build(root, World.Refs)
 
 	-- The Keeper waits in ServerStorage until the encounter starts.
 	local keeperHolder = ServerStorage:FindFirstChild("KeeperHolder")
@@ -77,7 +82,9 @@ function World.setBridgeLift(lift)
 	end
 
 	local target = World.Refs.BridgePivotRest.Position:Lerp(World.Refs.BridgePivotUp.Position, lift)
-	bridge:PivotTo(CFrame.new(target))
+	-- The shake is an offset on top of the position, so a span that is dropping
+	-- can shiver while it drops and no caller has to know about it.
+	bridge:PivotTo(CFrame.new(target) * (World.Refs.ShakeOffset or CFrame.identity))
 
 	-- Only the planks carry weight, and only when the span is high enough.
 	local solid = lift >= Config.Winch.CrossableLift
@@ -90,6 +97,27 @@ function World.setBridgeLift(lift)
 			end
 		end
 	end
+end
+
+--- A short shake when the span lets go. Pure decoration: the planks carry no
+--- weight below Config.Winch.CrossableLift, so nothing that shakes can crush
+--- a player.
+function World.shakeBridge()
+	if World.Refs.Shaking then
+		return
+	end
+	World.Refs.Shaking = true
+	task.spawn(function()
+		for i = 1, 5 do
+			local d = (i % 2 == 0) and 0.14 or -0.14
+			World.Refs.ShakeOffset = CFrame.new(d, 0, 0) * CFrame.Angles(0, 0, math.rad(d * 2))
+			World.setBridgeLift(World.Refs.Lift or 0)
+			task.wait(0.06)
+		end
+		World.Refs.ShakeOffset = nil
+		World.setBridgeLift(World.Refs.Lift or 0)
+		World.Refs.Shaking = false
+	end)
 end
 
 --- Raise or lower the bilge water in the boathouse.

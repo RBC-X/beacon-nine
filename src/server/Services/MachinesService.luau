@@ -29,6 +29,12 @@ local pumpStrokes = 0
 local bridgeLift = 0
 local beamMoved = false
 
+-- A span that lets go from a raised position falls in this many seconds. The
+-- brief asks for 2.5, with a shake as it starts and a clunk when it lands.
+local DROP_SECONDS = 2.5
+local slipStart = nil
+local slipElapsed = 0
+
 ------------------------------------------------------------------ boathouse
 
 function Machines.pump(player, prompt)
@@ -82,6 +88,8 @@ function Machines.winch(player, prompt)
 	end
 
 	bridgeLift = math.min(1, bridgeLift + Config.Winch.LiftPerPump)
+	-- A hand on the drum restarts the fall the moment it is let go.
+	slipStart = nil
 	World.setBridgeLift(bridgeLift)
 
 	local position = prompt and prompt.Parent and prompt.Parent.Position
@@ -141,15 +149,35 @@ function Machines.init()
 			return
 		end
 		if bridgeLift <= 0 then
+			slipStart = nil
 			return
 		end
 
-		bridgeLift = math.max(0, bridgeLift - Config.Winch.DecayPerSecond * dt)
+		if not slipStart then
+			-- The drum has let go. A raised span is the one that takes its time.
+			slipStart = bridgeLift
+			slipElapsed = 0
+			SoundServer.playAll("WinchSlip", World.Refs.BridgePivotRest.Position + Vector3.new(10, 0, 17))
+			if bridgeLift >= Config.Winch.CrossableLift then
+				World.shakeBridge()
+			end
+		end
+
+		slipElapsed += dt
+		if slipStart >= Config.Winch.CrossableLift then
+			-- 2.5 seconds from up to rest, ease out as the rope runs out.
+			local t = math.clamp(slipElapsed / DROP_SECONDS, 0, 1)
+			bridgeLift = slipStart * (1 - t * t)
+		else
+			-- One turn let go. The drum runs back at its own rate.
+			bridgeLift = math.max(0, bridgeLift - Config.Winch.DecayPerSecond * dt)
+		end
 		World.setBridgeLift(bridgeLift)
 
 		if bridgeLift <= 0 and World.Refs.Bridge then
-			-- One quiet reminder that the drum let go.
-			SoundServer.playAll("WinchSlip", World.Refs.BridgePivotRest.Position + Vector3.new(10, 0, 17))
+			-- The span lands. One clunk, and it is over.
+			SoundServer.playAll("BridgeLatch", World.Refs.BridgePivotRest.Position + Vector3.new(10, 0, 17))
+			slipStart = nil
 		end
 	end)
 end

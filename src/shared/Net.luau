@@ -32,6 +32,7 @@ Net.Events = {
 	"Notify", -- (text) small toast, e.g. "Added to journal"
 	"PlaySound", -- ({ Key = string, Position = Vector3? })
 	"Encounter", -- ({ State = string }) hud reaction to the Keeper
+	"Fade", -- (alpha) 1 fades to black, 0 fades back in. The fall net uses it.
 }
 
 local function getFolder()

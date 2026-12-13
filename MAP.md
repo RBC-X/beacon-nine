@@ -211,10 +211,12 @@ and the pin post has a ground anchor and a chain. All of it is non-collidable.
 | BoathouseFloor | -16, 3.5, 42 | 28 × 1 × 22 | Floor, top y = 4.0 |
 | WallWest | -30, 10, 42 | 1 × 12 × 22 | West wall |
 | WallNorth | -16, 10, 31.5 | 29 × 12 × 1 | North wall, window in it |
-| WallSouth | -16, 10, 52.5 | 29 × 12 × 1 | South wall |
-| WallEastA | -2, 10, 35.5 | 1 × 12 × 8 | East wall, south of the door |
-| WallEastB | -2, 10, 51.5 | 1 × 12 × 2 | East wall, north of the door |
-| DoorHeader | -2, 14, 45 | 1 × 4 × 11 | Header over the 11 stud door |
+| WallSouthWest | -23.75, 10, 52.5 | 13.5 × 12 × 1 | South wall, west of the boat door |
+| WallSouthEast | -2.5, 10, 52.5 | 2 × 12 × 1 | South wall, the south-east corner pier |
+| SouthDoorHeader | -10.25, 13.7, 52.5 | 13.5 × 4.6 × 1 | Header over the 13.5 stud boat door |
+| WallEastA | -2, 10, 34 | 1 × 12 × 5 | East wall, south of the door |
+| WallEastB | -2, 10, 51.75 | 1 × 12 × 2.5 | East wall, north of the door |
+| EastDoorHeader | -2, 13.7, 43.5 | 1 × 4.6 × 14 | Header over the 14 stud east door |
 | Roof | -16, 16.5, 42 | 30 × 1 × 24 | Roof |
 | Rafter × 5 | -16, 15.9, 33 … 51 | 28 × 0.5 × 0.5 | Rafters |
 | WindowGap | -22, 11, 31.3 | 6 × 4 × 0.4 | Window opening |
@@ -319,11 +321,11 @@ bands. All of it is non-collidable.
 | LanternCage | 12, 12.5, -24 | 2 × 0.3 × 2 | Cage |
 | LanternHook | 12, 13.6, -24 | 0.2 × 3 × 0.2 | Hook to the ceiling |
 | WetCoat | 2.5, 9, -8.6 | 2.4 × 4 × 0.6 | Coat by the door |
-| LockerBack / Sides / Top | 33.6, 8.25, -12 / 32, 8.25, -14.2 and -9.8 / 32, 12.65, -12 | 0.3 × 8.5 × 4.4 / 3.2 × 8.5 × 0.3 / 3.4 × 0.3 × 4.6 | Hiding place |
-| LockerDoor | 30.6, 8.1, -14.1 | 0.25 × 8.2 × 4.2 | Door, open, no collision |
+| LockerBack / Sides / Top | 33.6, 7.3, -12 / 32, 7.3, -14.2 and -9.8 / 32, 10.75, -12 | 0.3 × 6.6 × 4.4 / 3.2 × 6.6 × 0.3 / 3.4 × 0.3 × 4.6 | Hiding place, 1.85 m |
+| LockerDoor (Model) | hinge 30.6, 7.2, -14.1 | 0.25 × 6.3 × 4.2 | Door, hinged, swings 0.7 s, no collision |
 | HidePoint | 32.8, 4.1, -12 | 2 × 0.2 × 2 | Invisible hide trigger |
-| CrewQuartersDoor | 33.6, 7.5, -18 | 0.3 × 7 × 4 | Sealed, Chapter 2 |
-| CrewDoorSign | 33.4, 11.6, -18 | 0.2 × 1.6 × 4.4 | Sign on the sealed door |
+| CrewQuartersDoor (Model) | hinge 33.6, 7.5, -20 | 0.3 × 7 × 4 | Locked. Hinged, shivers on a try, never opens |
+| CrewDoorSign | 33.3, 10.6, -18 | 0.2 × 1.6 × 4.4 | Sign on the sealed door |
 
 ### 2.6 Machine room
 
@@ -346,7 +348,7 @@ bands. All of it is non-collidable.
 | MachineryCard | -4.8, 7.3, -37 | 0.1 × 2.6 × 2 | Document 5, on the panel door |
 | PipeRun | 5, 11.8, -47.2 | 17 × 0.6 × 0.6 | Pipe on the north wall |
 | PipeBracket × 4 | -2 / 3 / 8 / 13, 11, -47.2 | 0.3 × 1.2 × 0.6 | Brackets |
-| LanternStairDoor | 8, 7.5, -47.4 | 4 × 7 × 0.3 | Sealed, Chapter 3 |
+| LanternStairDoor | 8, 7.5, -47.4 | 4 × 7 × 0.3 | Locked, welded shut |
 | StairSign | 8, 11.8, -47.3 | 4 × 1.2 × 0.2 | Sign over the stair door |
 
 ### 2.7 Radio room (chapter goal)
@@ -393,29 +395,41 @@ There is no lantern room in Chapter 1: the lantern stair is welded shut for
 Chapter 3. The Fresnel lens therefore stands in store on the machine room
 grate, at the bottom of that stair, ready to move when the room is built.
 
-### 2.9 Look pass: part counts
+### 2.9 Prop part budget
 
-Every model was rebuilt by `tools/model_*.py` with bevelled edges, rivets,
-weld seams, frames, collars, hinges and weathering. Each model keeps its name
-and its size within 5 %, sits flat on y = 0, and has exactly one collidable
-root part, so a model can never catch a player. No model part is thinner than
-0.05 studs. Counts below are printed by `tools/build_rbxm.py`.
+The look pass built the ten models at 98 to 249 parts each, 1,744 in all,
+which is a draw call for every part. The target is 900. `tools/lite.py` now
+thins the micro detail (rivets, bolt heads, nail heads, doubled faces, blocks
+that sit inside another block), merges touching blocks of one colour along one
+axis, and trims the smallest parts last. It never touches a part that reaches
+the bounding box, so the silhouette, the pivot, the materials and the overall
+size are unchanged: every placement in `Models.luau` and every id still works.
+Re-run `python tools/lite.py` and then `python tools/build_rbxm.py` after any
+`tools/model_*.py` change, or the counts go back up.
 
-| Model | Parts | Size (studs) | Root part |
+| Model | Parts before | Parts after | Size (studs, unchanged) |
 | --- | --- | --- | --- |
-| DieselGenerator | 244 | 5.92 × 3.91 × 2.89 | DripTray |
-| DockWinch | 248 | 10.04 × 8.05 × 6.30 | BasePlate |
-| FresnelLens | 249 | 5.96 × 6.16 × 5.96 | BaseRing |
-| WaterPump | 191 | 2.90 × 2.02 × 1.95 | BasePlate |
-| MaritimeRadioReceiver | 178 | 1.99 × 0.99 × 1.07 | Plinth |
-| CoiledRope | 157 | 2.06 × 0.57 × 2.01 | bottom coil segment |
-| OilDrum | 136 | 1.47 × 3.10 × 1.47 | ChimeBottom |
-| CoalBucket | 126 | 1.23 × 1.45 × 1.26 | Base |
-| Lantern | 117 | 0.98 × 1.87 × 0.92 | TankBase |
-| WoodenCrate | 98 | 2.13 × 1.64 × 2.11 | SkidRail1 |
+| WoodenCrate | 98 | 46 | 2.13 × 1.64 × 2.11 |
+| OilDrum | 136 | 75 | 1.69 × 4.31 × 1.47 |
+| CoiledRope | 157 | 85 | 2.18 × 0.53 × 1.96 |
+| CoalBucket | 126 | 70 | 1.49 × 2.05 × 1.23 |
+| Lantern | 117 | 74 | 1.27 × 2.26 × 0.92 |
+| WaterPump | 191 | 95 | 2.90 × 2.11 × 2.26 |
+| DieselGenerator | 244 | 125 | 6.00 × 4.00 × 2.89 |
+| DockWinch | 248 | 125 | 14.14 × 8.05 × 7.42 |
+| MaritimeRadioReceiver | 178 | 95 | 1.96 × 0.99 × 1.11 |
+| FresnelLens | 249 | 110 | 7.33 × 10.53 × 5.96 |
+| **Total** | **1,744** | **900** | |
 
-World part counts are measured, not estimated: the four area builders were run
-in Lune, without Studio, and every BasePart they made was counted.
+Every model still has exactly one collidable root and no part under 0.05
+studs. Six placements were also more than 20 % off a real object against a 5
+stud player, and were re-scaled in `Models.luau`: rope 1.4 to 0.9, drum 1.3 to
+1.15, lantern 1.4 to 0.7, winch 0.65 to 0.78, coal bucket 1.3 to 1.0 and the
+radio receiver 2.5 to 1.0.
+
+World part counts below were measured in Lune during the look pass and have
+not been re-measured for this pass, which added the boundary volumes, the kerbs,
+the bilge hatch and the fence gate.
 
 | Area | Parts | Collidable |
 | --- | --- | --- |
@@ -424,7 +438,7 @@ in Lune, without Studio, and every BasePart they made was counted.
 | Path, gully and ledge | 749 | 29 |
 | Station, hall, machine room, radio room | 676 | 107 |
 | **World total** | **2,629** | **225** |
-| Ten models, in `ReplicatedStorage` | 1,744 | 10 |
+| Ten models, in `ReplicatedStorage` (was 1,744) | 900 | 10 |
 
 So a running server holds about 6,100 parts: the 2,629 world parts, the ten
 model templates and their ten clones. That is well under the 40,000 budget.
@@ -550,7 +564,7 @@ and the route had two real holes.
    light at all before the generator, so those documents needed the torch.
 
 Not changed on purpose: the story, the puzzle order, the number of documents
-and bursts, the Keeper numbers and path, and the sealed Chapter 2 and 3 doors.
+and bursts, the Keeper numbers and path, and the two locked doors.
 
 ### Asset pass (after this review)
 
