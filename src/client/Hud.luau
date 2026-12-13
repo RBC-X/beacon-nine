@@ -5,7 +5,7 @@
 
 	  bottom left  - stamina bar, only when it matters
 	  bottom centre- subtitles for radio bursts and machine voices
-	  top left     - the chapter objective
+	  top centre   - the chapter objective, clear of Roblox's chat
 	  top right    - the control hints, then they fade
 	  full screen  - hidden overlay, caught flash, Keeper vignette
 ]]
@@ -77,8 +77,19 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Objective.
-	objectiveLabel = makeLabel(gui, "Objective", UDim2.new(0, 420, 0, 44), UDim2.new(0, 26, 0, 22), 16, Color3.fromRGB(196, 208, 210))
+	-- Objective. Top centre, so the chat window at the top left cannot cover
+	-- it. The GUI ignores the inset, so the screen top is y = 0 and Roblox's
+	-- top bar is about 36 pixels deep: 44 leaves a small gap under it, and the
+	-- toast starts at 96, below the line's bottom edge at 88.
+	objectiveLabel = makeLabel(
+		gui,
+		"Objective",
+		UDim2.new(0, 420, 0, 44),
+		UDim2.new(0.5, -210, 0, 44),
+		16,
+		Color3.fromRGB(196, 208, 210),
+		Enum.TextXAlignment.Center
+	)
 	objectiveLabel.Text = ""
 
 	-- Control hints, top right, faded after a while.
