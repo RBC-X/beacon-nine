@@ -2,6 +2,8 @@
 
 This file describes the place that `src/server/World/*.luau` builds at server
 start. All numbers are world studs, read from the code, not measured in Studio.
+The part counts in section 2.9 and the "it builds" check come from running the
+four area builders in Lune, without Studio.
 
 Axes (same as the code):
 
@@ -115,7 +117,7 @@ carries a PointLight with the range and brightness shown.
 | LandingRockWest | -36.5, -8, 42 | 13 × 24 × 22 | Rock west of the boathouse |
 | Beach | -4, 4.2, 62 | 40 × 0.4 × 14 | Wet gravel between the dock and the boathouse |
 | Boardwalk | 0, 3.5, 80 | 14 × 1 × 26 | The landing deck, top y = 4.0 |
-| PlankSeam × 13 | 0, 4.03, 68 … 92 | 13.6 × 0.06 × 0.12 | Board lines |
+| DeckBoard × 27 + nail heads | 0, 3.90, 80 | 13.7 × 0.22 × 0.80 each | Real deck boards, 0.13 gaps, flush with the deck top |
 | DeckPiling × 8 | ±5.5, 1.5, 70 / 77 / 84 / 91 | 0.8 × 3 × 0.8 | Supports under the deck |
 | Rail × 2 | ±6.6, 6.2, 80 | 0.3 × 0.3 × 24 | Low handrail |
 | RailPost × 14 | ±6.6, 5.1, 68 … 92 | 0.3 × 2.2 × 0.3 | Rail posts |
@@ -142,6 +144,20 @@ carries a PointLight with the range and brightness shown.
 | MooringLine | 5, 4.6, 97 | 0.2 × 0.2 × 12 | Rope from the bollard to the hull |
 | LandingSpawn | 0, 4.5, 88 | 8 × 1 × 8 | Spawn, bottom exactly on the deck |
 
+Detail on the landing (look pass): the deck is 27 separate boards with 0.13
+stud gaps over the dark slab, 27 pairs of nail heads, kerb and fascia boards,
+seven joists and two ledgers. Every piling carries an iron shoe, a cap and a
+bolt row, and the piles are X braced. Three cast bollards stand at the deck end
+with a slack laid line to the boat. A fender tyre of 12 ring segments hangs on
+a chain, and a nine rung iron ladder runs from the west edge to the water. The
+shore is a rim of 33 rotated blocks and 9 cap wedges, six boulders, ten weed
+patches, four waterline stain bands and nine stones on the beach. A six post
+fence with one snapped post and a hanging rail stands north east of the beach.
+The crane has a bolted base plate, four gussets, a rivet row up the post, a jib
+end plate, a sheave with two cheeks and a hook with a shackle. The boat has six
+hull ribs, gunwale caps, two rubbing strakes, two bollards and a framed cabin
+window. All of it is non-collidable.
+
 ### 2.2 Path, gully and the ledge
 
 | Name | Position (X, Y, Z) | Size | Purpose |
@@ -160,7 +176,8 @@ carries a PointLight with the range and brightness shown.
 | FallenBeamB | -32.5, 5.6, 18 | 10 × 1 × 1 | Second beam, on top of A |
 | LedgeWall | -29.6, 7.9, 15 | 2 × 12.2 × 26 | Rock wall on the inside of the ledge |
 | LedgeLamp | -30.9, 6, 20 | 0.6 × 1 × 1 | Light: 20 range, 1.3, warm |
-| Footbridge (4 planks) | 6, 4.2, 10.5 / 15.5 / 20.5 / 25.5 | 8 × 0.5 × 4.6 | Span, z 8 to 28, top y = 4.45 |
+| Footbridge (Plank1 … Plank10) | 6, 4.2, 9.0 … 27.0 | 8 × 0.5 × 1.5 each | Span, z 8 to 28, top y = 4.45, `PrimaryPart` Plank5 |
+| BridgeHandrail × 2 + posts | 2 and 10, 5.6, 8 / 28 | 3 rope strands + 4 corner posts | Handrail and end posts, children of the span |
 | Chain × 2 | 2 and 10, 8.2, 18 | 0.2 × 8 × 0.2 | Chains from the span |
 | BridgeWinch (model) | 16.6, 4.0, 33.2 | 6.53 × 5.23 × 4.10 | Drum winch, the built DockWinch model at scale 0.65 |
 | WinchPost (hidden) | 16, 8, 31 | 2 × 8 × 2 | Prompt holder. Invisible, no collision |
@@ -170,9 +187,21 @@ carries a PointLight with the range and brightness shown.
 | SpareLantern (model) | 4.4, 4.4, 37.5 | 1.34 × 2.63 × 1.23 | Spare storm lantern at the split |
 | PinPost | 11.5, 7, 2 | 1.2 × 6 × 1.2 | Pin post on the apron |
 | BridgePin | 11.5, 10, 2 | 0.6 × 1.4 × 0.6 | Latch for the span |
-| RouteSign | 6, 7, 36 | 4 × 2 × 0.2 | Sign at the split |
+| RouteSign | 6, 7, 36 | 4 × 2 × 0.2 | Blank board at the split: raised border, back batten, chipped corner, no letters |
 | SignPost | 6, 6.9, 36.3 | 0.4 × 5 × 0.4 | Sign post |
 | SignLamp | 6, 5.3, 36.3 | 0.8 × 1 × 0.8 | Light: 18 range, 1.2, warm |
+
+Detail on the path (look pass): both gully walls carry three cut stone courses
+over rough blocks, a dark wet band under the waterline and a salt line above
+it. Each gully step has a worn nose and an iron staple, with weed at the water.
+The ledge has a rock face of 84 blocks in seven courses, an overhanging shelf,
+16 loose stones and 12 small fallen rocks under the beam, all outside the 5
+stud walking width. Every ledge rail post has a bracket plate, two bolts and a
+cap, with a sagging chain in each of the six bays and one broken wire. The
+span is ten boards with nail heads, two stringers, two end straps, four corner
+posts with caps, two cross braces and three sagging rope strands per side. The
+route sign is a blank board. The winch stands on a concrete pad with six bolts,
+and the pin post has a ground anchor and a chain. All of it is non-collidable.
 
 ### 2.3 Boathouse
 
@@ -210,6 +239,20 @@ carries a PointLight with the range and brightness shown.
 | Buoy | -27, 5.1, 40 | 1.6 × 2.2 × 1.6 | Buoy on the floor |
 | PorchLamp | -1.2, 10, 38 | 0.6 × 1 × 1 | Light: 26 range, 1.6, warm, beside the door |
 
+Detail in the boathouse (look pass): the floor is 25 boards with gaps and nail
+heads, two of them rotten, with a flush threshold at the door. Nineteen courses
+of cladding run on both faces of all four walls, split around the window and
+the doorway, with 22 battens, four corner posts, wall plates and a salt bloom
+band at the bilge line. Six piles with shoes, caps and bolt rows carry the
+corners, joined by four cross braces. The window has a frame, two mullions, a
+dull pane, a projecting sill with a drip bead and two brackets. The door has
+jambs, a head, a lintel, architrave, a five board leaf on the north jamb with
+three hinge barrels and pins, a ring handle on a back plate, a latch bar and a
+kick plate; the leaf lies against the inside wall, so the 9 stud opening stays
+clear. The roof has 26 corrugated ridges, a lap band, two flashings, three nail
+rows, a gutter with brackets and two downpipes. The bench gained a tool board
+with four hangers, a vice and a bench stop. All of it is non-collidable.
+
 ### 2.4 Station exterior and shell
 
 | Name | Position (X, Y, Z) | Size | Purpose |
@@ -241,6 +284,24 @@ carries a PointLight with the range and brightness shown.
 | RadioWorkLight | 18, 12.6, -40 | 1.4 × 0.3 × 1.4 | Always on, 20 range, 1.4 |
 | AerialBase | 30, 2, -52 | 3 × 4 × 3 | Rock plinth for the mast |
 | AerialMast | 30, 19, -52 | 0.6 × 30 × 0.6 | Radio mast outside the north wall |
+
+Detail on the station (look pass): a plinth course of 73 blocks runs round the
+outside of the building with a gap at the front door, a 48 block drip course
+runs under the roof line, and 80 quoins stack up the four outside corners.
+Both hall windows have a stone surround, a lintel, a sill, a four bar frame,
+two mullions, a transom and dirty glass. The front door has dressed jambs, a
+stone lintel, three hinge barrels with pins, a ring handle, a kick plate and a
+coat hook. The machine room grate is 26 real slats on two rails and four
+bearers with 32 bolts; a wall pipe run has six collars and saddles, a riser and
+an eight segment valve wheel; a conduit run has eight saddles and three
+junction boxes; the fuse board has a hinged door with two hinge barrels, a
+latch, six fuse carriers with brass caps and a blank label plate. The radio
+room gained a wall board, four conduit drops, a cable tray, a headset, a chair
+and a framed north window. The hall gained a dado rail, a skirting, a coat rail
+with three hooks, a blank notice board and two wall lamps that are off. The
+aerial mast has four lattice legs, two levels of bracing, four stays with
+turnbuckles and anchors, three insulator rings, ten ladder rungs and two paint
+bands. All of it is non-collidable.
 
 ### 2.5 Hall
 
@@ -332,6 +393,44 @@ There is no lantern room in Chapter 1: the lantern stair is welded shut for
 Chapter 3. The Fresnel lens therefore stands in store on the machine room
 grate, at the bottom of that stair, ready to move when the room is built.
 
+### 2.9 Look pass: part counts
+
+Every model was rebuilt by `tools/model_*.py` with bevelled edges, rivets,
+weld seams, frames, collars, hinges and weathering. Each model keeps its name
+and its size within 5 %, sits flat on y = 0, and has exactly one collidable
+root part, so a model can never catch a player. No model part is thinner than
+0.05 studs. Counts below are printed by `tools/build_rbxm.py`.
+
+| Model | Parts | Size (studs) | Root part |
+| --- | --- | --- | --- |
+| DieselGenerator | 244 | 5.92 × 3.91 × 2.89 | DripTray |
+| DockWinch | 248 | 10.04 × 8.05 × 6.30 | BasePlate |
+| FresnelLens | 249 | 5.96 × 6.16 × 5.96 | BaseRing |
+| WaterPump | 191 | 2.90 × 2.02 × 1.95 | BasePlate |
+| MaritimeRadioReceiver | 178 | 1.99 × 0.99 × 1.07 | Plinth |
+| CoiledRope | 157 | 2.06 × 0.57 × 2.01 | bottom coil segment |
+| OilDrum | 136 | 1.47 × 3.10 × 1.47 | ChimeBottom |
+| CoalBucket | 126 | 1.23 × 1.45 × 1.26 | Base |
+| Lantern | 117 | 0.98 × 1.87 × 0.92 | TankBase |
+| WoodenCrate | 98 | 2.13 × 1.64 × 2.11 | SkidRail1 |
+
+World part counts are measured, not estimated: the four area builders were run
+in Lune, without Studio, and every BasePart they made was counted.
+
+| Area | Parts | Collidable |
+| --- | --- | --- |
+| Dock and landing | 616 | 50 |
+| Boathouse | 588 | 39 |
+| Path, gully and ledge | 749 | 29 |
+| Station, hall, machine room, radio room | 676 | 107 |
+| **World total** | **2,629** | **225** |
+| Ten models, in `ReplicatedStorage` | 1,744 | 10 |
+
+So a running server holds about 6,100 parts: the 2,629 world parts, the ten
+model templates and their ten clones. That is well under the 40,000 budget.
+Only 225 parts collide: the surfaces the player walks on, the walls, the doors
+and the props that must be solid. Every new detail part is non-collidable.
+
 ---
 
 ## 3. Check list
@@ -342,8 +441,8 @@ wall); those are not counted as overlaps.
 
 | # | Check | Result |
 | --- | --- | --- |
-| 1 | No two solid parts overlap | **PASS** (joints excepted). Fixed: the boathouse floor was 1 stud inside the landing rock (rock split into four blocks, plus a foundation); the boat hull crossed the boardwalk at z 91–93 (boat moved to z 97–123); the bridge span was 28 studs in a 20 stud gap and clipped the apron and the path (span now 20, z 8–28); the radio dial was inside the console cabinet (moved to the front face); the hall window panes were inside the south wall (moved to the inner face); the dispatch notice, handover note and machinery card were slabs through their frames (turned to lie on the face); four documents stood through the table and desk tops (laid flat). |
-| 2 | Nothing floats | **PASS** (models included: each one is dropped by its own bounding box onto the surface below, and the four shells they replace are hidden). Fixed: the deck had no supports past the rock (8 pilings); the crane, jib and three crates hung over open sea (crane apron plus 3 pilings); the bench, the shelf and nine chairs had seats with no legs (legs added); the locker top hung 3.75 studs above its sides (now at 8.65); the stool seat was 0.9 above its leg (leg raised); the flywheel and crank handle were 0.5–0.8 off the generator (moved onto its face); the breaker panel, its door, the fuse socket and the card were 0.6–1 stud off the wall (moved onto the wall face); the fuel line and valve hung at y = 10 (now on the tank top); the pipe run was 0.2 off the wall (moved onto it); the radio cable hung in the air (moved onto the set); the aerial mast stood on nothing (rock plinth added); the shutter and drain pipe were off their wall (moved); the toolbox, buoy and paint tins were 0.2–0.5 above their surface (lowered); the ledge hung 1.2 over the gully (base added); the last rail post was past the ledge end (loop shortened); the ledge wall hung 2.2 over the gully floor (extended down); the dropped bridge planks and the gully water floated above the floor (lowered); the bridge pin post stood in the air at z = −2 (moved onto the apron at z = 2); the route sign floated 1.6 above the path (post added); the dragged beams were thrown off the ledge into the air (now laid on the ledge along the wall). |
+| 1 | No two solid parts overlap | **PASS** (joints excepted). "Solid" means collidable: the look pass adds only non-collidable detail, so the 2,629 part count does not add one new collision. The detail sits in or on its host (boards in the deck slab, cladding on a wall, a plinth on a wall face), which is a joint, not an overlap. Fixed: the boathouse floor was 1 stud inside the landing rock (rock split into four blocks, plus a foundation); the boat hull crossed the boardwalk at z 91–93 (boat moved to z 97–123); the bridge span was 28 studs in a 20 stud gap and clipped the apron and the path (span now 20, z 8–28); the radio dial was inside the console cabinet (moved to the front face); the hall window panes were inside the south wall (moved to the inner face); the dispatch notice, handover note and machinery card were slabs through their frames (turned to lie on the face); four documents stood through the table and desk tops (laid flat). |
+| 2 | Nothing floats | **PASS** (models included: each one is dropped by its own bounding box onto the surface below, and the four shells they replace are hidden). Fixed: the deck had no supports past the rock (8 pilings); the crane, jib and three crates hung over open sea (crane apron plus 3 pilings); the bench, the shelf and nine chairs had seats with no legs (legs added); the locker top hung 3.75 studs above its sides (now at 8.65); the stool seat was 0.9 above its leg (leg raised); the flywheel and crank handle were 0.5–0.8 off the generator (moved onto its face); the breaker panel, its door, the fuse socket and the card were 0.6–1 stud off the wall (moved onto the wall face); the fuel line and valve hung at y = 10 (now on the tank top); the pipe run was 0.2 off the wall (moved onto it); the radio cable hung in the air (moved onto the set); the aerial mast stood on nothing (rock plinth added); the shutter and drain pipe were off their wall (moved); the toolbox, buoy and paint tins were 0.2–0.5 above their surface (lowered); the ledge hung 1.2 over the gully (base added); the last rail post was past the ledge end (loop shortened); the ledge wall hung 2.2 over the gully floor (extended down); the dropped bridge planks and the gully water floated above the floor (lowered); the bridge pin post stood in the air at z = −2 (moved onto the apron at z = 2); the route sign floated 1.6 above the path (post added); the dragged beams were thrown off the ledge into the air (now laid on the ledge along the wall). Every new detail part is fixed by contact to a host part: boards in their slab, cladding on its wall, a rim on its drum. Nothing new hangs free. |
 | 3 | No gaps in the walking route, spawn to radio room | **PASS** (after two fixes). The route from the deck to the radio room was broken twice: an 8 stud hole between the apron (z 0–8) and the station floor (z −8), and the west ledge ended at z = 0 with nothing to walk east on. Fixed with the `Forecourt` slab (z −8–0) and the `LedgeCauseway` (z −2–2, x −30.5 to −1). Also fixed: the apron was 20 wide, so 2 studs of the bridge landing opened into the gully (now 26 wide, x −2–24). Heights on the route: deck 4.0, beach 4.4, path 4.4, span 4.45, apron 4.4, forecourt 4.4, station floor 4.0. Every step is 0.45 or less. |
 | 4 | Every door opening at least 6 studs wide and clear | **PASS**. Boathouse east door: 9 wide (z 39.5–48.5), 8 high. Station front door: 6 wide (x 4–10), 7 high. Hall rear machine door: 7 wide (x 1–8). Hall rear radio door: 7 wide (x 20–27). Fixed: both rear doors were 5 wide; the boathouse header was 8 wide over a 9 wide opening. All four openings are clear of props. The two sealed doors (crew quarters 4 wide, lantern stair 4 wide) are not openings: they do not move. |
 | 5 | Every interactable reachable and in front of the player | **PASS**. Distance is from the closest valid standing spot to the part centre: dispatch notice 3, handover note 2, bridge notice 4, steward's note 3, machinery card 1, log page 2, physician's note 2, radio dial 2, radio switch 2, pump housing 2, toolbox 3, tape machine 2, winch post 2, bridge pin 3, fallen beam 3, breaker panel 2, fuse socket 3, fuel valve 2, crank handle 1, hall lantern 4, locker hide point 3, crew door 2, stair door 3. All prompts allow 8 or 9 studs. No prompt is buried in a wall. |
