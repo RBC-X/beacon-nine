@@ -8,9 +8,9 @@
 	  - plays footsteps, chosen by the surface under the player
 	  - plays world sounds the server asks for, at a position in the world
 
-	Every slot comes from Shared.SoundConfig. In this build every SoundId is
-	empty, so this module creates no Sound objects at all. Fill a SoundId in
-	and the same code starts working, with no other change.
+	Every slot comes from Shared.SoundConfig. A slot with an empty SoundId has
+	no recording yet, so this module creates no Sound object for it. Fill the id
+	in and the same code starts working, with no other change.
 ]]
 
 local Players = game:GetService("Players")

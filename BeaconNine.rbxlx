@@ -56355,6 +56355,8 @@ return Config
 	Title       - the line shown in the journal list.
 	Author      - shown under the title.
 	Body        - plain text, line breaks allowed.
+	Picture     - optional name of an entry in Pictures.luau, shown above the
+	              text in the journal. A document without one shows its page.
 	FoundAt     - internal note for the level builder. Not shown to players.
 ]]
 
@@ -56428,6 +56430,8 @@ The ledge is safe in calm weather. In weather it is not.]],
 		Id = "doc_hall_steward",
 		Title = "Hall Steward's Note",
 		Author = "Pell Osk, cook, undated",
+		-- The note about nine places goes with the photograph of the table.
+		Picture = "CrewPhotograph",
 		FoundAt = "Lower hall, on the long table",
 		Body = [[I set nine places tonight. The chief counted six men at the table
 and told me to take one away.
@@ -56611,6 +56615,95 @@ return Net
       </Item>
       <Item class="ModuleScript" referent="1808">
         <Properties>
+          <string name="Name">Pictures</string>
+          <string name="Source"><![CDATA[--[[
+	Pictures.luau
+
+	Every uploaded picture the interface can show, in one place, so a new id is
+	one line here and no screen holds a number of its own.
+
+	Each picture has:
+	  Name   - the file name in assets/gui/
+	  Id     - the rbxassetid string, ready for an ImageLabel.Image
+	  Width  - pixel width of the uploaded file
+	  Height - pixel height of the uploaded file
+	  Where  - the screen that shows it
+
+	An empty Id means the file is not uploaded. The slot stays in place: an
+	ImageLabel with an empty Image draws nothing, so the picture appears as
+	soon as the id is pasted in.
+
+	Size is for the screens that need the shape. ImageLabel.ScaleType Fit and
+	Crop already keep the shape; the numbers are here so a frame can be sized
+	to the picture without guessing.
+]]
+
+local Pictures = {}
+
+Pictures.DocumentPage = {
+	Name = "document_page",
+	Id = "rbxassetid://72664228217547",
+	Width = 511,
+	Height = 688,
+	Where = "Journal, right panel, for a document",
+}
+
+Pictures.CrewPhotograph = {
+	Name = "crew_photograph",
+	Id = "rbxassetid://71245950768015",
+	Width = 511,
+	Height = 380,
+	Where = "Journal, right panel, for the Hall Steward's Note",
+}
+
+Pictures.RadioFaceplate = {
+	Name = "radio_faceplate",
+	Id = "rbxassetid://95445081333628",
+	Width = 511,
+	Height = 380,
+	Where = "Journal, right panel, for a radio burst",
+}
+
+Pictures.JournalCover = {
+	Name = "journal_cover",
+	Id = "rbxassetid://92794863672175",
+	Width = 511,
+	Height = 688,
+	Where = "Journal panel backdrop, behind the list and the text",
+}
+
+-- Not uploaded. Roblox refused the file. Paste the id here when it exists.
+Pictures.TitleBackdrop = {
+	Name = "title_backdrop",
+	Id = "",
+	Width = 0,
+	Height = 0,
+	Where = "Chapter title screen, not built yet",
+	NeedsUpload = true,
+}
+
+--- True when the picture has an id and can be drawn.
+function Pictures.has(entry)
+	return entry ~= nil and entry.Id ~= ""
+end
+
+--- Width divided by height. Used to size a frame to the picture.
+function Pictures.aspect(entry)
+	if entry == nil or entry.Width == nil or entry.Height == nil then
+		return 1
+	end
+	if entry.Width == 0 or entry.Height == 0 then
+		return 1
+	end
+	return entry.Width / entry.Height
+end
+
+return Pictures
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="1809">
+        <Properties>
           <string name="Name">RadioBursts</string>
           <string name="Source"><![CDATA[--[[
 	RadioBursts.luau
@@ -56687,7 +56780,7 @@ return RadioBursts
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="1809">
+      <Item class="ModuleScript" referent="1810">
         <Properties>
           <string name="Name">SoundConfig</string>
           <string name="Source"><![CDATA[--[[
@@ -56696,11 +56789,11 @@ return RadioBursts
 	Every sound the game can play is listed here.
 
 	The eleven sounds in `assets/audio/` are built by `tools/make_audio.py` and
-	named in SoundConfig.Files below. Roblox cannot play a local .ogg file: a
-	sound needs an uploaded asset id. So every SoundId is still empty, and every
-	slot that has a file is marked NeedsUpload.
+	named in SoundConfig.Files below. All eleven are uploaded, and the slots
+	that play them hold the id. Roblox plays a sound only from an uploaded id,
+	so a slot with an empty SoundId has no recording yet and plays silence.
 
-	To finish the audio:
+	To add another sound:
 	 1. Upload the .ogg from `assets/audio/` to Roblox (Creator Dashboard ->
 	    Development Items -> Audio, or Studio's Asset Manager).
 	 2. Copy its asset id, e.g. "rbxassetid://1234567890".
@@ -56721,7 +56814,8 @@ SoundConfig.Slots = {
 	{
 		Key = "AmbientWind",
 		Category = "Ambient",
-		SoundId = "",
+		-- wind_open_rock
+		SoundId = "rbxassetid://124548183054429",
 		Volume = 0.55,
 		Looped = true,
 		Purpose = "Constant wind bed. Plays for the whole chapter, under everything.",
@@ -56729,7 +56823,8 @@ SoundConfig.Slots = {
 	{
 		Key = "AmbientSea",
 		Category = "Ambient",
-		SoundId = "",
+		-- ocean_against_rock
+		SoundId = "rbxassetid://87546017346360",
 		Volume = 0.35,
 		Looped = true,
 		Purpose = "Low sea wash on the rocks. Loudest at the dock and the boathouse.",
@@ -56737,7 +56832,8 @@ SoundConfig.Slots = {
 	{
 		Key = "Foghorn",
 		Category = "Ambient",
-		SoundId = "",
+		-- distant_foghorn
+		SoundId = "rbxassetid://91378162613289",
 		Volume = 0.8,
 		Looped = false,
 		Purpose = "The island foghorn, every 40 to 70 seconds. The cue that the Keeper has moved.",
@@ -56756,7 +56852,8 @@ SoundConfig.Slots = {
 		Key = "FootstepWetWood1",
 		Category = "Footstep",
 		Surface = "WetWood",
-		SoundId = "",
+		-- footsteps_timber_wet
+		SoundId = "rbxassetid://132384291341634",
 		Volume = 0.5,
 		Purpose = "Boot on wet Dock and boathouse planks (variant 1).",
 	},
@@ -56764,7 +56861,7 @@ SoundConfig.Slots = {
 		Key = "FootstepWetWood2",
 		Category = "Footstep",
 		Surface = "WetWood",
-		SoundId = "",
+		SoundId = "rbxassetid://132384291341634",
 		Volume = 0.5,
 		Purpose = "Boot on wet planks (variant 2).",
 	},
@@ -56772,7 +56869,7 @@ SoundConfig.Slots = {
 		Key = "FootstepWetWood3",
 		Category = "Footstep",
 		Surface = "WetWood",
-		SoundId = "",
+		SoundId = "rbxassetid://132384291341634",
 		Volume = 0.5,
 		Purpose = "Boot on wet planks (variant 3, a hollow board).",
 	},
@@ -56780,7 +56877,8 @@ SoundConfig.Slots = {
 		Key = "FootstepGravel1",
 		Category = "Footstep",
 		Surface = "Gravel",
-		SoundId = "",
+		-- footsteps_rock_wet
+		SoundId = "rbxassetid://116656764253776",
 		Volume = 0.5,
 		Purpose = "Boot on the gravel path and the ledge rock (variant 1).",
 	},
@@ -56788,7 +56886,7 @@ SoundConfig.Slots = {
 		Key = "FootstepGravel2",
 		Category = "Footstep",
 		Surface = "Gravel",
-		SoundId = "",
+		SoundId = "rbxassetid://116656764253776",
 		Volume = 0.5,
 		Purpose = "Boot on gravel (variant 2).",
 	},
@@ -56884,7 +56982,8 @@ SoundConfig.Slots = {
 	{
 		Key = "DoorMetal",
 		Category = "World",
-		SoundId = "",
+		-- door_creak_heavy
+		SoundId = "rbxassetid://81876947757943",
 		Volume = 0.7,
 		Purpose = "Heavy station door, hinges dry from forty years of salt.",
 	},
@@ -56919,7 +57018,8 @@ SoundConfig.Slots = {
 	{
 		Key = "GeneratorHum",
 		Category = "World",
-		SoundId = "",
+		-- generator_hum_loop
+		SoundId = "rbxassetid://95720030381087",
 		Volume = 0.5,
 		Looped = true,
 		Purpose = "Looping diesel hum, parented to the generator once it runs.",
@@ -56941,7 +57041,8 @@ SoundConfig.Slots = {
 	{
 		Key = "HallLanternSwitch",
 		Category = "World",
-		SoundId = "",
+		-- lamp_switch_click
+		SoundId = "rbxassetid://88301101373744",
 		Volume = 0.5,
 		Purpose = "The hall lantern's brass switch. Cutting the light is an escape tool.",
 	},
@@ -56957,7 +57058,8 @@ SoundConfig.Slots = {
 		-- Chapter 2 is the first thing that will play it.
 		Key = "MetalHatch",
 		Category = "World",
-		SoundId = "",
+		-- metal_hatch
+		SoundId = "rbxassetid://130001832449074",
 		Volume = 0.7,
 		Purpose = "Heavy steel hatch: two clanks, a scrape and a boom.",
 	},
@@ -56978,7 +57080,8 @@ SoundConfig.Slots = {
 	{
 		Key = "RadioStatic",
 		Category = "World",
-		SoundId = "",
+		-- radio_static_loop
+		SoundId = "rbxassetid://97510130302987",
 		Volume = 0.35,
 		Looped = true,
 		Purpose = "Carrier hiss under every radio burst.",
@@ -57002,28 +57105,29 @@ SoundConfig.Slots = {
 	{
 		Key = "VoiceBurst1Mette",
 		Category = "Voice",
-		SoundId = "",
+		-- radio_voice_burst
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.8,
 		Purpose = "Radio burst 1, Mette Vollan's voice on the boathouse tape.",
 	},
 	{
 		Key = "VoiceBurst1Copy",
 		Category = "Voice",
-		SoundId = "",
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.7,
 		Purpose = "Radio burst 1, the same line repeated late, in Mette's voice, by the Keeper.",
 	},
 	{
 		Key = "VoiceBurst2Ivar",
 		Category = "Voice",
-		SoundId = "",
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.8,
 		Purpose = "Radio burst 2, Ivar Thrane giving the order to keep the light off.",
 	},
 	{
 		Key = "VoiceBurst3Copy",
 		Category = "Voice",
-		SoundId = "",
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.75,
 		Purpose = "Radio burst 3, the Keeper copying the crew on the tuned frequency.",
 	},
@@ -57066,8 +57170,9 @@ SoundConfig.Slots = {
 	},
 }
 
--- The built files in assets/audio/, by slot key. Local paths only: Roblox
--- needs an uploaded asset id in SoundId before any of these can play.
+-- The built files in assets/audio/, by slot key. All of them are uploaded:
+-- the SoundId above the file's slot plays it. One burst file stands in for
+-- the four voice slots until separate takes exist.
 SoundConfig.Files = {
 	AmbientSea = "assets/audio/ocean_against_rock.ogg",
 	AmbientWind = "assets/audio/wind_open_rock.ogg",
@@ -57111,15 +57216,15 @@ return SoundConfig
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="1810">
+  <Item class="ServerScriptService" referent="1811">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="1811">
+    <Item class="Folder" referent="1812">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="Script" referent="1812">
+      <Item class="Script" referent="1813">
         <Properties>
           <string name="Name">Bootstrap</string>
           <token name="RunContext">0</token>
@@ -57188,7 +57293,7 @@ print("[BEACON NINE] Stage:", GameState.get("Stage"))
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="1813">
+      <Item class="ModuleScript" referent="1814">
         <Properties>
           <string name="Name">GameState</string>
           <string name="Source"><![CDATA[--[[
@@ -57342,7 +57447,7 @@ return GameState
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="1814">
+      <Item class="ModuleScript" referent="1815">
         <Properties>
           <string name="Name">LightingSetup</string>
           <string name="Source"><![CDATA[--[[
@@ -57462,11 +57567,11 @@ return LightingSetup
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="1815">
+      <Item class="Folder" referent="1816">
         <Properties>
           <string name="Name">Services</string>
         </Properties>
-        <Item class="ModuleScript" referent="1816">
+        <Item class="ModuleScript" referent="1817">
           <Properties>
             <string name="Name">GeneratorService</string>
             <string name="Source"><![CDATA[--[[
@@ -57610,7 +57715,7 @@ return Generator
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1817">
+        <Item class="ModuleScript" referent="1818">
           <Properties>
             <string name="Name">InteractionService</string>
             <string name="Source"><![CDATA[--[[
@@ -57740,7 +57845,7 @@ return Interaction
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1818">
+        <Item class="ModuleScript" referent="1819">
           <Properties>
             <string name="Name">JournalService</string>
             <string name="Source"><![CDATA[--[[
@@ -57847,7 +57952,7 @@ return Journal
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1819">
+        <Item class="ModuleScript" referent="1820">
           <Properties>
             <string name="Name">KeeperService</string>
             <string name="Source"><![CDATA[--[[
@@ -58232,7 +58337,7 @@ return Keeper
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1820">
+        <Item class="ModuleScript" referent="1821">
           <Properties>
             <string name="Name">MachinesService</string>
             <string name="Source"><![CDATA[--[[
@@ -58395,7 +58500,7 @@ return Machines
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1821">
+        <Item class="ModuleScript" referent="1822">
           <Properties>
             <string name="Name">PlayerService</string>
             <string name="Source"><![CDATA[--[[
@@ -58708,7 +58813,7 @@ return PlayerService
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1822">
+        <Item class="ModuleScript" referent="1823">
           <Properties>
             <string name="Name">RadioService</string>
             <string name="Source"><![CDATA[--[[
@@ -58814,7 +58919,7 @@ return Radio
           </Properties>
         </Item>
       </Item>
-      <Item class="ModuleScript" referent="1823">
+      <Item class="ModuleScript" referent="1824">
         <Properties>
           <string name="Name">SoundServer</string>
           <string name="Source"><![CDATA[--[[
@@ -58866,11 +58971,11 @@ return SoundServer
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Folder" referent="1824">
+      <Item class="Folder" referent="1825">
         <Properties>
           <string name="Name">World</string>
         </Properties>
-        <Item class="ModuleScript" referent="1825">
+        <Item class="ModuleScript" referent="1826">
           <Properties>
             <string name="Name">Boathouse</string>
             <string name="Source"><![CDATA[--[[
@@ -59344,7 +59449,7 @@ return Boathouse
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1826">
+        <Item class="ModuleScript" referent="1827">
           <Properties>
             <string name="Name">Dock</string>
             <string name="Source"><![CDATA[--[[
@@ -59858,7 +59963,7 @@ return Dock
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1827">
+        <Item class="ModuleScript" referent="1828">
           <Properties>
             <string name="Name">Index</string>
             <string name="Source"><![CDATA[--[[
@@ -60018,7 +60123,7 @@ return World
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1828">
+        <Item class="ModuleScript" referent="1829">
           <Properties>
             <string name="Name">KeeperModel</string>
             <string name="Source"><![CDATA[--[[
@@ -60090,7 +60195,7 @@ return KeeperModel
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1829">
+        <Item class="ModuleScript" referent="1830">
           <Properties>
             <string name="Name">Make</string>
             <string name="Source"><![CDATA[--[[
@@ -60395,7 +60500,7 @@ return Make
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1830">
+        <Item class="ModuleScript" referent="1831">
           <Properties>
             <string name="Name">Models</string>
             <string name="Source"><![CDATA[--[[
@@ -60559,7 +60664,7 @@ return Models
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1831">
+        <Item class="ModuleScript" referent="1832">
           <Properties>
             <string name="Name">Path</string>
             <string name="Source"><![CDATA[--[[
@@ -61113,7 +61218,7 @@ return Path
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1832">
+        <Item class="ModuleScript" referent="1833">
           <Properties>
             <string name="Name">Station</string>
             <string name="Source"><![CDATA[--[[
@@ -61947,13 +62052,13 @@ return Station
       </Item>
     </Item>
   </Item>
-  <Item class="SoundService" referent="1833">
+  <Item class="SoundService" referent="1834">
     <Properties>
       <string name="Name">SoundService</string>
       <token name="AmbientReverb">13</token>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="1834">
+  <Item class="StarterPlayer" referent="1835">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <float name="CameraMaxZoomDistance">0.5</float>
@@ -61964,15 +62069,15 @@ return Station
       <float name="CharacterWalkSpeed">7</float>
       <bool name="EnableMouseLockOption">false</bool>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="1835">
+    <Item class="StarterPlayerScripts" referent="1836">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="1836">
+      <Item class="Folder" referent="1837">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="1837">
+        <Item class="ModuleScript" referent="1838">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[--[[
@@ -62260,7 +62365,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1838">
+        <Item class="ModuleScript" referent="1839">
           <Properties>
             <string name="Name">JournalUI</string>
             <string name="Source"><![CDATA[--[[
@@ -62269,7 +62374,10 @@ return Hud
 	The shared journal. J or Tab opens it.
 
 	Left: every document and every radio burst in the chapter, in order.
-	Right: the text of the one you picked.
+	Right: the text of the one you picked, and a picture above it when the entry
+	has one. A document shows its page; a radio burst shows the set's faceplate.
+	The panel carries the journal cover as a faint backdrop. Every id comes from
+	Shared.Pictures, never from a number in this file.
 
 	The list is the same for the whole group, because the server keeps the
 	found ids in one place. Locked entries stay as dashes until somebody
@@ -62293,6 +62401,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Pictures = require(ReplicatedStorage.Shared.Pictures)
 local Documents = require(ReplicatedStorage.Shared.Documents)
 local RadioBursts = require(ReplicatedStorage.Shared.RadioBursts)
 local SoundConfig = require(ReplicatedStorage.Shared.SoundConfig)
@@ -62310,6 +62419,8 @@ local titleLabel
 local authorLabel
 local bodyLabel
 local bodyScroll
+local pictureFrame
+local pictureImage
 
 local isOpen = false
 local selectedKind
@@ -62354,6 +62465,29 @@ local function burstBody(burst)
 	return table.concat(lines, "\n\n")
 end
 
+------------------------------------------------------------------ picture
+
+--- Show a picture above the text, or hide the frame and give the text the room.
+local function setPicture(entry)
+	if not pictureFrame then
+		return
+	end
+
+	local show = Pictures.has(entry)
+	pictureFrame.Visible = show
+	pictureImage.Image = show and entry.Id or ""
+
+	if show then
+		-- Picture from y 78 down 36 % of the panel, text below it.
+		pictureFrame.Size = UDim2.new(1, -32, 0.36, 0)
+		bodyScroll.Position = UDim2.new(0, 16, 0.36, 88)
+		bodyScroll.Size = UDim2.new(1, -32, 0.64, -98)
+	else
+		bodyScroll.Position = UDim2.new(0, 16, 0, 78)
+		bodyScroll.Size = UDim2.new(1, -32, 1, -82)
+	end
+end
+
 ------------------------------------------------------------------ selection
 
 local function showEntry(kind, id)
@@ -62365,17 +62499,23 @@ local function showEntry(kind, id)
 		if not doc then
 			return
 		end
-		titleLabel.Text = isFound(kind, id) and doc.Title or "Not found"
-		authorLabel.Text = isFound(kind, id) and doc.Author or ""
-		bodyLabel.Text = isFound(kind, id) and doc.Body or "You have not found this page yet."
+		local found = isFound(kind, id)
+		titleLabel.Text = found and doc.Title or "Not found"
+		authorLabel.Text = found and doc.Author or ""
+		bodyLabel.Text = found and doc.Body or "You have not found this page yet."
+		-- A document may name its own picture. The rest show the plain page.
+		local picture = doc.Picture and Pictures[doc.Picture] or Pictures.DocumentPage
+		setPicture(found and picture or nil)
 	else
 		local burst = RadioBursts.ById[id]
 		if not burst then
 			return
 		end
-		titleLabel.Text = isFound(kind, id) and burst.Title or "Not found"
-		authorLabel.Text = isFound(kind, id) and (burst.FoundAt or "") or ""
-		bodyLabel.Text = isFound(kind, id) and burstBody(burst) or "You have not heard this burst yet."
+		local found = isFound(kind, id)
+		titleLabel.Text = found and burst.Title or "Not found"
+		authorLabel.Text = found and (burst.FoundAt or "") or ""
+		bodyLabel.Text = found and burstBody(burst) or "You have not heard this burst yet."
+		setPicture(found and Pictures.RadioFaceplate or nil)
 	end
 
 	bodyScroll.CanvasPosition = Vector2.zero
@@ -62543,6 +62683,25 @@ local function build()
 	stroke.Transparency = 0.4
 	stroke.Parent = panel
 
+	-- The closed journal's cover, as a faint backdrop of the panel. It sits at
+	-- ZIndex 0, under every label and row, so it never hides the text.
+	local cover = Instance.new("ImageLabel")
+	cover.Name = "Cover"
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.Position = UDim2.fromScale(0, 0)
+	cover.BackgroundTransparency = 1
+	cover.BorderSizePixel = 0
+	cover.Image = Pictures.JournalCover.Id
+	cover.ImageColor3 = Color3.fromRGB(132, 128, 120)
+	cover.ImageTransparency = 0.78
+	cover.ScaleType = Enum.ScaleType.Crop
+	cover.ZIndex = 0
+	cover.Parent = panel
+
+	local coverCorner = Instance.new("UICorner")
+	coverCorner.CornerRadius = UDim.new(0, 3)
+	coverCorner.Parent = cover
+
 	titleLabel = makeLabel(panel, "EntryTitle", UDim2.new(0.6, 0, 0, 26), UDim2.new(0.36, 16, 0, 20), 20, PAPER)
 	countLabel = makeLabel(panel, "Counts", UDim2.new(0.32, 0, 0, 20), UDim2.new(0, 18, 0, 24), 12, Color3.fromRGB(140, 146, 142))
 
@@ -62590,6 +62749,35 @@ local function build()
 	textPanel.Parent = panel
 
 	authorLabel = makeLabel(textPanel, "Author", UDim2.new(1, -32, 0, 20), UDim2.new(0, 16, 0, 52), 13, Color3.fromRGB(146, 130, 106))
+
+	-- Picture slot. ScaleType Fit keeps the picture's own shape, whatever the
+	-- box is: a tall page is letterboxed left and right, a wide photograph
+	-- top and bottom. Nothing is stretched. Hidden until an entry has one.
+	pictureFrame = Instance.new("Frame")
+	pictureFrame.Name = "Picture"
+	pictureFrame.Size = UDim2.new(1, -32, 0.36, 0)
+	pictureFrame.Position = UDim2.new(0, 16, 0, 78)
+	pictureFrame.BackgroundColor3 = Color3.fromRGB(26, 29, 29)
+	pictureFrame.BackgroundTransparency = 0.2
+	pictureFrame.BorderSizePixel = 0
+	pictureFrame.Visible = false
+	pictureFrame.Parent = textPanel
+
+	local pictureStroke = Instance.new("UIStroke")
+	pictureStroke.Color = ACCENT
+	pictureStroke.Thickness = 1
+	pictureStroke.Transparency = 0.55
+	pictureStroke.Parent = pictureFrame
+
+	pictureImage = Instance.new("ImageLabel")
+	pictureImage.Name = "Image"
+	pictureImage.Size = UDim2.new(1, -8, 1, -8)
+	pictureImage.Position = UDim2.new(0, 4, 0, 4)
+	pictureImage.BackgroundTransparency = 1
+	pictureImage.BorderSizePixel = 0
+	pictureImage.ScaleType = Enum.ScaleType.Fit
+	pictureImage.Image = ""
+	pictureImage.Parent = pictureFrame
 
 	bodyScroll = Instance.new("ScrollingFrame")
 	bodyScroll.Name = "BodyScroll"
@@ -62706,7 +62894,7 @@ return JournalUI
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="1839">
+        <Item class="LocalScript" referent="1840">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--[[
@@ -62745,7 +62933,7 @@ print("[BEACON NINE] Client ready. Shift sprint / C crouch / F torch / J journal
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1840">
+        <Item class="ModuleScript" referent="1841">
           <Properties>
             <string name="Name">Movement</string>
             <string name="Source"><![CDATA[--[[
@@ -62936,7 +63124,7 @@ return Movement
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="1841">
+        <Item class="ModuleScript" referent="1842">
           <Properties>
             <string name="Name">SoundController</string>
             <string name="Source"><![CDATA[--[[
@@ -62949,9 +63137,9 @@ return Movement
 	  - plays footsteps, chosen by the surface under the player
 	  - plays world sounds the server asks for, at a position in the world
 
-	Every slot comes from Shared.SoundConfig. In this build every SoundId is
-	empty, so this module creates no Sound objects at all. Fill a SoundId in
-	and the same code starts working, with no other change.
+	Every slot comes from Shared.SoundConfig. A slot with an empty SoundId has
+	no recording yet, so this module creates no Sound object for it. Fill the id
+	in and the same code starts working, with no other change.
 ]]
 
 local Players = game:GetService("Players")
@@ -63093,7 +63281,7 @@ return SoundController
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="1842">
+  <Item class="Workspace" referent="1843">
     <Properties>
       <string name="Name">Workspace</string>
       <bool name="FilteringEnabled">true</bool>

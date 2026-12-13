@@ -4,7 +4,10 @@
 	The shared journal. J or Tab opens it.
 
 	Left: every document and every radio burst in the chapter, in order.
-	Right: the text of the one you picked.
+	Right: the text of the one you picked, and a picture above it when the entry
+	has one. A document shows its page; a radio burst shows the set's faceplate.
+	The panel carries the journal cover as a faint backdrop. Every id comes from
+	Shared.Pictures, never from a number in this file.
 
 	The list is the same for the whole group, because the server keeps the
 	found ids in one place. Locked entries stay as dashes until somebody
@@ -28,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Net = require(ReplicatedStorage.Shared.Net)
+local Pictures = require(ReplicatedStorage.Shared.Pictures)
 local Documents = require(ReplicatedStorage.Shared.Documents)
 local RadioBursts = require(ReplicatedStorage.Shared.RadioBursts)
 local SoundConfig = require(ReplicatedStorage.Shared.SoundConfig)
@@ -45,6 +49,8 @@ local titleLabel
 local authorLabel
 local bodyLabel
 local bodyScroll
+local pictureFrame
+local pictureImage
 
 local isOpen = false
 local selectedKind
@@ -89,6 +95,29 @@ local function burstBody(burst)
 	return table.concat(lines, "\n\n")
 end
 
+------------------------------------------------------------------ picture
+
+--- Show a picture above the text, or hide the frame and give the text the room.
+local function setPicture(entry)
+	if not pictureFrame then
+		return
+	end
+
+	local show = Pictures.has(entry)
+	pictureFrame.Visible = show
+	pictureImage.Image = show and entry.Id or ""
+
+	if show then
+		-- Picture from y 78 down 36 % of the panel, text below it.
+		pictureFrame.Size = UDim2.new(1, -32, 0.36, 0)
+		bodyScroll.Position = UDim2.new(0, 16, 0.36, 88)
+		bodyScroll.Size = UDim2.new(1, -32, 0.64, -98)
+	else
+		bodyScroll.Position = UDim2.new(0, 16, 0, 78)
+		bodyScroll.Size = UDim2.new(1, -32, 1, -82)
+	end
+end
+
 ------------------------------------------------------------------ selection
 
 local function showEntry(kind, id)
@@ -100,17 +129,23 @@ local function showEntry(kind, id)
 		if not doc then
 			return
 		end
-		titleLabel.Text = isFound(kind, id) and doc.Title or "Not found"
-		authorLabel.Text = isFound(kind, id) and doc.Author or ""
-		bodyLabel.Text = isFound(kind, id) and doc.Body or "You have not found this page yet."
+		local found = isFound(kind, id)
+		titleLabel.Text = found and doc.Title or "Not found"
+		authorLabel.Text = found and doc.Author or ""
+		bodyLabel.Text = found and doc.Body or "You have not found this page yet."
+		-- A document may name its own picture. The rest show the plain page.
+		local picture = doc.Picture and Pictures[doc.Picture] or Pictures.DocumentPage
+		setPicture(found and picture or nil)
 	else
 		local burst = RadioBursts.ById[id]
 		if not burst then
 			return
 		end
-		titleLabel.Text = isFound(kind, id) and burst.Title or "Not found"
-		authorLabel.Text = isFound(kind, id) and (burst.FoundAt or "") or ""
-		bodyLabel.Text = isFound(kind, id) and burstBody(burst) or "You have not heard this burst yet."
+		local found = isFound(kind, id)
+		titleLabel.Text = found and burst.Title or "Not found"
+		authorLabel.Text = found and (burst.FoundAt or "") or ""
+		bodyLabel.Text = found and burstBody(burst) or "You have not heard this burst yet."
+		setPicture(found and Pictures.RadioFaceplate or nil)
 	end
 
 	bodyScroll.CanvasPosition = Vector2.zero
@@ -278,6 +313,25 @@ local function build()
 	stroke.Transparency = 0.4
 	stroke.Parent = panel
 
+	-- The closed journal's cover, as a faint backdrop of the panel. It sits at
+	-- ZIndex 0, under every label and row, so it never hides the text.
+	local cover = Instance.new("ImageLabel")
+	cover.Name = "Cover"
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.Position = UDim2.fromScale(0, 0)
+	cover.BackgroundTransparency = 1
+	cover.BorderSizePixel = 0
+	cover.Image = Pictures.JournalCover.Id
+	cover.ImageColor3 = Color3.fromRGB(132, 128, 120)
+	cover.ImageTransparency = 0.78
+	cover.ScaleType = Enum.ScaleType.Crop
+	cover.ZIndex = 0
+	cover.Parent = panel
+
+	local coverCorner = Instance.new("UICorner")
+	coverCorner.CornerRadius = UDim.new(0, 3)
+	coverCorner.Parent = cover
+
 	titleLabel = makeLabel(panel, "EntryTitle", UDim2.new(0.6, 0, 0, 26), UDim2.new(0.36, 16, 0, 20), 20, PAPER)
 	countLabel = makeLabel(panel, "Counts", UDim2.new(0.32, 0, 0, 20), UDim2.new(0, 18, 0, 24), 12, Color3.fromRGB(140, 146, 142))
 
@@ -325,6 +379,35 @@ local function build()
 	textPanel.Parent = panel
 
 	authorLabel = makeLabel(textPanel, "Author", UDim2.new(1, -32, 0, 20), UDim2.new(0, 16, 0, 52), 13, Color3.fromRGB(146, 130, 106))
+
+	-- Picture slot. ScaleType Fit keeps the picture's own shape, whatever the
+	-- box is: a tall page is letterboxed left and right, a wide photograph
+	-- top and bottom. Nothing is stretched. Hidden until an entry has one.
+	pictureFrame = Instance.new("Frame")
+	pictureFrame.Name = "Picture"
+	pictureFrame.Size = UDim2.new(1, -32, 0.36, 0)
+	pictureFrame.Position = UDim2.new(0, 16, 0, 78)
+	pictureFrame.BackgroundColor3 = Color3.fromRGB(26, 29, 29)
+	pictureFrame.BackgroundTransparency = 0.2
+	pictureFrame.BorderSizePixel = 0
+	pictureFrame.Visible = false
+	pictureFrame.Parent = textPanel
+
+	local pictureStroke = Instance.new("UIStroke")
+	pictureStroke.Color = ACCENT
+	pictureStroke.Thickness = 1
+	pictureStroke.Transparency = 0.55
+	pictureStroke.Parent = pictureFrame
+
+	pictureImage = Instance.new("ImageLabel")
+	pictureImage.Name = "Image"
+	pictureImage.Size = UDim2.new(1, -8, 1, -8)
+	pictureImage.Position = UDim2.new(0, 4, 0, 4)
+	pictureImage.BackgroundTransparency = 1
+	pictureImage.BorderSizePixel = 0
+	pictureImage.ScaleType = Enum.ScaleType.Fit
+	pictureImage.Image = ""
+	pictureImage.Parent = pictureFrame
 
 	bodyScroll = Instance.new("ScrollingFrame")
 	bodyScroll.Name = "BodyScroll"

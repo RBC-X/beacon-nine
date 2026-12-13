@@ -4,11 +4,11 @@
 	Every sound the game can play is listed here.
 
 	The eleven sounds in `assets/audio/` are built by `tools/make_audio.py` and
-	named in SoundConfig.Files below. Roblox cannot play a local .ogg file: a
-	sound needs an uploaded asset id. So every SoundId is still empty, and every
-	slot that has a file is marked NeedsUpload.
+	named in SoundConfig.Files below. All eleven are uploaded, and the slots
+	that play them hold the id. Roblox plays a sound only from an uploaded id,
+	so a slot with an empty SoundId has no recording yet and plays silence.
 
-	To finish the audio:
+	To add another sound:
 	 1. Upload the .ogg from `assets/audio/` to Roblox (Creator Dashboard ->
 	    Development Items -> Audio, or Studio's Asset Manager).
 	 2. Copy its asset id, e.g. "rbxassetid://1234567890".
@@ -29,7 +29,8 @@ SoundConfig.Slots = {
 	{
 		Key = "AmbientWind",
 		Category = "Ambient",
-		SoundId = "",
+		-- wind_open_rock
+		SoundId = "rbxassetid://124548183054429",
 		Volume = 0.55,
 		Looped = true,
 		Purpose = "Constant wind bed. Plays for the whole chapter, under everything.",
@@ -37,7 +38,8 @@ SoundConfig.Slots = {
 	{
 		Key = "AmbientSea",
 		Category = "Ambient",
-		SoundId = "",
+		-- ocean_against_rock
+		SoundId = "rbxassetid://87546017346360",
 		Volume = 0.35,
 		Looped = true,
 		Purpose = "Low sea wash on the rocks. Loudest at the dock and the boathouse.",
@@ -45,7 +47,8 @@ SoundConfig.Slots = {
 	{
 		Key = "Foghorn",
 		Category = "Ambient",
-		SoundId = "",
+		-- distant_foghorn
+		SoundId = "rbxassetid://91378162613289",
 		Volume = 0.8,
 		Looped = false,
 		Purpose = "The island foghorn, every 40 to 70 seconds. The cue that the Keeper has moved.",
@@ -64,7 +67,8 @@ SoundConfig.Slots = {
 		Key = "FootstepWetWood1",
 		Category = "Footstep",
 		Surface = "WetWood",
-		SoundId = "",
+		-- footsteps_timber_wet
+		SoundId = "rbxassetid://132384291341634",
 		Volume = 0.5,
 		Purpose = "Boot on wet Dock and boathouse planks (variant 1).",
 	},
@@ -72,7 +76,7 @@ SoundConfig.Slots = {
 		Key = "FootstepWetWood2",
 		Category = "Footstep",
 		Surface = "WetWood",
-		SoundId = "",
+		SoundId = "rbxassetid://132384291341634",
 		Volume = 0.5,
 		Purpose = "Boot on wet planks (variant 2).",
 	},
@@ -80,7 +84,7 @@ SoundConfig.Slots = {
 		Key = "FootstepWetWood3",
 		Category = "Footstep",
 		Surface = "WetWood",
-		SoundId = "",
+		SoundId = "rbxassetid://132384291341634",
 		Volume = 0.5,
 		Purpose = "Boot on wet planks (variant 3, a hollow board).",
 	},
@@ -88,7 +92,8 @@ SoundConfig.Slots = {
 		Key = "FootstepGravel1",
 		Category = "Footstep",
 		Surface = "Gravel",
-		SoundId = "",
+		-- footsteps_rock_wet
+		SoundId = "rbxassetid://116656764253776",
 		Volume = 0.5,
 		Purpose = "Boot on the gravel path and the ledge rock (variant 1).",
 	},
@@ -96,7 +101,7 @@ SoundConfig.Slots = {
 		Key = "FootstepGravel2",
 		Category = "Footstep",
 		Surface = "Gravel",
-		SoundId = "",
+		SoundId = "rbxassetid://116656764253776",
 		Volume = 0.5,
 		Purpose = "Boot on gravel (variant 2).",
 	},
@@ -192,7 +197,8 @@ SoundConfig.Slots = {
 	{
 		Key = "DoorMetal",
 		Category = "World",
-		SoundId = "",
+		-- door_creak_heavy
+		SoundId = "rbxassetid://81876947757943",
 		Volume = 0.7,
 		Purpose = "Heavy station door, hinges dry from forty years of salt.",
 	},
@@ -227,7 +233,8 @@ SoundConfig.Slots = {
 	{
 		Key = "GeneratorHum",
 		Category = "World",
-		SoundId = "",
+		-- generator_hum_loop
+		SoundId = "rbxassetid://95720030381087",
 		Volume = 0.5,
 		Looped = true,
 		Purpose = "Looping diesel hum, parented to the generator once it runs.",
@@ -249,7 +256,8 @@ SoundConfig.Slots = {
 	{
 		Key = "HallLanternSwitch",
 		Category = "World",
-		SoundId = "",
+		-- lamp_switch_click
+		SoundId = "rbxassetid://88301101373744",
 		Volume = 0.5,
 		Purpose = "The hall lantern's brass switch. Cutting the light is an escape tool.",
 	},
@@ -265,7 +273,8 @@ SoundConfig.Slots = {
 		-- Chapter 2 is the first thing that will play it.
 		Key = "MetalHatch",
 		Category = "World",
-		SoundId = "",
+		-- metal_hatch
+		SoundId = "rbxassetid://130001832449074",
 		Volume = 0.7,
 		Purpose = "Heavy steel hatch: two clanks, a scrape and a boom.",
 	},
@@ -286,7 +295,8 @@ SoundConfig.Slots = {
 	{
 		Key = "RadioStatic",
 		Category = "World",
-		SoundId = "",
+		-- radio_static_loop
+		SoundId = "rbxassetid://97510130302987",
 		Volume = 0.35,
 		Looped = true,
 		Purpose = "Carrier hiss under every radio burst.",
@@ -310,28 +320,29 @@ SoundConfig.Slots = {
 	{
 		Key = "VoiceBurst1Mette",
 		Category = "Voice",
-		SoundId = "",
+		-- radio_voice_burst
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.8,
 		Purpose = "Radio burst 1, Mette Vollan's voice on the boathouse tape.",
 	},
 	{
 		Key = "VoiceBurst1Copy",
 		Category = "Voice",
-		SoundId = "",
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.7,
 		Purpose = "Radio burst 1, the same line repeated late, in Mette's voice, by the Keeper.",
 	},
 	{
 		Key = "VoiceBurst2Ivar",
 		Category = "Voice",
-		SoundId = "",
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.8,
 		Purpose = "Radio burst 2, Ivar Thrane giving the order to keep the light off.",
 	},
 	{
 		Key = "VoiceBurst3Copy",
 		Category = "Voice",
-		SoundId = "",
+		SoundId = "rbxassetid://124046682056702",
 		Volume = 0.75,
 		Purpose = "Radio burst 3, the Keeper copying the crew on the tuned frequency.",
 	},
@@ -374,8 +385,9 @@ SoundConfig.Slots = {
 	},
 }
 
--- The built files in assets/audio/, by slot key. Local paths only: Roblox
--- needs an uploaded asset id in SoundId before any of these can play.
+-- The built files in assets/audio/, by slot key. All of them are uploaded:
+-- the SoundId above the file's slot plays it. One burst file stands in for
+-- the four voice slots until separate takes exist.
 SoundConfig.Files = {
 	AmbientSea = "assets/audio/ocean_against_rock.ogg",
 	AmbientWind = "assets/audio/wind_open_rock.ogg",

@@ -9,6 +9,8 @@
 	Title       - the line shown in the journal list.
 	Author      - shown under the title.
 	Body        - plain text, line breaks allowed.
+	Picture     - optional name of an entry in Pictures.luau, shown above the
+	              text in the journal. A document without one shows its page.
 	FoundAt     - internal note for the level builder. Not shown to players.
 ]]
 
@@ -82,6 +84,8 @@ The ledge is safe in calm weather. In weather it is not.]],
 		Id = "doc_hall_steward",
 		Title = "Hall Steward's Note",
 		Author = "Pell Osk, cook, undated",
+		-- The note about nine places goes with the photograph of the table.
+		Picture = "CrewPhotograph",
 		FoundAt = "Lower hall, on the long table",
 		Body = [[I set nine places tonight. The chief counted six men at the table
 and told me to take one away.

@@ -13,9 +13,10 @@ models in `assets/models/`, so there is no Studio work to keep in sync.
 - Engine: Roblox Studio, Luau
 - Build tool: Rojo 7.4 or newer
 - Scope: Chapter 1 only (dock, boathouse, path, station lower floor)
-- Ten built models are in the place (see `MAP.md` section 2.8). The eleven
-  sounds, two animations and five GUI pictures are in `assets/` and need a
-  Roblox upload before they can play or show: see `ASSETS_LATER.md`.
+- Ten built models are in the place (see `MAP.md` section 2.8). Eleven
+  sounds and four GUI pictures are uploaded, and their ids are in the game.
+  Two animations and the chapter title backdrop still need an upload: see
+  `ASSETS_LATER.md`.
 
 ---
 
@@ -225,10 +226,12 @@ checkpoint, not the dock. That is intended: progress belongs to the group.
 
 ## 7. What to expect (and what is silent)
 
-- **All audio is silent in this build.** The eleven `.ogg` files are built
-  and named in `SoundConfig.Files`, but every slot still has
-  `SoundId = ""`: Roblox plays a sound only from an uploaded id. Subtitles
-  still play, so radio bursts and machine voices are readable.
+- **Some sounds are still silent.** Seventeen slots play an uploaded id: the
+  wind and sea beds, the foghorn, the generator hum, radio static, the voice
+  burst, footsteps on timber and rock, the station door, the metal hatch and
+  the lamp switch. The other twenty-nine slots have no recording yet and keep
+  `SoundId = ""`, so they play silence. Subtitles still play, so radio bursts
+  and machine voices are readable.
 - **Fog is the map edge.** Do not walk into it expecting a wall; the island is
   a small set of parts and the fog hides the end of them.
 - **The Keeper cannot be killed or damaged.** It has no Humanoid and no health.
@@ -237,23 +240,35 @@ checkpoint, not the dock. That is intended: progress belongs to the group.
 
 ---
 
-## 8. Adding the audio later
+## 8. Sound and picture ids
 
-The game sounds are already made. Upload them, then paste the ids:
+The eleven sounds are uploaded. Their ids are in `src/shared/SoundConfig.luau`,
+written on the slot that plays the file named in `SoundConfig.Files`:
 
-1. Upload each `.ogg` from `assets/audio/` in Studio
-   (**View → Asset Manager → Audio**), or from the Creator Dashboard.
-2. Copy its id, for example `rbxassetid://1234567890`.
-3. Paste it into the `SoundId` of the slot that names that file in
-   `SoundConfig.Files`. Five of them are one-per-slot:
-   `AmbientSea` (ocean_against_rock), `AmbientWind` (wind_open_rock),
-   `Foghorn` (distant_foghorn), `GeneratorHum` (generator_hum_loop),
-   `RadioStatic` (radio_static_loop).
-4. Rebuild, or let `rojo serve` sync it.
+| File | Slots that play it |
+| --- | --- |
+| `ocean_against_rock` | `AmbientSea` |
+| `wind_open_rock` | `AmbientWind` |
+| `distant_foghorn` | `Foghorn` |
+| `generator_hum_loop` | `GeneratorHum` |
+| `radio_static_loop` | `RadioStatic` |
+| `radio_voice_burst` | `VoiceBurst1Mette`, `VoiceBurst1Copy`, `VoiceBurst2Ivar`, `VoiceBurst3Copy` |
+| `footsteps_timber_wet` | `FootstepWetWood1`, `FootstepWetWood2`, `FootstepWetWood3` |
+| `footsteps_rock_wet` | `FootstepGravel1`, `FootstepGravel2` |
+| `door_creak_heavy` | `DoorMetal` |
+| `metal_hatch` | `MetalHatch` |
+| `lamp_switch_click` | `HallLanternSwitch` |
 
-Nothing else changes. The client already plays ambient beds, footsteps by
-surface, world sounds by position, and looping machine hum from those slots.
-`MetalHatch` is wired but no Chapter 1 script calls it yet.
+A slot with no file has no id either, and plays silence. To add one, upload
+the `.ogg` and paste its id into that slot's `SoundId`. Volume, loop and
+roll-off stay as they are. `MetalHatch` is wired but no Chapter 1 script
+calls it yet.
+
+The four pictures are in `src/shared/Pictures.luau`, and the journal shows
+them: the page for a document, the crew photograph for the Hall Steward's
+Note, the faceplate for a radio burst, and the cover as the panel backdrop.
+`TitleBackdrop` is still empty because Roblox refused the file, so no screen
+uses it yet.
 
 The two Keeper animations use the same rule: `assets/anims/*.rbxmx` are
 built, `src/shared/AnimConfig.luau` names them, and `AnimationId` stays empty
@@ -284,11 +299,11 @@ are balanced so a careful player always survives and a careless one does not.
 default.project.json         Rojo mapping
 MAP.md                       chapter layout, prop table and layout review
 assets/models/               ten built .rbxm models, placed in the world
-assets/audio/                eleven built .ogg sounds, waiting for upload
+assets/audio/                eleven built .ogg sounds, all uploaded
 assets/anims/                two Keeper keyframe sequences, waiting for upload
-assets/gui/                  five 1-2 MB pictures, shrunk for Roblox, waiting
+assets/gui/                  five 1-2 MB pictures; four uploaded, one refused
 src/shared/                  Config, SoundConfig, AnimConfig, Documents,
-                             RadioBursts, Net
+                             RadioBursts, Pictures, Net
 src/server/                  Bootstrap, LightingSetup, GameState, SoundServer
 src/server/World/            geometry: Dock, Boathouse, Path, Station, Keeper
 src/server/Services/         Journal, Machines, Generator, Radio, Player,

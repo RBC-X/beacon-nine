@@ -3,12 +3,13 @@
 **Update, asset pass:** the first set is built and in `assets/`:
 
 - 10 models (`assets/models/`) — in the place already, listed in `MAP.md` 2.8.
-- 11 sounds (`assets/audio/`) — named in `SoundConfig.Files`. Each slot still
-  has `SoundId = ""`, so nothing plays until the files are uploaded.
+- 11 sounds (`assets/audio/`) — uploaded. The ids are in `SoundConfig.luau`,
+  on the slot that plays each file. Slots with no file still play silence.
 - 2 Keeper animations (`assets/anims/`) — named in `AnimConfig.luau`, ids
   empty, and the Keeper still has no Humanoid to play them on.
-- 5 GUI pictures (`assets/gui/`) — shrunk to Roblox sizes, not yet used by any
-  screen and not yet uploaded.
+- 5 GUI pictures (`assets/gui/`) — four are uploaded, and the ids are in
+  `Pictures.luau`. The journal shows them. The chapter title backdrop was
+  refused; its slot is empty and marked, waiting for one id.
 
 Every model is built from plain parts, so the look is simple. The rest of this
 file is the original list of what still needs making or licencing.
@@ -113,12 +114,13 @@ copy must not sound like a monster; it must sound like the person, tired.
 
 ---
 
-## 3. Images and decals (only if the direction ever allows them)
+## 3. Images and decals
 
-Chapter 1 is built to need none: signs, the radio readout and document text are
-SurfaceGui text, which is not an uploaded asset.
+Chapter 1 shows four uploaded pictures through `Pictures.luau`. Signs, the
+radio readout and document text stay SurfaceGui text, which is not an uploaded
+asset.
 
-If images become allowed, these are the ones worth making:
+If more images are allowed, these are the ones worth making:
 
 1. **Station log cover** — leather, salt-stained, a hand-written "9" on the
    spine. Needed the moment the log is a physical object (Chapter 2).
@@ -152,4 +154,4 @@ The direction file says parts only. If that changes later, order of value:
 - No asset generation tool was called.
 - No SoundId was invented. Every slot stays empty until a real asset id exists.
 - Nothing was uploaded or published to Roblox.
-- No images are referenced by any script.
+- The four uploaded pictures are referenced from `Pictures.luau`.
