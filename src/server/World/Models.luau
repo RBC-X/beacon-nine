@@ -10,17 +10,19 @@
 	face at y = 0, so place() only has to scale it, turn it, and drop it so the
 	bottom face sits exactly on the surface below.
 
-	Sizes printed by the export scripts (studs, before scaling):
+	Sizes printed by the export scripts (studs, before scaling), after the
+	Chapter 1 detail pass. Every model is built with 90 to 250 parts, one
+	root part that collides, and nothing thinner than 0.05 studs:
 
-	  WoodenCrate             2.06 x 1.60 x 2.08
-	  OilDrum                 1.54 x 3.03 x 1.53
-	  CoiledRope              2.08 x 0.57 x 2.01
-	  CoalBucket              1.23 x 1.39 x 1.29
-	  Lantern                 0.96 x 1.88 x 0.88
-	  WaterPump               2.90 x 2.02 x 1.96
-	  DieselGenerator         5.91 x 3.91 x 2.88
-	  DockWinch              10.00 x 8.02 x 6.18
-	  MaritimeRadioReceiver   1.96 x 0.99 x 1.04
+	  WoodenCrate             2.13 x 1.64 x 2.11
+	  OilDrum                 1.47 x 3.10 x 1.47
+	  CoiledRope              2.06 x 0.57 x 2.01
+	  CoalBucket              1.23 x 1.45 x 1.26
+	  Lantern                 0.98 x 1.87 x 0.92
+	  WaterPump               2.90 x 2.02 x 1.95
+	  DieselGenerator         5.92 x 3.91 x 2.89
+	  DockWinch              10.04 x 8.05 x 6.30
+	  MaritimeRadioReceiver   1.99 x 0.99 x 1.07
 	  FresnelLens             5.96 x 6.16 x 5.96
 
 	The prompt parts stay: the crank handle, the fuel valve, the pump housing,

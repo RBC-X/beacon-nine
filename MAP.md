@@ -129,7 +129,7 @@ carries a PointLight with the range and brightness shown.
 | CraneCable | 9, 12.8, 69 | 0.15 × 7 × 0.15 | Cable from the jib |
 | CraneHook | 9, 9.2, 69 | 0.8 × 0.8 × 0.8 | Hook |
 | DispatchNotice | 7.9, 10, 76 | 2.2 × 3 × 0.1 | Document 1, on the crane post face |
-| SupplyCrateA/B/C (model) | 13.3 / 13.6 / 13.9, 4.0, 81 / 76 / 71 | 3.91 × 3.04 × 3.95 | Salvage crates, the built WoodenCrate model at scale 1.9 |
+| SupplyCrateA/B/C (model) | 13.3 / 13.6 / 13.9, 4.0, 81 / 76 / 71 | 4.05 × 3.12 × 4.01 | Salvage crates, the built WoodenCrate model at scale 1.9 |
 | CoiledRope (model) | 9.5, 4.0, 70.5 | 2.91 × 0.80 × 2.81 | Rope coil by the crane foot |
 | OilDrum (model) | -5.4, 4.0, 84 | 2.00 × 3.94 × 1.99 | Drum on the boardwalk, clear of the spawn |
 | Hull | 0, 2.4, 110 | 12 × 4.5 × 26 | The boat, the way back |
@@ -162,7 +162,7 @@ carries a PointLight with the range and brightness shown.
 | LedgeLamp | -30.9, 6, 20 | 0.6 × 1 × 1 | Light: 20 range, 1.3, warm |
 | Footbridge (4 planks) | 6, 4.2, 10.5 / 15.5 / 20.5 / 25.5 | 8 × 0.5 × 4.6 | Span, z 8 to 28, top y = 4.45 |
 | Chain × 2 | 2 and 10, 8.2, 18 | 0.2 × 8 × 0.2 | Chains from the span |
-| BridgeWinch (model) | 16.6, 4.0, 33.2 | 6.50 × 5.21 × 4.02 | Drum winch, the built DockWinch model at scale 0.65 |
+| BridgeWinch (model) | 16.6, 4.0, 33.2 | 6.53 × 5.23 × 4.10 | Drum winch, the built DockWinch model at scale 0.65 |
 | WinchPost (hidden) | 16, 8, 31 | 2 × 8 × 2 | Prompt holder. Invisible, no collision |
 | WinchDrum (hidden) | 16, 8.6, 31.6 | 3.2 × 3.2 × 1.2 | Invisible, replaced by the model drum |
 | WinchCrank (hidden) | 16.8, 8.6, 32.4 | 0.4 × 4 × 0.4 | Invisible, replaced by the model crank |
@@ -192,7 +192,7 @@ carries a PointLight with the range and brightness shown.
 | Shutter | -22, 12.6, 32.8 | 6 × 4 × 0.3 | Shutter on one hinge |
 | Bilge | -16, 4.575, 42 | 26 × 1.15 × 20 | Water, drops with the pump |
 | DrainPipe | -29, 5, 50 | 1 × 1 × 1 | Drain on the west wall |
-| HandPump (model) | -26, 4.0, 46 | 5.80 × 4.04 × 3.92 | The built WaterPump model at scale 2.0 |
+| HandPump (model) | -26, 4.0, 46 | 5.80 × 4.04 × 3.90 | The built WaterPump model at scale 2.0 |
 | PumpHousing (hidden) | -26, 6, 46 | 3 × 4 × 3 | Prompt holder. Invisible, no collision |
 | PumpHandle (hidden) | -26, 8.5, 44.4 | 0.4 × 5 × 0.4 | Invisible, replaced by the model lever |
 | PumpLamp | -29.2, 8, 46 | 0.6 × 1 × 1 | Light: 20 range, 1.2, warm |
@@ -268,7 +268,7 @@ carries a PointLight with the range and brightness shown.
 
 | Name | Position (X, Y, Z) | Size | Purpose |
 | --- | --- | --- | --- |
-| DieselGenerator (model) | 2.86, 4.2, -40 | 3.68 × 5.00 × 7.56 | The built DieselGenerator model at scale 1.279, turned 90° |
+| DieselGenerator (model) | 2.86, 4.2, -40 | 3.70 × 5.00 × 7.57 | The built DieselGenerator model at scale 1.279, turned 90° |
 | Generator (hidden) | 2, 6.5, -40 | 6 × 5 × 9 | Casing shell. Invisible, keeps the Metal surface and the refs |
 | GeneratorTop (hidden) | 2, 9.2, -40 | 6.4 × 0.4 × 9.4 | Invisible, replaced by the model casing |
 | ExhaustStack (hidden) | 4.4, 12, -44 | 1.2 × 6 × 1.2 | Invisible: the model has its own head and pipes |
@@ -294,7 +294,7 @@ carries a PointLight with the range and brightness shown.
 | --- | --- | --- | --- |
 | RadioConsole | 24, 6.2, -46 | 8 × 4.4 × 3 | Operating bench under the receiver |
 | ConsoleTop | 24, 8.5, -46 | 8.4 × 0.3 × 3.4 | Bench top, y 8.65: the receiver stands on it |
-| RadioReceiver (model) | 24, 8.65, -46 | 4.90 × 2.48 × 2.60 | The built MaritimeRadioReceiver model at scale 2.5 |
+| RadioReceiver (model) | 24, 8.65, -46 | 4.98 × 2.48 × 2.68 | The built MaritimeRadioReceiver model at scale 2.5 |
 | RadioDisplay | 24, 7.6, -44.4 | 4 × 1.6 × 0.2 | SurfaceGui readout |
 | RadioSwitch | 27, 8.7, -45.4 | 1 × 1 × 0.6 | Power switch |
 | RadioDial | 21, 7.4, -44.3 | 0.4 × 2 × 2 | Tuning dial on the front face |
@@ -317,16 +317,16 @@ position below is the point where the model's bottom face sits.
 
 | Model | Base position (X, Y, Z) | Scale | Size after scale | Where |
 | --- | --- | --- | --- | --- |
-| DieselGenerator | 2.86, 4.2, -40 | 1.279 | 3.68 × 5.00 × 7.56 | Machine room grate, turned 90° so the length runs north |
-| WaterPump | -26, 4.0, 46 | 2.0 | 5.80 × 4.04 × 3.92 | Boathouse, west wall, in the bilge |
-| DockWinch | 16.6, 4.0, 33.2 | 0.65 | 6.50 × 5.21 × 4.02 | Path, south bank, east of the bridge |
-| MaritimeRadioReceiver | 24, 8.65, -46 | 2.5 | 4.90 × 2.48 × 2.60 | Radio room, on the bench top |
-| FresnelLens | 11.5, 4.2, -44.5 | 0.55 | 3.28 × 3.39 × 3.28 | Machine room, foot of the sealed lantern stair |
-| WoodenCrate × 3 | 13.3 / 13.6 / 13.9, 4.0, 81 / 76 / 71 | 1.9 | 3.91 × 3.04 × 3.95 | Dock, crane apron |
-| OilDrum | -5.4, 4.0, 84 | 1.3 | 2.00 × 3.94 × 1.99 | Dock boardwalk, west of the spawn |
-| CoiledRope | 9.5, 4.0, 70.5 | 1.4 | 2.91 × 0.80 × 2.81 | Dock, by the crane foot |
-| CoalBucket | -0.4, 4.2, -43.0 | 1.3 | 1.60 × 1.81 × 1.68 | Machine room, beside the fuel tank |
-| Lantern | 4.4, 4.4, 37.5 | 1.4 | 1.34 × 2.63 × 1.23 | Path, at the split by the sign |
+| DieselGenerator | 2.86, 4.2, -40 | 1.279 | 3.70 × 5.00 × 7.57 | Machine room grate, turned 90° so the length runs north |
+| WaterPump | -26, 4.0, 46 | 2.0 | 5.80 × 4.04 × 3.90 | Boathouse, west wall, in the bilge |
+| DockWinch | 16.6, 4.0, 33.2 | 0.65 | 6.53 × 5.23 × 4.10 | Path, south bank, east of the bridge |
+| MaritimeRadioReceiver | 24, 8.65, -46 | 2.5 | 4.98 × 2.48 × 2.68 | Radio room, on the bench top |
+| FresnelLens | 11.3, 4.2, -44.5 | 0.55 | 3.28 × 3.39 × 3.28 | Machine room, foot of the sealed lantern stair |
+| WoodenCrate × 3 | 13.3 / 13.6 / 13.9, 4.0, 81 / 76 / 71 | 1.9 | 4.05 × 3.12 × 4.01 | Dock, crane apron |
+| OilDrum | -5.4, 4.0, 84 | 1.3 | 1.91 × 4.03 × 1.91 | Dock boardwalk, west of the spawn |
+| CoiledRope | 9.5, 4.0, 70.5 | 1.4 | 2.88 × 0.80 × 2.81 | Dock, by the crane foot |
+| CoalBucket | -0.4, 4.2, -43.0 | 1.3 | 1.60 × 1.89 × 1.64 | Machine room, beside the fuel tank |
+| Lantern | 4.4, 4.4, 37.5 | 1.4 | 1.37 × 2.62 × 1.29 | Path, at the split by the sign |
 
 There is no lantern room in Chapter 1: the lantern stair is welded shut for
 Chapter 3. The Fresnel lens therefore stands in store on the machine room
