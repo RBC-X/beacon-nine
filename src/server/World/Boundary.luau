@@ -39,7 +39,7 @@ local THICK = 4
 --- An invisible body blocker. The player meets it; light, rays and shadows
 --- do not.
 local function blocker(parent, name, size, position)
-	local part = Make.part(parent, name, size, position, Make.ROCK, Enum.Material.Concrete)
+	local part = Make.part(parent, name, size, CFrame.new(position), Make.ROCK, Enum.Material.Concrete)
 	part.Transparency = 1
 	part.CanCollide = true
 	part.CanTouch = false
