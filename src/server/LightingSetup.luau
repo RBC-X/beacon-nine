@@ -52,7 +52,7 @@ local function buildMoon()
 	moon.Face = Enum.NormalId.Bottom
 	moon.Angle = 125
 	moon.Range = 320
-	moon.Brightness = 3.4
+	moon.Brightness = 2.8
 	moon.Color = Color3.fromRGB(150, 176, 216)
 	moon.Shadows = true
 	moon.Parent = anchor
@@ -64,19 +64,21 @@ function LightingSetup.apply()
 	-- ------------------------------------------------------------- time of day
 	Lighting.ClockTime = 22.5 -- overcast night, moon behind cloud
 	Lighting.GeographicLatitude = 65 -- North Atlantic
-	-- Raised after the first play test: the dock measured 24 of 255 and the
-	-- boathouse 7, so nothing could be read. The night stays night, but a
-	-- player can see where to walk and a lit room can be read.
-	Lighting.Brightness = 3.4
-	Lighting.ExposureCompensation = 0.55
+	-- Second play test: the dark fix overshot. The dock measured 66.7 of 255
+	-- at spawn and 75.1 with the torch on, the boathouse door 75.6, and the
+	-- pump inside 93.6. The targets are about 35 outside and 50 to 60 inside,
+	-- so every light level is pulled back by about a third. The night stays
+	-- night and the lit rooms stay readable.
+	Lighting.Brightness = 2.3
+	Lighting.ExposureCompensation = 0.3
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.55
-	Lighting.EnvironmentDiffuseScale = 0.8
+	Lighting.EnvironmentDiffuseScale = 0.72
 	Lighting.EnvironmentSpecularScale = 0.45
 	-- Cold blue-grey, not black. This is the floor of the scene's brightness,
 	-- and it is the only light that reaches an interior without a lamp.
-	Lighting.Ambient = Color3.fromRGB(104, 114, 132)
-	Lighting.OutdoorAmbient = Color3.fromRGB(132, 146, 166)
+	Lighting.Ambient = Color3.fromRGB(80, 88, 104)
+	Lighting.OutdoorAmbient = Color3.fromRGB(104, 116, 134)
 
 	-- ------------------------------------------------------------------- fog
 	-- The fog is the map edge, but the dock must still see the station.
@@ -87,20 +89,20 @@ function LightingSetup.apply()
 
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "SeaFog"
-	atmosphere.Density = 0.22
+	atmosphere.Density = 0.2
 	atmosphere.Offset = 0.05
 	atmosphere.Color = Color3.fromRGB(150, 166, 180)
 	atmosphere.Decay = Color3.fromRGB(58, 70, 84)
 	atmosphere.Glare = 0.1
-	atmosphere.Haze = 0.85
+	atmosphere.Haze = 0.8
 	atmosphere.Parent = Lighting
 
 	-- Cold grade. Pulls the warm lights back so they feel like islands.
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "ColdGrade"
-	-- A flat lift of the shadows. It is the cheapest way to make an unlit
+	-- A small lift of the shadows. It is the cheapest way to make an unlit
 	-- interior readable without making the outside look like day.
-	grade.Brightness = 0.12
+	grade.Brightness = 0.07
 	grade.Contrast = 0.06
 	grade.Saturation = -0.12
 	grade.TintColor = Color3.fromRGB(206, 220, 236)

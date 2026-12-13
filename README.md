@@ -130,16 +130,21 @@ at start. Nothing else is required. Do not add a Sky; the default night sky
 with fog is what the chapter is tuned for.
 
 The night is tuned to be readable, not black. The key numbers are in
-`src/server/LightingSetup.luau`: ClockTime 22.5, Brightness 3.4, Ambient
-104, 114, 132, OutdoorAmbient 132, 146, 166, ExposureCompensation 0.55, fog
-from 40 to 330 studs, an Atmosphere with Density 0.22 and Haze 0.85, a cold
-grade at Brightness 0.12, and a cool moonlight spot from y = 150. Warm lamps
+`src/server/LightingSetup.luau`: ClockTime 22.5, Brightness 2.3, Ambient
+80, 88, 104, OutdoorAmbient 104, 116, 134, ExposureCompensation 0.3, fog
+from 40 to 330 studs, an Atmosphere with Density 0.2 and Haze 0.8, a cold
+grade at Brightness 0.07, and a cool moonlight spot from y = 150. Warm lamps
 cover the dock, the crane apron, the boathouse, the split in the path, the
 ledge, the machine room and the radio room, so every interactable can be read
 without the torch. The torch itself is a spot light on a small invisible lens
 part in front of the face, so the head cannot block it: Range 90, Angle 70,
 Brightness 5 (numbers in `Config.Flashlight`). `MAP.md` lists every light and
 every prop position.
+
+The torch cell holds 900 seconds of light. It charges by one unit every 6
+seconds while the torch is off and never while it is on. A thin bar under the
+stamina bar shows the charge, and the beam blinks once when the charge falls
+below 15 percent.
 
 ---
 
@@ -150,7 +155,7 @@ every prop position.
 | W A S D | Walk. Slow and heavy on purpose. |
 | Shift | Sprint. Uses stamina, and stamina is a real limit. |
 | C or Left Ctrl | Crouch. Lowers the camera and your noise. |
-| F | Flashlight on / off. Battery runs down only while on. |
+| F | Flashlight on / off. The cell runs down only while on, and charges while off. The thin bar under the stamina bar shows the charge. |
 | E | Use, read, crank, pump, hide. Hold E where a prompt needs it. |
 | J or Tab | Journal (shared with the whole group). J, Tab, Escape, the X button or a click anywhere closes it. The cursor is free while it is open. |
 

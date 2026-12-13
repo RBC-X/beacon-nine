@@ -48,6 +48,10 @@ island as empty and we do not come back.]],
 		Id = "doc_boathouse_handover",
 		Title = "Boathouse Handover",
 		Author = "A. Ry, station engineer, 3 November 1981",
+		-- No picture. This entry used to point at the crew photograph, and the
+		-- journal showed an empty frame when Roblox blocked that file. The text
+		-- takes the full height of the page, as the Hall Steward's Note does.
+		Picture = false,
 		FoundAt = "Boathouse, on the pump housing",
 		Body = [[The pump is slow but it is honest. Six full strokes on the
 handle and the bilge drops enough to get your boots out of it.

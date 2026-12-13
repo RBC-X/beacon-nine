@@ -213,8 +213,8 @@ and the pin post has a ground anchor and a chain. All of it is non-collidable.
 | WallNorth | -16, 10, 31.5 | 29 × 12 × 1 | North wall, window in it |
 | WallSouth | -16, 10, 52.5 | 29 × 12 × 1 | South wall |
 | WallEastA | -2, 10, 35.5 | 1 × 12 × 8 | East wall, south of the door |
-| WallEastB | -2, 10, 50.5 | 1 × 12 × 4 | East wall, north of the door |
-| DoorHeader | -2, 14, 44 | 1 × 4 × 9 | Header over the 9 stud door |
+| WallEastB | -2, 10, 51.5 | 1 × 12 × 2 | East wall, north of the door |
+| DoorHeader | -2, 14, 45 | 1 × 4 × 11 | Header over the 11 stud door |
 | Roof | -16, 16.5, 42 | 30 × 1 × 24 | Roof |
 | Rafter × 5 | -16, 15.9, 33 … 51 | 28 × 0.5 × 0.5 | Rafters |
 | WindowGap | -22, 11, 31.3 | 6 × 4 × 0.4 | Window opening |
@@ -224,11 +224,11 @@ and the pin post has a ground anchor and a chain. All of it is non-collidable.
 | HandPump (model) | -26, 4.0, 46 | 5.80 × 4.04 × 3.90 | The built WaterPump model at scale 2.0 |
 | PumpHousing (hidden) | -26, 6, 46 | 3 × 4 × 3 | Prompt holder. Invisible, no collision |
 | PumpHandle (hidden) | -26, 8.5, 44.4 | 0.4 × 5 × 0.4 | Invisible, replaced by the model lever |
-| PumpLamp | -29.2, 8, 46 | 0.6 × 1 × 1 | Light: 20 range, 1.2, warm |
+| PumpLamp | -29.2, 8, 46 | 0.6 × 1 × 1 | Light: 28 range, 1.9, warm |
 | HandoverNote | -23.05, 6.6, 46 | 2 × 2.6 × 0.1 | Document 2, on the pump's east face |
 | Bench | -8, 6.4, 35 | 7 × 0.4 × 2.4 | Work bench |
 | BenchLeg × 4 | -11.2 and -4.8, 5.1, 34.2 and 35.8 | 0.4 × 2.2 × 0.4 | Bench legs |
-| BenchLamp | -6.4, 7.2, 35 | 0.8 × 1.2 × 0.8 | Light: 28 range, 1.5, warm |
+| BenchLamp | -6.4, 7.2, 35 | 0.8 × 1.2 × 0.8 | Light: 34 range, 2.4, warm |
 | TapeMachine | -9.5, 7.2, 35 | 2.4 × 1.2 × 1.6 | Radio burst 1 |
 | TapeReel | -10.1, 7.4, 35.85 | 0.5 × 0.5 × 0.2 | Reel on the tape machine |
 | Toolbox | -24, 4.7, 37 | 3 × 1.4 × 1.8 | Spare fuse, under water until pumped |
@@ -237,7 +237,7 @@ and the pin post has a ground anchor and a chain. All of it is non-collidable.
 | PaintTin × 3 | -24 / -22 / -20, 7.85, 35.5 | 1.2 × 1.4 × 1.2 | Tins on the shelf |
 | Oar | -3.4, 8.5, 46 | 0.4 × 9 × 0.3 | Oar leaning on the east wall |
 | Buoy | -27, 5.1, 40 | 1.6 × 2.2 × 1.6 | Buoy on the floor |
-| PorchLamp | -1.2, 10, 38 | 0.6 × 1 × 1 | Light: 26 range, 1.6, warm, beside the door |
+| PorchLamp | -1.2, 10, 38 | 0.6 × 1 × 1 | Light: 32 range, 2.4, warm, beside the door |
 
 Detail in the boathouse (look pass): the floor is 25 boards with gaps and nail
 heads, two of them rotten, with a flush threshold at the door. Nineteen courses
@@ -246,9 +246,9 @@ the doorway, with 22 battens, four corner posts, wall plates and a salt bloom
 band at the bilge line. Six piles with shoes, caps and bolt rows carry the
 corners, joined by four cross braces. The window has a frame, two mullions, a
 dull pane, a projecting sill with a drip bead and two brackets. The door has
-jambs, a head, a lintel, architrave, a five board leaf on the north jamb with
+jambs, a head, a lintel, architrave, a seven board leaf on the north jamb with
 three hinge barrels and pins, a ring handle on a back plate, a latch bar and a
-kick plate; the leaf lies against the inside wall, so the 9 stud opening stays
+kick plate; the leaf lies against the inside wall, so the 11 stud opening stays
 clear. The roof has 26 corrugated ridges, a lap band, two flashings, three nail
 rows, a gutter with brackets and two downpipes. The bench gained a tool board
 with four hangers, a vice and a bench stop. All of it is non-collidable.
@@ -444,7 +444,7 @@ wall); those are not counted as overlaps.
 | 1 | No two solid parts overlap | **PASS** (joints excepted). "Solid" means collidable: the look pass adds only non-collidable detail, so the 2,629 part count does not add one new collision. The detail sits in or on its host (boards in the deck slab, cladding on a wall, a plinth on a wall face), which is a joint, not an overlap. Fixed: the boathouse floor was 1 stud inside the landing rock (rock split into four blocks, plus a foundation); the boat hull crossed the boardwalk at z 91–93 (boat moved to z 97–123); the bridge span was 28 studs in a 20 stud gap and clipped the apron and the path (span now 20, z 8–28); the radio dial was inside the console cabinet (moved to the front face); the hall window panes were inside the south wall (moved to the inner face); the dispatch notice, handover note and machinery card were slabs through their frames (turned to lie on the face); four documents stood through the table and desk tops (laid flat). |
 | 2 | Nothing floats | **PASS** (models included: each one is dropped by its own bounding box onto the surface below, and the four shells they replace are hidden). Fixed: the deck had no supports past the rock (8 pilings); the crane, jib and three crates hung over open sea (crane apron plus 3 pilings); the bench, the shelf and nine chairs had seats with no legs (legs added); the locker top hung 3.75 studs above its sides (now at 8.65); the stool seat was 0.9 above its leg (leg raised); the flywheel and crank handle were 0.5–0.8 off the generator (moved onto its face); the breaker panel, its door, the fuse socket and the card were 0.6–1 stud off the wall (moved onto the wall face); the fuel line and valve hung at y = 10 (now on the tank top); the pipe run was 0.2 off the wall (moved onto it); the radio cable hung in the air (moved onto the set); the aerial mast stood on nothing (rock plinth added); the shutter and drain pipe were off their wall (moved); the toolbox, buoy and paint tins were 0.2–0.5 above their surface (lowered); the ledge hung 1.2 over the gully (base added); the last rail post was past the ledge end (loop shortened); the ledge wall hung 2.2 over the gully floor (extended down); the dropped bridge planks and the gully water floated above the floor (lowered); the bridge pin post stood in the air at z = −2 (moved onto the apron at z = 2); the route sign floated 1.6 above the path (post added); the dragged beams were thrown off the ledge into the air (now laid on the ledge along the wall). Every new detail part is fixed by contact to a host part: boards in their slab, cladding on its wall, a rim on its drum. Nothing new hangs free. |
 | 3 | No gaps in the walking route, spawn to radio room | **PASS** (after two fixes). The route from the deck to the radio room was broken twice: an 8 stud hole between the apron (z 0–8) and the station floor (z −8), and the west ledge ended at z = 0 with nothing to walk east on. Fixed with the `Forecourt` slab (z −8–0) and the `LedgeCauseway` (z −2–2, x −30.5 to −1). Also fixed: the apron was 20 wide, so 2 studs of the bridge landing opened into the gully (now 26 wide, x −2–24). Heights on the route: deck 4.0, beach 4.4, path 4.4, span 4.45, apron 4.4, forecourt 4.4, station floor 4.0. Every step is 0.45 or less. |
-| 4 | Every door opening at least 6 studs wide and clear | **PASS**. Boathouse east door: 9 wide (z 39.5–48.5), 8 high. Station front door: 6 wide (x 4–10), 7 high. Hall rear machine door: 7 wide (x 1–8). Hall rear radio door: 7 wide (x 20–27). Fixed: both rear doors were 5 wide; the boathouse header was 8 wide over a 9 wide opening. All four openings are clear of props. The two sealed doors (crew quarters 4 wide, lantern stair 4 wide) are not openings: they do not move. |
+| 4 | Every door opening at least 6 studs wide and clear | **PASS**. Boathouse east door: 11 wide (z 39.5–50.5), 8 high. Station front door: 6 wide (x 4–10), 7 high. Hall rear machine door: 7 wide (x 1–8). Hall rear radio door: 7 wide (x 20–27). Fixed: both rear doors were 5 wide; the boathouse header was 8 wide over a 9 wide opening. All four openings are clear of props. The two sealed doors (crew quarters 4 wide, lantern stair 4 wide) are not openings: they do not move. |
 | 5 | Every interactable reachable and in front of the player | **PASS**. Distance is from the closest valid standing spot to the part centre: dispatch notice 3, handover note 2, bridge notice 4, steward's note 3, machinery card 1, log page 2, physician's note 2, radio dial 2, radio switch 2, pump housing 2, toolbox 3, tape machine 2, winch post 2, bridge pin 3, fallen beam 3, breaker panel 2, fuse socket 3, fuel valve 2, crank handle 1, hall lantern 4, locker hide point 3, crew door 2, stair door 3. All prompts allow 8 or 9 studs. No prompt is buried in a wall. |
 | 6 | Spawn point not inside geometry | **PASS** (after a fix). `LandingSpawn` is at (0, 4.5, 88), bottom exactly on the deck at y = 4.0, 5 studs clear of the deck edge and 9 studs from the boat. Before: the spawn was at y = 4.6 and overlapped the boat hull, which reached z 91 while the spawn reached z 92. |
 | 7 | No light inside a wall or floor | **PASS**. Dock lamp, boat lamp, porch lamp, pump lamp, bench lamp, sign lamp and ledge lamp all sit inside their own brass or metal fitting, on the outside of the wall or on a post. The four station ceiling lamps hang on an 0.8 stud stem below the ceiling at y = 14. The two always-on work lamps hang on a 1.4 stud stem. The hall lantern light is inside the lantern, 7.4 above the floor. The moonlight is a spot on an invisible part at (40, 150, 30), `CanQuery = false`, so it never blocks a raycast. Fixed: the machine room lamp was inside the exhaust stack (moved to (2, 13.4, −34)). |
@@ -503,6 +503,31 @@ shadow it. The existing lamps did the rest: the dock lamp 44/3.2, the boat lamp
 hall ceiling lamps 32/2.4 and 32/2.2, the machine and radio room lamps 30/2.2,
 the two work lamps 30/2.8 and 28/2.6, and the hall wall lamps 26/2.0. No new
 light was added.
+
+### After the second play test (too bright)
+
+That fix went too far the other way. The same 0 to 255 scale then read 66.7 on
+the dock at spawn with the torch off, 75.1 with it on, 75.6 at the boathouse
+door outside, and 93.6 at the pump inside. The designer target is about 35
+outside and 50 to 60 inside. ClockTime is still 22.5: the night is unchanged,
+and every light level is pulled back by about a third.
+
+| Value | First fix | Now |
+| --- | --- | --- |
+| Brightness | 3.4 | 2.3 |
+| ExposureCompensation | 0.55 | 0.3 |
+| Ambient | 104, 114, 132 | 80, 88, 104 |
+| OutdoorAmbient | 132, 146, 166 | 104, 116, 134 |
+| EnvironmentDiffuseScale | 0.8 | 0.72 |
+| Atmosphere Density / Haze | 0.22 / 0.85 | 0.2 / 0.8 |
+| ColorCorrection Brightness | 0.12 | 0.07 |
+| Moonlight brightness | 3.4 | 2.8 |
+
+The lamps that already existed were lowered a little, with their ranges kept:
+dock 44/2.5, boat 30/1.8, path sign 26/1.8, ledge 28/1.9, boathouse pump
+28/1.9, bench 34/2.4, porch 32/2.4, hall lantern 42/2.8, hall ceiling 32/1.9
+and 32/1.75, machine and radio room 30/1.8, the two work lamps 30/2.2 and
+28/2.1, and the hall wall lamps 26/1.6. No light was added or removed.
 
 ---
 

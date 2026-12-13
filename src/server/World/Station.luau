@@ -111,16 +111,16 @@ function Station.build(root, refs)
 
 	------------------------------------------------------------------ lights
 	local hallLights = {
-		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 32, 2.4),
-		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 32, 2.2),
+		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 32, 1.9),
+		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 32, 1.75),
 	}
-	local machineLight = roomLight(station, "MachineLight", Vector3.new(2, CEIL - 0.6, -34), Color3.fromRGB(210, 226, 210), 30, 2.2)
-	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 30, 2.2)
+	local machineLight = roomLight(station, "MachineLight", Vector3.new(2, CEIL - 0.6, -34), Color3.fromRGB(210, 226, 210), 30, 1.8)
+	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 30, 1.8)
 
 	-- Two lamps that do not need the generator. The machine room puzzle and
 	-- the radio room documents must be readable before the power is on.
-	workLight(station, "ShedWorkLight", Vector3.new(2, CEIL - 1.4, -40), Color3.fromRGB(255, 216, 172), 30, 2.8)
-	workLight(station, "RadioWorkLight", Vector3.new(18, CEIL - 1.4, -40), Color3.fromRGB(255, 208, 158), 28, 2.6)
+	workLight(station, "ShedWorkLight", Vector3.new(2, CEIL - 1.4, -40), Color3.fromRGB(255, 216, 172), 30, 2.2)
+	workLight(station, "RadioWorkLight", Vector3.new(18, CEIL - 1.4, -40), Color3.fromRGB(255, 208, 158), 28, 2.1)
 
 	--------------------------------------------------------------------- hall
 	-- Long table, nine plates, six chairs. The beat the steward wrote about.
@@ -178,7 +178,7 @@ function Station.build(root, refs)
 	local lanternBody = Make.box(station, "HallLantern", Vector3.new(1.6, 2.2, 1.6), Vector3.new(12, FLOOR + 7.4, -24), Make.BRASS, Enum.Material.Metal)
 	Make.box(station, "LanternCage", Vector3.new(2, 0.3, 2), Vector3.new(12, FLOOR + 8.5, -24), Make.IRON, Enum.Material.Metal)
 	Make.box(station, "LanternHook", Vector3.new(0.2, 3, 0.2), Vector3.new(12, FLOOR + 9.6, -24), Make.IRON, Enum.Material.Metal)
-	local lanternLight = Make.light(lanternBody, "HallLanternLight", lanternBody.Position, Color3.fromRGB(255, 178, 96), 42, 3.5)
+	local lanternLight = Make.light(lanternBody, "HallLanternLight", lanternBody.Position, Color3.fromRGB(255, 178, 96), 42, 2.8)
 	Make.prompt(lanternBody, {
 		tag = "ToggleHallLantern",
 		action = "Turn off",
@@ -720,7 +720,7 @@ function Station.build(root, refs)
 		local lampBulb = Make.box(detail, "HallLampBulb" .. i, Vector3.new(0.26, 0.26, 0.26), p + Vector3.new(out * 0.95, -0.32, 0), Color3.fromRGB(198, 190, 168), Enum.Material.SmoothPlastic)
 		lampBulb.Shape = Enum.PartType.Ball
 		lampBulb.CanCollide = false
-		local lampLight = Make.light(lampBulb, "HallLampLight" .. i, lampBulb.Position, Color3.fromRGB(255, 196, 132), 26, 2.0)
+		local lampLight = Make.light(lampBulb, "HallLampLight" .. i, lampBulb.Position, Color3.fromRGB(255, 196, 132), 26, 1.6)
 		lampLight.Enabled = false
 	end
 

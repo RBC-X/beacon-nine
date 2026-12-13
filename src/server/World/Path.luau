@@ -357,7 +357,7 @@ function Path.build(root, refs)
 	-- Oil lamp on the wall above the fallen beam. It reads the ledge edge and
 	-- the beam without a torch.
 	local ledgeLamp = Make.box(path, "LedgeLamp", Vector3.new(0.6, 1, 1), Vector3.new(Path.LEDGE_X + 2.1, 6, 20), Make.BRASS, Enum.Material.Metal)
-	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 28, 2.4)
+	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 28, 1.9)
 	-- Bracket and shade, so the lamp is fixed to the wall and not floating.
 	local lampArm = Make.part(path, "LedgeLampArm", Vector3.new(0.9, 0.14, 0.14), CFrame.new(Path.LEDGE_X + 2.3, 6.6, 20), IRON, Enum.Material.Metal)
 	lampArm.CanCollide = false
@@ -508,9 +508,12 @@ function Path.build(root, refs)
 	Make.chain(path, "PinChain", Vector3.new(11.9, 8.6, 2.1), Vector3.new(13.4, 4.7, 2.8), 0.25, 6, 0.075, IRON)
 	Make.rivets(path, "PinFootBolt", Vector3.new(10.86, 4.34, 1.1), Vector3.new(10.86, 4.34, 2.9), 3, 0.1, IRON_LIGHT)
 
-	-- A blank sign at the split: bridge straight on, ledge to the left, in
-	-- paint that has weathered off. No letters: the board is the shape.
+	-- The sign at the split: bridge straight on, ledge to the left. The paint
+	-- has weathered, but the letters are still cut into it. The blank board
+	-- read as a white panel from the dock side, so it carries text now.
 	local signPart = Make.box(path, "RouteSign", Vector3.new(4, 2, 0.2), Vector3.new(6, 7, 36), Make.PAINT, Enum.Material.WoodPlanks)
+	-- Back face is the south face, the side the player walks up to.
+	Make.display(signPart, "BRIDGE  >\nLEDGE  <", Enum.NormalId.Back, Color3.fromRGB(52, 56, 54))
 	for index, bar in ipairs({
 		{ Vector3.new(3.7, 0.18, 0.1), Vector3.new(0, 0.86, 0.12) },
 		{ Vector3.new(3.7, 0.18, 0.1), Vector3.new(0, -0.86, 0.12) },
@@ -530,7 +533,7 @@ function Path.build(root, refs)
 	-- Lantern nailed to the sign post. The split is the one place where the
 	-- player has to choose a road, so it is lit.
 	local signLamp = Make.box(path, "SignLamp", Vector3.new(0.8, 1, 0.8), Vector3.new(6, 5.3, 36.3), Make.BRASS, Enum.Material.Metal)
-	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 26, 2.2)
+	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 26, 1.8)
 	Make.part(path, "SignLampBracket", Vector3.new(0.14, 0.14, 0.5), CFrame.new(6, 5.9, 36.05), IRON, Enum.Material.Metal).CanCollide = false
 
 	refs.Bridge = bridge

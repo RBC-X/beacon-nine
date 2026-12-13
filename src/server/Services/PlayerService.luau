@@ -63,6 +63,28 @@ end
 
 ------------------------------------------------------------------ flashlight
 
+--- One short warning blink of the beam, when the charge falls near empty.
+--- It only blinks: the torch stays on, so the player is warned, not blinded.
+local function flickerTorch(player)
+	local light = flashLightOf(player)
+	if not light then
+		return
+	end
+	task.spawn(function()
+		for _ = 1, 3 do
+			if player:GetAttribute("LightOn") ~= true then
+				break
+			end
+			light.Enabled = false
+			task.wait(0.07)
+			-- The player may have switched the torch off mid blink.
+			light.Enabled = player:GetAttribute("LightOn") == true
+			task.wait(0.15)
+		end
+		light.Enabled = player:GetAttribute("LightOn") == true
+	end)
+end
+
 --- True when a player's body is inside the station's rooms.
 function PlayerService.isInsideStation(player)
 	local character = player.Character
@@ -90,6 +112,13 @@ function PlayerService.setLight(player, on)
 	end
 
 	player:SetAttribute("LightOn", on == true)
+
+	-- A charge back above the warning line clears the warning, so the next
+	-- drain blinks once more.
+	local full = Config.Flashlight.BatterySeconds
+	if full > 0 and battery > full * Config.Flashlight.LowWarning then
+		player:SetAttribute("BatteryWarned", false)
+	end
 
 	if light then
 		if battery <= 0 then
@@ -257,6 +286,7 @@ local function onPlayerAdded(player)
 	player:SetAttribute("Posture", "Walk")
 	player:SetAttribute("Hidden", false)
 	player:SetAttribute("LightOn", false)
+	player:SetAttribute("BatteryWarned", false)
 
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(setupCharacter, player, character)
@@ -318,12 +348,36 @@ function PlayerService.init()
 				player.Character:PivotTo(GameState.getCheckpoint())
 			end
 
+			local full = Config.Flashlight.BatterySeconds
+
 			if player:GetAttribute("LightOn") == true then
+				-- The torch is on: the charge only goes down.
 				local battery = (player:GetAttribute("Battery") or 0) - 1
 				player:SetAttribute("Battery", math.max(0, battery))
 				if battery <= 0 then
 					PlayerService.setLight(player, false)
 					SoundServer.notify(player, "The flashlight is dead.")
+				elseif battery <= full * Config.Flashlight.LowWarning
+					and player:GetAttribute("BatteryWarned") ~= true then
+					-- Near empty: blink the beam once and say so.
+					player:SetAttribute("BatteryWarned", true)
+					flickerTorch(player)
+					SoundServer.notify(player, "The torch is getting weak.")
+				end
+			else
+				-- The torch is off: the cell charges slowly, and never past full.
+				local battery = player:GetAttribute("Battery") or 0
+				if battery < full then
+					battery = math.min(full, battery + 1 / Config.Flashlight.RechargeSeconds)
+					player:SetAttribute("Battery", battery)
+				end
+				if battery > full * Config.Flashlight.LowWarning then
+					player:SetAttribute("BatteryWarned", false)
+				end
+				-- Charging means dark: no beam and no weak glow either.
+				local light = flashLightOf(player)
+				if light and battery > 0 and light.Enabled then
+					light.Enabled = false
 				end
 			end
 		end

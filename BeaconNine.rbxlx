@@ -56246,9 +56246,16 @@ Config.Movement = {
 
 -- --------------------------------------------------------------- flashlight
 Config.Flashlight = {
-	BatterySeconds = 420, -- 7 minutes of light. Enough for Chapter 1.
+	-- 15 minutes of light. The first play test ran the torch dry in the middle
+	-- of the chapter, so the cell is bigger, and it charges while it is off.
+	BatterySeconds = 900,
+	-- One unit of charge comes back every this many seconds with the torch
+	-- off. There is no charge while it is on, so the battery is still a cost.
+	RechargeSeconds = 6,
+	-- Below this share of the charge the torch blinks once, as a warning.
+	LowWarning = 0.15,
 	-- A room is about 30 studs across, so the beam must reach the far wall
-	-- and still be bright there. Raised after the first play test: the old
+	-- and still be bright there. Raised in the first dark fix: the old
 	-- 60 / 45 / 2.4 lit nothing at all.
 	Range = 90,
 	Angle = 70,
@@ -56397,6 +56404,10 @@ island as empty and we do not come back.]],
 		Id = "doc_boathouse_handover",
 		Title = "Boathouse Handover",
 		Author = "A. Ry, station engineer, 3 November 1981",
+		-- No picture. This entry used to point at the crew photograph, and the
+		-- journal showed an empty frame when Roblox blocked that file. The text
+		-- takes the full height of the page, as the Hall Steward's Note does.
+		Picture = false,
 		FoundAt = "Boathouse, on the pump housing",
 		Body = [[The pump is slow but it is honest. Six full strokes on the
 handle and the bilge drops enough to get your boots out of it.
@@ -57517,7 +57528,7 @@ local function buildMoon()
 	moon.Face = Enum.NormalId.Bottom
 	moon.Angle = 125
 	moon.Range = 320
-	moon.Brightness = 3.4
+	moon.Brightness = 2.8
 	moon.Color = Color3.fromRGB(150, 176, 216)
 	moon.Shadows = true
 	moon.Parent = anchor
@@ -57529,19 +57540,21 @@ function LightingSetup.apply()
 	-- ------------------------------------------------------------- time of day
 	Lighting.ClockTime = 22.5 -- overcast night, moon behind cloud
 	Lighting.GeographicLatitude = 65 -- North Atlantic
-	-- Raised after the first play test: the dock measured 24 of 255 and the
-	-- boathouse 7, so nothing could be read. The night stays night, but a
-	-- player can see where to walk and a lit room can be read.
-	Lighting.Brightness = 3.4
-	Lighting.ExposureCompensation = 0.55
+	-- Second play test: the dark fix overshot. The dock measured 66.7 of 255
+	-- at spawn and 75.1 with the torch on, the boathouse door 75.6, and the
+	-- pump inside 93.6. The targets are about 35 outside and 50 to 60 inside,
+	-- so every light level is pulled back by about a third. The night stays
+	-- night and the lit rooms stay readable.
+	Lighting.Brightness = 2.3
+	Lighting.ExposureCompensation = 0.3
 	Lighting.GlobalShadows = true
 	Lighting.ShadowSoftness = 0.55
-	Lighting.EnvironmentDiffuseScale = 0.8
+	Lighting.EnvironmentDiffuseScale = 0.72
 	Lighting.EnvironmentSpecularScale = 0.45
 	-- Cold blue-grey, not black. This is the floor of the scene's brightness,
 	-- and it is the only light that reaches an interior without a lamp.
-	Lighting.Ambient = Color3.fromRGB(104, 114, 132)
-	Lighting.OutdoorAmbient = Color3.fromRGB(132, 146, 166)
+	Lighting.Ambient = Color3.fromRGB(80, 88, 104)
+	Lighting.OutdoorAmbient = Color3.fromRGB(104, 116, 134)
 
 	-- ------------------------------------------------------------------- fog
 	-- The fog is the map edge, but the dock must still see the station.
@@ -57552,20 +57565,20 @@ function LightingSetup.apply()
 
 	local atmosphere = Instance.new("Atmosphere")
 	atmosphere.Name = "SeaFog"
-	atmosphere.Density = 0.22
+	atmosphere.Density = 0.2
 	atmosphere.Offset = 0.05
 	atmosphere.Color = Color3.fromRGB(150, 166, 180)
 	atmosphere.Decay = Color3.fromRGB(58, 70, 84)
 	atmosphere.Glare = 0.1
-	atmosphere.Haze = 0.85
+	atmosphere.Haze = 0.8
 	atmosphere.Parent = Lighting
 
 	-- Cold grade. Pulls the warm lights back so they feel like islands.
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "ColdGrade"
-	-- A flat lift of the shadows. It is the cheapest way to make an unlit
+	-- A small lift of the shadows. It is the cheapest way to make an unlit
 	-- interior readable without making the outside look like day.
-	grade.Brightness = 0.12
+	grade.Brightness = 0.07
 	grade.Contrast = 0.06
 	grade.Saturation = -0.12
 	grade.TintColor = Color3.fromRGB(206, 220, 236)
@@ -58587,6 +58600,28 @@ end
 
 ------------------------------------------------------------------ flashlight
 
+--- One short warning blink of the beam, when the charge falls near empty.
+--- It only blinks: the torch stays on, so the player is warned, not blinded.
+local function flickerTorch(player)
+	local light = flashLightOf(player)
+	if not light then
+		return
+	end
+	task.spawn(function()
+		for _ = 1, 3 do
+			if player:GetAttribute("LightOn") ~= true then
+				break
+			end
+			light.Enabled = false
+			task.wait(0.07)
+			-- The player may have switched the torch off mid blink.
+			light.Enabled = player:GetAttribute("LightOn") == true
+			task.wait(0.15)
+		end
+		light.Enabled = player:GetAttribute("LightOn") == true
+	end)
+end
+
 --- True when a player's body is inside the station's rooms.
 function PlayerService.isInsideStation(player)
 	local character = player.Character
@@ -58614,6 +58649,13 @@ function PlayerService.setLight(player, on)
 	end
 
 	player:SetAttribute("LightOn", on == true)
+
+	-- A charge back above the warning line clears the warning, so the next
+	-- drain blinks once more.
+	local full = Config.Flashlight.BatterySeconds
+	if full > 0 and battery > full * Config.Flashlight.LowWarning then
+		player:SetAttribute("BatteryWarned", false)
+	end
 
 	if light then
 		if battery <= 0 then
@@ -58781,6 +58823,7 @@ local function onPlayerAdded(player)
 	player:SetAttribute("Posture", "Walk")
 	player:SetAttribute("Hidden", false)
 	player:SetAttribute("LightOn", false)
+	player:SetAttribute("BatteryWarned", false)
 
 	player.CharacterAdded:Connect(function(character)
 		task.spawn(setupCharacter, player, character)
@@ -58842,12 +58885,36 @@ function PlayerService.init()
 				player.Character:PivotTo(GameState.getCheckpoint())
 			end
 
+			local full = Config.Flashlight.BatterySeconds
+
 			if player:GetAttribute("LightOn") == true then
+				-- The torch is on: the charge only goes down.
 				local battery = (player:GetAttribute("Battery") or 0) - 1
 				player:SetAttribute("Battery", math.max(0, battery))
 				if battery <= 0 then
 					PlayerService.setLight(player, false)
 					SoundServer.notify(player, "The flashlight is dead.")
+				elseif battery <= full * Config.Flashlight.LowWarning
+					and player:GetAttribute("BatteryWarned") ~= true then
+					-- Near empty: blink the beam once and say so.
+					player:SetAttribute("BatteryWarned", true)
+					flickerTorch(player)
+					SoundServer.notify(player, "The torch is getting weak.")
+				end
+			else
+				-- The torch is off: the cell charges slowly, and never past full.
+				local battery = player:GetAttribute("Battery") or 0
+				if battery < full then
+					battery = math.min(full, battery + 1 / Config.Flashlight.RechargeSeconds)
+					player:SetAttribute("Battery", battery)
+				end
+				if battery > full * Config.Flashlight.LowWarning then
+					player:SetAttribute("BatteryWarned", false)
+				end
+				-- Charging means dark: no beam and no weak glow either.
+				local light = flashLightOf(player)
+				if light and battery > 0 and light.Enabled then
+					light.Enabled = false
 				end
 			end
 		end
@@ -59100,10 +59167,15 @@ function Boathouse.build(root, refs)
 	Make.box(house, "WallNorth", Vector3.new(29, 12, 1), Vector3.new(-16, 10, 31.5), wallColor, wallMat)
 	Make.box(house, "WallSouth", Vector3.new(29, 12, 1), Vector3.new(-16, 10, 52.5), wallColor, wallMat)
 
-	-- East wall, split around an 8 stud doorway that faces the dock.
+	-- East wall, split around an 11 stud doorway that faces the walk in from
+	-- the dock. The opening was 9 studs (z 39.5 .. 48.5) and its north end was
+	-- a 4 stud stub that a player walking straight in from the beach hit every
+	-- time. The opening is now 11 studs and reaches 2 studs further north
+	-- (z 39.5 .. 50.5), so the stub beside the door is 2 studs and the walk in
+	-- is straight. The south jamb does not move.
 	Make.box(house, "WallEastA", Vector3.new(1, 12, 8), Vector3.new(-2, 10, 35.5), wallColor, wallMat)
-	Make.box(house, "WallEastB", Vector3.new(1, 12, 4), Vector3.new(-2, 10, 50.5), wallColor, wallMat)
-	Make.box(house, "DoorHeader", Vector3.new(1, 4, 9), Vector3.new(-2, 14, 44), wallColor, wallMat)
+	Make.box(house, "WallEastB", Vector3.new(1, 12, 2), Vector3.new(-2, 10, 51.5), wallColor, wallMat)
+	Make.box(house, "DoorHeader", Vector3.new(1, 4, 11), Vector3.new(-2, 14, 45), wallColor, wallMat)
 
 	-- Roof. Low, so the rafters are close above you.
 	Make.box(house, "Roof", Vector3.new(30, 1, 24), Vector3.new(-16, 16.5, 42), Color3.fromRGB(52, 55, 54), Enum.Material.WoodPlanks)
@@ -59136,7 +59208,7 @@ function Boathouse.build(root, refs)
 	-- Wall lamp beside the pump. The pump task is long, and the player has to
 	-- see the handle and the water level without the torch.
 	local pumpLamp = Make.box(house, "PumpLamp", Vector3.new(0.6, 1, 1), Vector3.new(-29.2, 8, 46), Make.BRASS, Enum.Material.Metal)
-	Make.light(pumpLamp, "PumpLampLight", pumpLamp.Position, Color3.fromRGB(255, 196, 132), 30, 2.4)
+	Make.light(pumpLamp, "PumpLampLight", pumpLamp.Position, Color3.fromRGB(255, 196, 132), 28, 1.9)
 
 	local pumpPrompt = Make.prompt(pumpBase, {
 		tag = "Pump",
@@ -59171,7 +59243,7 @@ function Boathouse.build(root, refs)
 
 	-- Battery lamp on the bench: the boathouse is readable before power exists.
 	local lamp = Make.box(house, "BenchLamp", Vector3.new(0.8, 1.2, 0.8), Vector3.new(-6.4, 7.2, 35), Make.BRASS, Enum.Material.Metal)
-	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 34, 3.0)
+	Make.light(lamp, "BenchLampLight", lamp.Position, Color3.fromRGB(255, 198, 138), 34, 2.4)
 
 	-- Tape machine on the bench. Works on its own batteries.
 	local tape = Make.box(house, "TapeMachine", Vector3.new(2.4, 1.2, 1.6), Vector3.new(-9.5, 7.2, 35), Color3.fromRGB(58, 58, 54), Enum.Material.Metal)
@@ -59216,7 +59288,7 @@ function Boathouse.build(root, refs)
 	-- Porch lamp on the outside of the east wall, beside the door. It is the
 	-- light that tells the player the boathouse is open.
 	local porchLamp = Make.box(house, "PorchLamp", Vector3.new(0.6, 1, 1), Vector3.new(-1.2, 10, 38), Make.BRASS, Enum.Material.Metal)
-	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 32, 3.0)
+	Make.light(porchLamp, "PorchLampLight", porchLamp.Position, Color3.fromRGB(255, 184, 116), 32, 2.4)
 
 	-- ====================================================== the detail pass
 	-- Everything below is decoration. It is all non-collidable, so no route,
@@ -59254,8 +59326,8 @@ function Boathouse.build(root, refs)
 	end
 
 	-- Threshold board at the doorway. Top face is y = 4.0, so it is not a step.
-	deco(boards, "DoorThreshold", Vector3.new(0.95, 0.1, 9.2), Vector3.new(-2, 3.95, 44), Make.WET_OAK, Enum.Material.Wood)
-	deco(boards, "ThresholdWear", Vector3.new(0.6, 0.055, 6.4), Vector3.new(-2, 3.99, 44), Color3.fromRGB(74, 62, 48), Enum.Material.Wood)
+		deco(boards, "DoorThreshold", Vector3.new(0.95, 0.1, 11.2), Vector3.new(-2, 3.95, 45), Make.WET_OAK, Enum.Material.Wood)
+	deco(boards, "ThresholdWear", Vector3.new(0.6, 0.055, 8.4), Vector3.new(-2, 3.99, 45), Color3.fromRGB(74, 62, 48), Enum.Material.Wood)
 
 	-- ------------------------------------------------------------- cladding
 	local clad = Instance.new("Folder")
@@ -59292,11 +59364,11 @@ function Boathouse.build(root, refs)
 		local eastTone = Make.tone(Make.TIMBER, i + 1)
 		deco(clad, "CladEastOutA" .. i, Vector3.new(boardT, courseH, 8), Vector3.new(-1.5 + proud, y, 35.5), eastTone, Enum.Material.WoodPlanks)
 		deco(clad, "CladEastInA" .. i, Vector3.new(boardT, courseH, 8), Vector3.new(-2.5 - proud, y, 35.5), eastTone, Enum.Material.WoodPlanks)
-		deco(clad, "CladEastOutB" .. i, Vector3.new(boardT, courseH, 4), Vector3.new(-1.5 + proud, y, 50.5), eastTone, Enum.Material.WoodPlanks)
-		deco(clad, "CladEastInB" .. i, Vector3.new(boardT, courseH, 4), Vector3.new(-2.5 - proud, y, 50.5), eastTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladEastOutB" .. i, Vector3.new(boardT, courseH, 2), Vector3.new(-1.5 + proud, y, 51.5), eastTone, Enum.Material.WoodPlanks)
+		deco(clad, "CladEastInB" .. i, Vector3.new(boardT, courseH, 2), Vector3.new(-2.5 - proud, y, 51.5), eastTone, Enum.Material.WoodPlanks)
 		if y >= 12.0 then
-			deco(clad, "CladEastOutH" .. i, Vector3.new(boardT, courseH, 9), Vector3.new(-1.5 + proud, y, 44), eastTone, Enum.Material.WoodPlanks)
-			deco(clad, "CladEastInH" .. i, Vector3.new(boardT, courseH, 9), Vector3.new(-2.5 - proud, y, 44), eastTone, Enum.Material.WoodPlanks)
+			deco(clad, "CladEastOutH" .. i, Vector3.new(boardT, courseH, 11), Vector3.new(-1.5 + proud, y, 45), eastTone, Enum.Material.WoodPlanks)
+			deco(clad, "CladEastInH" .. i, Vector3.new(boardT, courseH, 11), Vector3.new(-2.5 - proud, y, 45), eastTone, Enum.Material.WoodPlanks)
 		end
 	end
 
@@ -59390,9 +59462,9 @@ function Boathouse.build(root, refs)
 	door.Parent = house
 
 	deco(door, "DoorJambNorth", Vector3.new(0.55, 8.4, 0.55), Vector3.new(-2, 8.2, 39.5), Make.WET_OAK, Enum.Material.Wood)
-	deco(door, "DoorJambSouth", Vector3.new(0.55, 8.4, 0.55), Vector3.new(-2, 8.2, 48.5), Make.WET_OAK, Enum.Material.Wood)
-	deco(door, "DoorHead", Vector3.new(0.55, 0.5, 9.55), Vector3.new(-2, 12.25, 44), Make.WET_OAK, Enum.Material.Wood)
-	deco(door, "DoorLintel", Vector3.new(0.4, 0.6, 10.1), Vector3.new(-2.05, 12.65, 44), Color3.fromRGB(68, 56, 44), Enum.Material.Wood)
+	deco(door, "DoorJambSouth", Vector3.new(0.55, 8.4, 0.55), Vector3.new(-2, 8.2, 50.5), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "DoorHead", Vector3.new(0.55, 0.5, 11.55), Vector3.new(-2, 12.25, 45), Make.WET_OAK, Enum.Material.Wood)
+	deco(door, "DoorLintel", Vector3.new(0.4, 0.6, 12.1), Vector3.new(-2.05, 12.65, 45), Color3.fromRGB(68, 56, 44), Enum.Material.Wood)
 	for i, side in ipairs({ -1.5, -2.5 }) do
 		deco(door, "DoorArchitrave" .. i, Vector3.new(0.1, 8.6, 0.2), Vector3.new(side < -2 and side - 0.05 or side + 0.05, 8.2, 39.4), Color3.fromRGB(64, 52, 41), Enum.Material.Wood)
 	end
@@ -59403,16 +59475,17 @@ function Boathouse.build(root, refs)
 	local leaf = Instance.new("Folder")
 	leaf.Name = "DoorLeaf"
 	leaf.Parent = door
-	for i = 1, 5 do
+	-- Seven boards, so the leaf still covers the wider opening.
+	for i = 1, 7 do
 		local localZ = 0.76 + (i - 1) * 1.48
 		local board = Make.part(leaf, "DoorBoard" .. i, Vector3.new(0.22, 7.4, 1.4), leafPivot * CFrame.new(0, 3.75, localZ), Make.tone(Make.TIMBER, i + 1), Enum.Material.WoodPlanks)
 		board.CanCollide = false
 	end
 	for i, localY in ipairs({ 1.1, 6.3 }) do
-		local ledge = Make.part(leaf, "DoorLedge" .. i, Vector3.new(0.16, 0.55, 7.3), leafPivot * CFrame.new(-0.19, localY, 3.8), Color3.fromRGB(60, 49, 38), Enum.Material.WoodPlanks)
+		local ledge = Make.part(leaf, "DoorLedge" .. i, Vector3.new(0.16, 0.55, 10.3), leafPivot * CFrame.new(-0.19, localY, 5.2), Color3.fromRGB(60, 49, 38), Enum.Material.WoodPlanks)
 		ledge.CanCollide = false
 	end
-	local kick = Make.part(leaf, "DoorKickPlate", Vector3.new(0.06, 1.3, 7.1), leafPivot * CFrame.new(-0.15, 0.75, 3.8), Color3.fromRGB(88, 92, 92), Enum.Material.Metal)
+	local kick = Make.part(leaf, "DoorKickPlate", Vector3.new(0.06, 1.3, 10.1), leafPivot * CFrame.new(-0.15, 0.75, 5.2), Color3.fromRGB(88, 92, 92), Enum.Material.Metal)
 	kick.CanCollide = false
 	-- Three hinge barrels with pins, on the hanging edge.
 	for i, localY in ipairs({ 0.7, 3.75, 6.8 }) do
@@ -59434,9 +59507,9 @@ function Boathouse.build(root, refs)
 		local p2 = centre * Vector3.new(0, math.sin(b) * 0.3, math.cos(b) * 0.3)
 		Make.pipe(leaf, "DoorRing" .. i, p1, p2, 0.055, Make.IRON, Enum.Material.Metal)
 	end
-	local latch = Make.part(leaf, "DoorLatchBar", Vector3.new(0.1, 0.16, 1.7), leafPivot * CFrame.new(-0.2, 4.7, 5.4), Make.IRON, Enum.Material.Metal)
+	local latch = Make.part(leaf, "DoorLatchBar", Vector3.new(0.1, 0.16, 1.7), leafPivot * CFrame.new(-0.2, 4.7, 9.2), Make.IRON, Enum.Material.Metal)
 	latch.CanCollide = false
-	local latchKeeper = deco(door, "DoorLatchKeeper", Vector3.new(0.18, 0.4, 0.28), Vector3.new(-2.42, 8.85, 48.3), Make.IRON, Enum.Material.Metal)
+	local latchKeeper = deco(door, "DoorLatchKeeper", Vector3.new(0.18, 0.4, 0.28), Vector3.new(-2.42, 8.85, 50.2), Make.IRON, Enum.Material.Metal)
 	latchKeeper.CanCollide = false
 
 	-- ----------------------------------------------------------------- roof
@@ -59525,7 +59598,7 @@ function Boathouse.build(root, refs)
 	refs.Toolbox = toolbox
 	refs.ToolboxPrompt = toolboxPrompt
 	refs.TapePrompt = tape:FindFirstChildOfClass("ProximityPrompt")
-	refs.BoathouseDoorPosition = Vector3.new(-3, 4, 43)
+	refs.BoathouseDoorPosition = Vector3.new(-3, 4, 45)
 	refs.BoathouseLamp = lamp
 end
 
@@ -59828,7 +59901,7 @@ function Dock.build(root, refs)
 	-- Bitter little dock lamp. The only warm light at the landing.
 	local lampPost = Make.box(dock, "LampPost", Vector3.new(0.5, 8, 0.5), Vector3.new(-6, 8, 74), IRON, METAL)
 	local lampHead = Make.box(dock, "LampHead", Vector3.new(1.2, 0.5, 1.2), Vector3.new(-6, 12.2, 74), BRASS, METAL)
-	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 44, 3.2)
+	Make.light(lampHead, "DockLamp", lampHead.Position, Color3.fromRGB(255, 190, 120), 44, 2.5)
 
 	-- Lamp bracket, shade and a rust streak under the head.
 	noCollide(Make.box(dock, "LampBase", Vector3.new(0.9, 0.26, 0.9), Vector3.new(-6, 4.13, 74), IRON, CORRODED))
@@ -59890,6 +59963,9 @@ function Dock.build(root, refs)
 	-- Turned to lie flat against the post's west face at x = 8.
 	local notice = Make.box(crane, "DispatchNotice", Vector3.new(2.2, 3, 0.1), Vector3.new(7.9, 10, 76), Color3.fromRGB(206, 199, 178), SMOOTH)
 	notice.CFrame = CFrame.new(7.9, 10, 76) * CFrame.Angles(0, math.rad(90), 0)
+	-- The board is not blank. The stencil faces west, over the deck, so it
+	-- reads from the walk in and not only from the prompt.
+	Make.display(notice, "HALVARD\nSALVAGE\n\nLANDING 9", Enum.NormalId.Front, Color3.fromRGB(54, 52, 46))
 	Make.prompt(notice, {
 		tag = "ReadDoc",
 		action = "Read",
@@ -59924,7 +60000,7 @@ function Dock.build(root, refs)
 	Make.box(boat, "CabinWindow", Vector3.new(6.4, 1.6, 0.2), Vector3.new(0, 8, 101.6), Color3.fromRGB(24, 30, 32), GLASS)
 	Make.box(boat, "Mast", Vector3.new(0.4, 14, 0.4), Vector3.new(0, 11.5, 114), IRON, METAL)
 	local boatLamp = Make.box(boat, "BoatLamp", Vector3.new(0.8, 0.8, 0.8), Vector3.new(0, 18.9, 114), BRASS, METAL)
-	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 30, 2.2)
+	Make.light(boatLamp, "BoatLampLight", boatLamp.Position, Color3.fromRGB(255, 176, 110), 30, 1.8)
 
 	-- Hull fittings: frames, a gunwale cap, a rubbing strake and a fender.
 	for i = 0, 5 do
@@ -61110,7 +61186,7 @@ function Path.build(root, refs)
 	-- Oil lamp on the wall above the fallen beam. It reads the ledge edge and
 	-- the beam without a torch.
 	local ledgeLamp = Make.box(path, "LedgeLamp", Vector3.new(0.6, 1, 1), Vector3.new(Path.LEDGE_X + 2.1, 6, 20), Make.BRASS, Enum.Material.Metal)
-	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 28, 2.4)
+	Make.light(ledgeLamp, "LedgeLampLight", ledgeLamp.Position, Color3.fromRGB(255, 186, 118), 28, 1.9)
 	-- Bracket and shade, so the lamp is fixed to the wall and not floating.
 	local lampArm = Make.part(path, "LedgeLampArm", Vector3.new(0.9, 0.14, 0.14), CFrame.new(Path.LEDGE_X + 2.3, 6.6, 20), IRON, Enum.Material.Metal)
 	lampArm.CanCollide = false
@@ -61261,9 +61337,12 @@ function Path.build(root, refs)
 	Make.chain(path, "PinChain", Vector3.new(11.9, 8.6, 2.1), Vector3.new(13.4, 4.7, 2.8), 0.25, 6, 0.075, IRON)
 	Make.rivets(path, "PinFootBolt", Vector3.new(10.86, 4.34, 1.1), Vector3.new(10.86, 4.34, 2.9), 3, 0.1, IRON_LIGHT)
 
-	-- A blank sign at the split: bridge straight on, ledge to the left, in
-	-- paint that has weathered off. No letters: the board is the shape.
+	-- The sign at the split: bridge straight on, ledge to the left. The paint
+	-- has weathered, but the letters are still cut into it. The blank board
+	-- read as a white panel from the dock side, so it carries text now.
 	local signPart = Make.box(path, "RouteSign", Vector3.new(4, 2, 0.2), Vector3.new(6, 7, 36), Make.PAINT, Enum.Material.WoodPlanks)
+	-- Back face is the south face, the side the player walks up to.
+	Make.display(signPart, "BRIDGE  >\nLEDGE  <", Enum.NormalId.Back, Color3.fromRGB(52, 56, 54))
 	for index, bar in ipairs({
 		{ Vector3.new(3.7, 0.18, 0.1), Vector3.new(0, 0.86, 0.12) },
 		{ Vector3.new(3.7, 0.18, 0.1), Vector3.new(0, -0.86, 0.12) },
@@ -61283,7 +61362,7 @@ function Path.build(root, refs)
 	-- Lantern nailed to the sign post. The split is the one place where the
 	-- player has to choose a road, so it is lit.
 	local signLamp = Make.box(path, "SignLamp", Vector3.new(0.8, 1, 0.8), Vector3.new(6, 5.3, 36.3), Make.BRASS, Enum.Material.Metal)
-	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 26, 2.2)
+	Make.light(signLamp, "SignLampLight", signLamp.Position, Color3.fromRGB(255, 188, 120), 26, 1.8)
 	Make.part(path, "SignLampBracket", Vector3.new(0.14, 0.14, 0.5), CFrame.new(6, 5.9, 36.05), IRON, Enum.Material.Metal).CanCollide = false
 
 	refs.Bridge = bridge
@@ -61418,16 +61497,16 @@ function Station.build(root, refs)
 
 	------------------------------------------------------------------ lights
 	local hallLights = {
-		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 32, 2.4),
-		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 32, 2.2),
+		roomLight(station, "HallLightA", Vector3.new(6, CEIL - 0.6, -14), Color3.fromRGB(255, 214, 168), 32, 1.9),
+		roomLight(station, "HallLightB", Vector3.new(20, CEIL - 0.6, -24), Color3.fromRGB(255, 214, 168), 32, 1.75),
 	}
-	local machineLight = roomLight(station, "MachineLight", Vector3.new(2, CEIL - 0.6, -34), Color3.fromRGB(210, 226, 210), 30, 2.2)
-	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 30, 2.2)
+	local machineLight = roomLight(station, "MachineLight", Vector3.new(2, CEIL - 0.6, -34), Color3.fromRGB(210, 226, 210), 30, 1.8)
+	local radioLight = roomLight(station, "RadioLight", Vector3.new(24, CEIL - 0.6, -39), Color3.fromRGB(255, 206, 150), 30, 1.8)
 
 	-- Two lamps that do not need the generator. The machine room puzzle and
 	-- the radio room documents must be readable before the power is on.
-	workLight(station, "ShedWorkLight", Vector3.new(2, CEIL - 1.4, -40), Color3.fromRGB(255, 216, 172), 30, 2.8)
-	workLight(station, "RadioWorkLight", Vector3.new(18, CEIL - 1.4, -40), Color3.fromRGB(255, 208, 158), 28, 2.6)
+	workLight(station, "ShedWorkLight", Vector3.new(2, CEIL - 1.4, -40), Color3.fromRGB(255, 216, 172), 30, 2.2)
+	workLight(station, "RadioWorkLight", Vector3.new(18, CEIL - 1.4, -40), Color3.fromRGB(255, 208, 158), 28, 2.1)
 
 	--------------------------------------------------------------------- hall
 	-- Long table, nine plates, six chairs. The beat the steward wrote about.
@@ -61485,7 +61564,7 @@ function Station.build(root, refs)
 	local lanternBody = Make.box(station, "HallLantern", Vector3.new(1.6, 2.2, 1.6), Vector3.new(12, FLOOR + 7.4, -24), Make.BRASS, Enum.Material.Metal)
 	Make.box(station, "LanternCage", Vector3.new(2, 0.3, 2), Vector3.new(12, FLOOR + 8.5, -24), Make.IRON, Enum.Material.Metal)
 	Make.box(station, "LanternHook", Vector3.new(0.2, 3, 0.2), Vector3.new(12, FLOOR + 9.6, -24), Make.IRON, Enum.Material.Metal)
-	local lanternLight = Make.light(lanternBody, "HallLanternLight", lanternBody.Position, Color3.fromRGB(255, 178, 96), 42, 3.5)
+	local lanternLight = Make.light(lanternBody, "HallLanternLight", lanternBody.Position, Color3.fromRGB(255, 178, 96), 42, 2.8)
 	Make.prompt(lanternBody, {
 		tag = "ToggleHallLantern",
 		action = "Turn off",
@@ -62027,7 +62106,7 @@ function Station.build(root, refs)
 		local lampBulb = Make.box(detail, "HallLampBulb" .. i, Vector3.new(0.26, 0.26, 0.26), p + Vector3.new(out * 0.95, -0.32, 0), Color3.fromRGB(198, 190, 168), Enum.Material.SmoothPlastic)
 		lampBulb.Shape = Enum.PartType.Ball
 		lampBulb.CanCollide = false
-		local lampLight = Make.light(lampBulb, "HallLampLight" .. i, lampBulb.Position, Color3.fromRGB(255, 196, 132), 26, 2.0)
+		local lampLight = Make.light(lampBulb, "HallLampLight" .. i, lampBulb.Position, Color3.fromRGB(255, 196, 132), 26, 1.6)
 		lampLight.Enabled = false
 	end
 
@@ -62189,6 +62268,8 @@ local Hud = {}
 local gui
 local staminaFill
 local staminaHolder
+local torchFill
+local torchHolder
 local subtitleLabel
 local subtitleHolder
 local objectiveLabel
@@ -62200,6 +62281,10 @@ local hintsLabel
 
 local subtitleToken = 0
 local toastToken = 0
+
+-- The torch bar turns amber below the warning share of the charge.
+local TORCH_FULL = Color3.fromRGB(196, 176, 128)
+local TORCH_LOW = Color3.fromRGB(168, 96, 62)
 
 -- ---------------------------------------------------------------- objectives
 local OBJECTIVES = {
@@ -62290,6 +62375,24 @@ local function build()
 	staminaFill.BorderSizePixel = 0
 	staminaFill.Parent = staminaHolder
 
+	-- Torch charge. A thin bar under the stamina bar and always in sight: the
+	-- torch is what makes a room readable, so its charge is never a surprise.
+	torchHolder = Instance.new("Frame")
+	torchHolder.Name = "Torch"
+	torchHolder.Size = UDim2.new(0, 200, 0, 3)
+	torchHolder.Position = UDim2.new(0, 26, 1, -31)
+	torchHolder.BackgroundColor3 = Color3.fromRGB(18, 20, 22)
+	torchHolder.BackgroundTransparency = 0.55
+	torchHolder.BorderSizePixel = 0
+	torchHolder.Parent = gui
+
+	torchFill = Instance.new("Frame")
+	torchFill.Name = "Fill"
+	torchFill.Size = UDim2.fromScale(1, 1)
+	torchFill.BackgroundColor3 = TORCH_FULL
+	torchFill.BorderSizePixel = 0
+	torchFill.Parent = torchHolder
+
 	-- Subtitles.
 	subtitleHolder = Instance.new("Frame")
 	subtitleHolder.Name = "Subtitles"
@@ -62352,6 +62455,17 @@ function Hud.setStamina(ratio)
 	staminaFill.Size = UDim2.fromScale(ratio, 1)
 	staminaFill.BackgroundColor3 = ratio < 0.25 and Color3.fromRGB(150, 92, 74) or Color3.fromRGB(168, 182, 176)
 	staminaHolder.BackgroundTransparency = ratio >= 0.99 and 0.8 or 0.4
+end
+
+--- Show how much charge the torch has left, 0 to 1.
+function Hud.setTorchCharge(ratio)
+	if not torchFill then
+		return
+	end
+	ratio = math.clamp(ratio, 0, 1)
+	torchFill.Size = UDim2.fromScale(ratio, 1)
+	torchFill.BackgroundColor3 = ratio < Config.Flashlight.LowWarning and TORCH_LOW or TORCH_FULL
+	torchHolder.BackgroundTransparency = ratio >= 0.99 and 0.8 or 0.55
 end
 
 function Hud.setCrouched(isCrouched)
@@ -62443,6 +62557,19 @@ function Hud.init()
 	end)
 	Hud.setHidden(false)
 	Hud.setStamina(1)
+
+	-- The charge lives on the player, so the bar follows the server's number.
+	local function refreshTorch()
+		local full = Config.Flashlight.BatterySeconds
+		local battery = player:GetAttribute("Battery")
+		if battery == nil or full <= 0 then
+			Hud.setTorchCharge(1)
+			return
+		end
+		Hud.setTorchCharge(battery / full)
+	end
+	player:GetAttributeChangedSignal("Battery"):Connect(refreshTorch)
+	refreshTorch()
 end
 
 return Hud

@@ -34,9 +34,16 @@ Config.Movement = {
 
 -- --------------------------------------------------------------- flashlight
 Config.Flashlight = {
-	BatterySeconds = 420, -- 7 minutes of light. Enough for Chapter 1.
+	-- 15 minutes of light. The first play test ran the torch dry in the middle
+	-- of the chapter, so the cell is bigger, and it charges while it is off.
+	BatterySeconds = 900,
+	-- One unit of charge comes back every this many seconds with the torch
+	-- off. There is no charge while it is on, so the battery is still a cost.
+	RechargeSeconds = 6,
+	-- Below this share of the charge the torch blinks once, as a warning.
+	LowWarning = 0.15,
 	-- A room is about 30 studs across, so the beam must reach the far wall
-	-- and still be bright there. Raised after the first play test: the old
+	-- and still be bright there. Raised in the first dark fix: the old
 	-- 60 / 45 / 2.4 lit nothing at all.
 	Range = 90,
 	Angle = 70,

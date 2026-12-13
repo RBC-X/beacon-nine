@@ -23,6 +23,8 @@ local Hud = {}
 local gui
 local staminaFill
 local staminaHolder
+local torchFill
+local torchHolder
 local subtitleLabel
 local subtitleHolder
 local objectiveLabel
@@ -34,6 +36,10 @@ local hintsLabel
 
 local subtitleToken = 0
 local toastToken = 0
+
+-- The torch bar turns amber below the warning share of the charge.
+local TORCH_FULL = Color3.fromRGB(196, 176, 128)
+local TORCH_LOW = Color3.fromRGB(168, 96, 62)
 
 -- ---------------------------------------------------------------- objectives
 local OBJECTIVES = {
@@ -124,6 +130,24 @@ local function build()
 	staminaFill.BorderSizePixel = 0
 	staminaFill.Parent = staminaHolder
 
+	-- Torch charge. A thin bar under the stamina bar and always in sight: the
+	-- torch is what makes a room readable, so its charge is never a surprise.
+	torchHolder = Instance.new("Frame")
+	torchHolder.Name = "Torch"
+	torchHolder.Size = UDim2.new(0, 200, 0, 3)
+	torchHolder.Position = UDim2.new(0, 26, 1, -31)
+	torchHolder.BackgroundColor3 = Color3.fromRGB(18, 20, 22)
+	torchHolder.BackgroundTransparency = 0.55
+	torchHolder.BorderSizePixel = 0
+	torchHolder.Parent = gui
+
+	torchFill = Instance.new("Frame")
+	torchFill.Name = "Fill"
+	torchFill.Size = UDim2.fromScale(1, 1)
+	torchFill.BackgroundColor3 = TORCH_FULL
+	torchFill.BorderSizePixel = 0
+	torchFill.Parent = torchHolder
+
 	-- Subtitles.
 	subtitleHolder = Instance.new("Frame")
 	subtitleHolder.Name = "Subtitles"
@@ -186,6 +210,17 @@ function Hud.setStamina(ratio)
 	staminaFill.Size = UDim2.fromScale(ratio, 1)
 	staminaFill.BackgroundColor3 = ratio < 0.25 and Color3.fromRGB(150, 92, 74) or Color3.fromRGB(168, 182, 176)
 	staminaHolder.BackgroundTransparency = ratio >= 0.99 and 0.8 or 0.4
+end
+
+--- Show how much charge the torch has left, 0 to 1.
+function Hud.setTorchCharge(ratio)
+	if not torchFill then
+		return
+	end
+	ratio = math.clamp(ratio, 0, 1)
+	torchFill.Size = UDim2.fromScale(ratio, 1)
+	torchFill.BackgroundColor3 = ratio < Config.Flashlight.LowWarning and TORCH_LOW or TORCH_FULL
+	torchHolder.BackgroundTransparency = ratio >= 0.99 and 0.8 or 0.55
 end
 
 function Hud.setCrouched(isCrouched)
@@ -277,6 +312,19 @@ function Hud.init()
 	end)
 	Hud.setHidden(false)
 	Hud.setStamina(1)
+
+	-- The charge lives on the player, so the bar follows the server's number.
+	local function refreshTorch()
+		local full = Config.Flashlight.BatterySeconds
+		local battery = player:GetAttribute("Battery")
+		if battery == nil or full <= 0 then
+			Hud.setTorchCharge(1)
+			return
+		end
+		Hud.setTorchCharge(battery / full)
+	end
+	player:GetAttributeChangedSignal("Battery"):Connect(refreshTorch)
+	refreshTorch()
 end
 
 return Hud
